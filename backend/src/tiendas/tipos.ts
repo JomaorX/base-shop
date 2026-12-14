@@ -28,6 +28,8 @@ export type ProductoTienda = {
     specs?: [string, string][]
     personalizacion?: { etiqueta: string; max: number; precio?: number }
     edicion?: string
+    /** Serie numerada: cada unidad vendida recibe su número (001/050...). */
+    serie?: { total: number; vendidos?: number }
     [k: string]: unknown
   }
 }

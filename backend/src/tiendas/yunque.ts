@@ -42,6 +42,7 @@ const yunque: DefinicionTienda = {
       ],
       metadata: {
         edicion: "Serie 01 · 50 unidades numeradas",
+        serie: { total: 50 },
         personalizacion: { etiqueta: "Grabado en la tapa trasera", max: 20 },
         specs: specs([
           ["Diámetro", "40 mm"],

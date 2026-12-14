@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { enviarEmail, escapar, euros } from "../lib/email"
+import { numerarPedido } from "../lib/numeracion"
 
 /**
  * Cuando entra un pedido: email de confirmación al cliente y aviso al taller.
@@ -13,6 +14,7 @@ export default async function pedidoRealizado({ event, container }: SubscriberAr
     fields: [
       "id",
       "display_id",
+      "metadata",
       "email",
       "total",
       "shipping_total",
@@ -25,13 +27,16 @@ export default async function pedidoRealizado({ event, container }: SubscriberAr
   })
   if (!pedido) return
 
+  // Series numeradas: asigna el número de cada unidad antes de mandar el email.
+  const numeros = await numerarPedido(container, pedido)
+
   const tienda = pedido.sales_channel?.name ?? "la tienda"
   const dir = pedido.shipping_address
   const lineas = (pedido.items ?? [])
     .map((it: any) => {
       const extras = Object.entries(it.metadata ?? {})
         .map(([k, v]) => `<br><small>${escapar(k)}: “${escapar(v)}”</small>`)
-        .join("")
+        .join("") + (numeros[it.id] ? `<br><small>Tu unidad: nº ${escapar(numeros[it.id])}</small>` : "")
       return `<tr><td style="padding:8px 0">${escapar(it.product_title ?? it.title)} · ${escapar(it.variant_title ?? "")} × ${it.quantity}${extras}</td><td style="text-align:right">${euros(it.unit_price * it.quantity)}</td></tr>`
     })
     .join("")
