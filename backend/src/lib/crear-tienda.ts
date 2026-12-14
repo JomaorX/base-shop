@@ -1,0 +1,154 @@
+import fs from "node:fs"
+import path from "node:path"
+import { MedusaContainer } from "@medusajs/framework"
+import {
+  ContainerRegistrationKeys,
+  Modules,
+  ProductStatus,
+} from "@medusajs/framework/utils"
+import {
+  createApiKeysWorkflow,
+  createCollectionsWorkflow,
+  createInventoryLevelsWorkflow,
+  createProductsWorkflow,
+  createSalesChannelsWorkflow,
+  linkSalesChannelsToApiKeyWorkflow,
+  linkSalesChannelsToStockLocationWorkflow,
+} from "@medusajs/medusa/core-flows"
+import type { DefinicionTienda } from "../tiendas/tipos"
+
+const MIME: Record<string, string> = {
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+}
+
+/** Sube una imagen de backend/demo al almacenamiento configurado (disco o R2). */
+async function subirImagen(container: MedusaContainer, ruta: string) {
+  if (/^https?:\/\//.test(ruta)) return ruta
+  const fileService = container.resolve(Modules.FILE)
+  const abs = path.resolve(process.cwd(), "demo", ruta)
+  const [file] = await fileService.createFiles([
+    {
+      filename: path.basename(abs),
+      mimeType: MIME[path.extname(abs).toLowerCase()] ?? "application/octet-stream",
+      content: fs.readFileSync(abs).toString("base64"),
+      access: "public",
+    },
+  ])
+  return file.url
+}
+
+/**
+ * Crea una tienda completa: canal de venta, clave pública, colecciones,
+ * productos con stock. Devuelve la clave pública para configurar la web.
+ */
+export async function crearTienda(container: MedusaContainer, def: DefinicionTienda) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+
+  const { data: [stockLocation] } = await query.graph({ entity: "stock_location", fields: ["id"] })
+  const { data: [shippingProfile] } = await query.graph({ entity: "shipping_profile", fields: ["id"] })
+  if (!stockLocation || !shippingProfile) {
+    throw new Error("Falta el almacén o el perfil de envío. Ejecuta antes las migraciones iniciales.")
+  }
+
+  logger.info(`Creando tienda "${def.nombre}"...`)
+
+  const { result: [canal] } = await createSalesChannelsWorkflow(container).run({
+    input: { salesChannelsData: [{ name: def.nombre, description: def.descripcion }] },
+  })
+
+  const { result: [clave] } = await createApiKeysWorkflow(container).run({
+    input: { api_keys: [{ title: def.nombre, type: "publishable", created_by: "" }] },
+  })
+  await linkSalesChannelsToApiKeyWorkflow(container).run({ input: { id: clave.id, add: [canal.id] } })
+  await linkSalesChannelsToStockLocationWorkflow(container).run({
+    input: { id: stockLocation.id, add: [canal.id] },
+  })
+
+  // Colecciones
+  const nombresColeccion = [...new Set(def.productos.map((p) => p.coleccion).filter(Boolean))] as string[]
+  const colecciones = new Map<string, string>()
+  if (nombresColeccion.length) {
+    const { result } = await createCollectionsWorkflow(container).run({
+      input: {
+        collections: nombresColeccion.map((title) => ({
+          title,
+          handle: `${def.slug}-${title.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}`,
+          metadata: { tienda: def.slug },
+        })),
+      },
+    })
+    result.forEach((c) => colecciones.set(c.title, c.id))
+  }
+
+  // Productos
+  const productos = []
+  for (const [orden, p] of def.productos.entries()) {
+    const urls = []
+    for (const img of p.imagenes) urls.push(await subirImagen(container, img))
+    productos.push({
+      title: p.titulo,
+      subtitle: p.subtitulo,
+      handle: p.handle,
+      description: p.descripcion,
+      status: ProductStatus.PUBLISHED,
+      shipping_profile_id: shippingProfile.id,
+      collection_id: p.coleccion ? colecciones.get(p.coleccion) : undefined,
+      thumbnail: urls[0],
+      images: urls.map((url) => ({ url })),
+      metadata: {
+        tienda: def.slug,
+        orden,
+        ...(p.metadata ?? {}),
+        // Qué foto enseñar al elegir cada variante.
+        imagenes_variante: Object.fromEntries(
+          p.variantes.filter((v) => v.imagen !== undefined).map((v) => [v.valor, v.imagen])
+        ),
+      },
+      sales_channels: [{ id: canal.id }],
+      options: [{ title: p.opcion, values: p.variantes.map((v) => v.valor) }],
+      variants: p.variantes.map((v) => ({
+        title: v.valor,
+        sku: v.sku,
+        manage_inventory: true,
+        options: { [p.opcion]: v.valor },
+        prices: [{ amount: v.precio, currency_code: "eur" }],
+      })),
+    })
+  }
+
+  const { result: creados } = await createProductsWorkflow(container).run({
+    input: { products: productos as any },
+  })
+
+  // Stock inicial
+  const skus = new Map(def.productos.flatMap((p) => p.variantes.map((v) => [v.sku, v.stock] as const)))
+  const { data: items } = await query.graph({
+    entity: "inventory_item",
+    fields: ["id", "sku"],
+    filters: { sku: [...skus.keys()] },
+  })
+  await createInventoryLevelsWorkflow(container).run({
+    input: {
+      inventory_levels: items.map((it: any) => ({
+        location_id: stockLocation.id,
+        inventory_item_id: it.id,
+        stocked_quantity: skus.get(it.sku) ?? 0,
+      })),
+    },
+  })
+
+  logger.info(`Tienda "${def.nombre}" creada con ${creados.length} productos.`)
+  logger.info(`Clave pública (PUBLIC_MEDUSA_PUBLISHABLE_KEY): ${clave.token}`)
+
+  // Guarda las claves en un archivo para no tener que buscarlas en el panel.
+  const destino = path.resolve(process.cwd(), ".claves-tiendas.json")
+  const actuales = fs.existsSync(destino) ? JSON.parse(fs.readFileSync(destino, "utf8")) : {}
+  actuales[def.slug] = { nombre: def.nombre, canal: canal.id, clave_publica: clave.token }
+  fs.writeFileSync(destino, JSON.stringify(actuales, null, 2))
+
+  return { canal, clave }
+}

@@ -1,0 +1,30 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { sdk } from "@lib/sdk";
+import { paginasLegales } from "../../../legal/textos";
+import { tienda } from "@tiendas";
+
+export async function getStaticPaths() {
+  const { regions } = await sdk.store.region.list().catch(() => ({ regions: [] as any[] }));
+  const paises = regions.flatMap((r: any) => (r.countries ?? []).map((c: any) => c.iso_2?.toLowerCase())).filter(Boolean);
+  const slugs = Object.keys(paginasLegales(tienda));
+  return paises.flatMap((countryCode: string) => slugs.map((pagina) => ({ params: { countryCode, pagina } })));
+}
+
+const { pagina } = Astro.params;
+const p = paginasLegales(tienda)[pagina!];
+---
+
+<Layout title={p.titulo}>
+  <article class="envoltorio max-w-3xl py-16">
+    <h1 class="text-[clamp(40px,6vw,64px)] uppercase">{p.titulo}</h1>
+    {
+      p.secciones.map((s) => (
+        <section class="mt-8">
+          {s.h && <h2 class="mb-3 text-3xl uppercase">{s.h}</h2>}
+          {s.p.map((t) => <p class="mb-3 text-[17px] leading-relaxed text-suave">{t}</p>)}
+        </section>
+      ))
+    }
+  </article>
+</Layout>

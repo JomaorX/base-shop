@@ -1,0 +1,41 @@
+---
+import { getProductPrice } from "@lib/utils/get-product-price";
+import type { ProductVariant } from "../../../../types/global";
+import Thumbnail from "../thumbnail/Thumbnail.astro";
+
+interface Props {
+  handle: string;
+  variants: (ProductVariant & { inventory_quantity?: number | null })[];
+  thumbnailUrl?: string;
+  hoverUrl?: string;
+  title: string;
+  subtitle?: string | null;
+  priority?: boolean;
+}
+
+const { handle, variants, thumbnailUrl, hoverUrl, title, subtitle, priority } = Astro.props;
+const countryCode = Astro.params.countryCode;
+const { cheapestPrice } = getProductPrice({ productVariants: variants });
+const distintosPrecios = new Set(variants.map((v) => v.calculated_price?.calculated_amount)).size > 1;
+const stock = variants.reduce((s, v) => s + (v.inventory_quantity ?? 0), 0);
+---
+
+<a href={`/${countryCode}/producto/${handle}`} class="group flex flex-col gap-4">
+  <Thumbnail imageUrl={thumbnailUrl} hoverUrl={hoverUrl} title={title} priority={priority} />
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <h3 class="font-titulos text-2xl font-extrabold uppercase group-hover:text-acento">{title}</h3>
+      {subtitle && <p class="text-[15px] text-suave">{subtitle}</p>}
+    </div>
+    {
+      cheapestPrice && (
+        <p class="shrink-0 pt-1 text-[17px] font-semibold">
+          {distintosPrecios && <span class="text-sm font-normal text-suave">desde </span>}
+          {cheapestPrice.calculated_price}
+        </p>
+      )
+    }
+  </div>
+  {stock > 0 && stock <= 5 && <p class="-mt-2 text-sm font-medium text-acento">Quedan {stock}</p>}
+  {stock === 0 && <p class="-mt-2 text-sm font-medium text-suave">Agotado · avísame cuando vuelva</p>}
+</a>

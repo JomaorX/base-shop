@@ -1,0 +1,110 @@
+---
+import { getRegion } from "@lib/data/regions";
+import { tienda } from "@tiendas";
+import { CartSidebar } from "@modules/layout/components/CartSidebar";
+import Footer from "@modules/layout/components/Footer.astro";
+import { Nav } from "@modules/layout/components/Nav";
+import "@styles/global.css";
+import { ClientRouter } from "astro:transitions";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: "website" | "product";
+  noindex?: boolean;
+  /** Datos estructurados (schema.org) de la página. */
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description = tienda.descripcion,
+  image,
+  type = "website",
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${tienda.nombre}` : `${tienda.nombre} · ${tienda.lema}`;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+
+const { countryCode } = Astro.params;
+if (!countryCode) {
+  return Astro.redirect("/es");
+}
+
+const region = await getRegion(countryCode);
+const regionId = region?.id || null;
+
+const t = tienda.tema;
+const vars = [
+  `--t-fondo:${t.fondo}`,
+  `--t-superficie:${t.superficie}`,
+  `--t-tinta:${t.tinta}`,
+  `--t-tinta-suave:${t.tintaSuave}`,
+  `--t-linea:${t.linea}`,
+  `--t-oscuro:${t.oscuro}`,
+  `--t-oscuro-tinta:${t.oscuroTinta}`,
+  `--t-acento:${t.acento}`,
+  `--t-acento-tinta:${t.acentoTinta}`,
+  `--t-fuente-titulos:"${t.fuenteTitulos}"`,
+  `--t-fuente-texto:"${t.fuenteTexto}"`,
+].join(";");
+
+const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
+---
+
+<!doctype html>
+<html lang="es" style={vars}>
+  <head>
+    <ClientRouter />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={t.oscuro} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {backend && <link rel="preconnect" href={backend} crossorigin />}
+    {
+      t.googleFonts && (
+        <>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link rel="stylesheet" href={t.googleFonts} />
+        </>
+      )
+    }
+
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl.href} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonicalUrl.href} />
+    <meta property="og:site_name" content={tienda.nombre} />
+    <meta property="og:locale" content="es_ES" />
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body class="flex min-h-screen flex-col bg-fondo text-tinta">
+    <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-superficie focus:px-4 focus:py-2">
+      Saltar al contenido
+    </a>
+    {
+      tienda.aviso && (
+        <div class="bg-oscuro px-4 py-2 text-center text-[13px] text-oscuro-tinta">
+          {tienda.aviso}
+        </div>
+      )
+    }
+    <Nav client:load countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} />
+    <main id="contenido" class="flex-1">
+      <slot />
+    </main>
+    <Footer countryCode={countryCode} />
+    <CartSidebar client:load countryCode={countryCode} />
+  </body>
+</html>

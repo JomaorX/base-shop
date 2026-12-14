@@ -1,0 +1,131 @@
+import { sdk } from "@lib/sdk";
+import { completeCart, initPaymentSession } from "@lib/stores/cart";
+import type { StoreCart, StorePaymentProvider } from "@medusajs/types";
+import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import { useEffect, useState } from "react";
+
+interface Props {
+  cart: StoreCart;
+  countryCode: string;
+  mode: "edit" | "inactive";
+}
+
+const esStripe = (id: string) => id.startsWith("pp_stripe_");
+const nombre = (id: string) =>
+  id === "pp_system_default" ? "Pago de prueba (solo desarrollo)" : esStripe(id) ? "Tarjeta, Apple Pay, Google Pay o Bizum" : id.replace(/^pp_/, "");
+
+export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
+  const [proveedores, setProveedores] = useState<StorePaymentProvider[]>([]);
+  const [elegido, setElegido] = useState("");
+  const [cargando, setCargando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [pagando, setPagando] = useState(false);
+  const [error, setError] = useState("");
+  const stripe = useStripe();
+  const elements = useElements();
+
+  useEffect(() => {
+    if (mode !== "edit") return;
+    setCargando(true);
+    sdk.store.payment
+      .listPaymentProviders({ region_id: cart.region_id! })
+      .then(async ({ payment_providers }) => {
+        setProveedores(payment_providers);
+        const actual = cart.payment_collection?.payment_sessions?.[0]?.provider_id;
+        const id = actual ?? (payment_providers.length === 1 ? payment_providers[0].id : "");
+        if (id) {
+          setElegido(id);
+          if (!actual) await initPaymentSession(id);
+        }
+      })
+      .catch(() => setError("No se pudieron cargar los métodos de pago. Recarga la página."))
+      .finally(() => setCargando(false));
+  }, [mode, cart.region_id]);
+
+  const cambiar = async (id: string) => {
+    if (guardando) return;
+    setElegido(id);
+    setGuardando(true);
+    setError("");
+    try {
+      await initPaymentSession(id);
+    } catch {
+      setError("No se pudo preparar el pago. Inténtalo de nuevo.");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const pagar = async () => {
+    setPagando(true);
+    setError("");
+    try {
+      try {
+        sessionStorage.setItem("pedido_resumen", JSON.stringify(cart));
+      } catch {}
+      if (esStripe(elegido) && stripe && elements) {
+        // Bizum y otros métodos redirigen al banco y vuelven a /checkout/completar.
+        const { error: e } = await stripe.confirmPayment({
+          elements,
+          redirect: "if_required",
+          confirmParams: { return_url: `${window.location.origin}/${countryCode}/checkout/completar` },
+        });
+        if (e) {
+          setError(e.message ?? "El pago no se ha completado. Inténtalo de nuevo.");
+          return;
+        }
+      }
+      const r = await completeCart();
+      if (r.type === "order" || r.type === "already_completed") {
+        window.location.href = `/${countryCode}/pedido/confirmado`;
+      } else {
+        setError(r.error?.message || "No se pudo completar el pedido. Inténtalo de nuevo.");
+      }
+    } catch {
+      setError("No se pudo completar el pedido. Inténtalo de nuevo.");
+    } finally {
+      setPagando(false);
+    }
+  };
+
+  if (mode === "inactive") {
+    return (
+      <section className="mt-8 border-t border-linea pt-8">
+        <h2 className="paso-titulo text-suave">3. Pago</h2>
+      </section>
+    );
+  }
+
+  const sesionLista = cart.payment_collection?.payment_sessions?.some((s) => s.provider_id === elegido);
+
+  return (
+    <section className="mt-8 border-t border-linea pt-8">
+      <h2 className="paso-titulo mb-6">3. Pago</h2>
+      {cargando && <p className="text-[15px] text-suave">Cargando métodos de pago…</p>}
+      {proveedores.length > 1 && (
+        <div className="mb-5 space-y-3">
+          {proveedores.map((p) => (
+            <label key={p.id} className={`flex cursor-pointer items-center gap-3 border bg-superficie px-4 py-4 ${elegido === p.id ? "border-tinta" : "border-linea"}`}>
+              <input type="radio" name="pago" checked={elegido === p.id} onChange={() => cambiar(p.id)} className="h-5 w-5 accent-[var(--t-acento)]" />
+              <span className="font-semibold">{nombre(p.id)}</span>
+            </label>
+          ))}
+        </div>
+      )}
+      {proveedores.length === 1 && <p className="mb-4 text-[15px] text-suave">{nombre(proveedores[0].id)}</p>}
+
+      {esStripe(elegido) && sesionLista && (
+        <div className="mb-6 border border-linea bg-superficie p-4">
+          <PaymentElement options={{ layout: "tabs" }} />
+        </div>
+      )}
+
+      {error && <p className="mb-4 text-sm text-red-700">{error}</p>}
+
+      <button type="button" disabled={!elegido || guardando || pagando} onClick={pagar} className="btn-acento w-full sm:w-auto">
+        {pagando ? "Procesando…" : "Pagar y confirmar el pedido"}
+      </button>
+      <p className="mt-3 text-sm text-suave">Pago cifrado. No guardamos los datos de tu tarjeta.</p>
+    </section>
+  );
+};

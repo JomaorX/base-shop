@@ -1,0 +1,11 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getRegionParams } from "@lib/params/region-params";
+import { CompletarPago } from "@modules/pedido/CompletarPago";
+export const getStaticPaths = getRegionParams;
+const { countryCode } = Astro.params;
+---
+
+<Layout title="Confirmando el pago" noindex>
+  <CompletarPago client:load countryCode={countryCode!} />
+</Layout>

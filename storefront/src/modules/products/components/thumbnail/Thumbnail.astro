@@ -1,0 +1,49 @@
+---
+import { Image } from "astro:assets";
+import PlaceholderImage from "./PlaceholderImage.astro";
+
+interface Props {
+  imageUrl?: string;
+  hoverUrl?: string;
+  title: string;
+  priority?: boolean;
+}
+
+const { imageUrl, hoverUrl, title, priority = false } = Astro.props;
+const comun = {
+  width: 800,
+  height: 800,
+  widths: [400, 600, 800],
+  sizes: "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
+  format: "webp" as const,
+  quality: 72,
+};
+---
+
+<div class="relative aspect-square overflow-hidden bg-superficie">
+  {
+    imageUrl ? (
+      <>
+        <Image
+          src={imageUrl}
+          alt={title}
+          {...comun}
+          loading={priority ? "eager" : "lazy"}
+          fetchpriority={priority ? "high" : "auto"}
+          class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+        {hoverUrl && (
+          <Image
+            src={hoverUrl}
+            alt=""
+            {...comun}
+            loading="lazy"
+            class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+          />
+        )}
+      </>
+    ) : (
+      <PlaceholderImage size={24} />
+    )
+  }
+</div>

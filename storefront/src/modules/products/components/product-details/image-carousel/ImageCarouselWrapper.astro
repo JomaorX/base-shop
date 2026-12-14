@@ -1,0 +1,56 @@
+---
+import { getImage } from "astro:assets";
+import { ImageCarousel, type OptimizedCarouselImage } from "./ImageCarousel";
+
+interface Props {
+  images: { url: string }[];
+  alt: string;
+}
+
+const { images, alt } = Astro.props;
+
+const imageUrls = images.map((image) => image.url);
+
+const optimizedImages: OptimizedCarouselImage[] = await Promise.all(
+  imageUrls.map(async (imageUrl) => {
+    const [main, thumb] = await Promise.all([
+      getImage({
+        src: imageUrl,
+        width: 1200,
+        height: 1200,
+        format: "webp",
+        quality: 78,
+        widths: [600, 900, 1200],
+        sizes: "(max-width: 1024px) 100vw, 55vw",
+      }),
+      getImage({
+        src: imageUrl,
+        width: 200,
+        height: 200,
+        format: "webp",
+        quality: 70,
+      }),
+    ]);
+    return {
+      originalUrl: imageUrl,
+      main: {
+        src: main.src,
+        srcSet:
+          main.srcSet.values.length > 0 ? main.srcSet.attribute : undefined,
+        width: main.attributes.width as number,
+        height: main.attributes.height as number,
+        sizes: "(max-width: 1024px) 100vw, 55vw",
+      },
+      thumb: {
+        src: thumb.src,
+        srcSet:
+          thumb.srcSet.values.length > 0 ? thumb.srcSet.attribute : undefined,
+        width: thumb.attributes.width as number,
+        height: thumb.attributes.height as number,
+      },
+    };
+  })
+);
+---
+
+<ImageCarousel images={optimizedImages} alt={alt} client:load />

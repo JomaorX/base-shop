@@ -1,0 +1,115 @@
+import type { ConfigTienda } from "@tiendas/tipos";
+
+/**
+ * Plantillas de las páginas legales. Son orientativas: revísalas con tu gestor
+ * o abogado antes de vender. Los datos salen de la configuración de la tienda.
+ */
+export type PaginaLegal = { titulo: string; secciones: { h?: string; p: string[] }[] };
+
+export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => {
+  const l = t.legal;
+  return {
+    "aviso-legal": {
+      titulo: "Aviso legal",
+      secciones: [
+        {
+          p: [
+            `En cumplimiento de la Ley 34/2002 de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), te informamos de los datos del titular de esta web:`,
+            `Titular: ${l.titular}. NIF: ${l.nif}. Domicilio: ${l.direccion}. Email: ${l.email}.`,
+          ],
+        },
+        {
+          h: "Uso de la web",
+          p: [
+            `El acceso a esta web es gratuito. Te comprometes a usarla de forma lícita. Los textos, fotografías, diseños y la marca ${t.nombre} son propiedad del titular y no pueden reproducirse sin permiso.`,
+          ],
+        },
+      ],
+    },
+    condiciones: {
+      titulo: "Condiciones de venta",
+      secciones: [
+        { h: "Quién vende", p: [`Las ventas las realiza ${l.titular} (NIF ${l.nif}), con domicilio en ${l.direccion}.`] },
+        {
+          h: "Precios y pago",
+          p: [
+            "Todos los precios incluyen el IVA. El precio final, con los gastos de envío si los hay, se muestra antes de confirmar el pedido.",
+            "Aceptamos tarjeta, Apple Pay, Google Pay y Bizum a través de una pasarela de pago segura. No almacenamos los datos de tu tarjeta.",
+          ],
+        },
+        { h: "Envío", p: [`Enviamos a la Península en 2–4 días laborables desde la confirmación del pedido. ${t.envios.textoExclusion}`] },
+        {
+          h: "Derecho de desistimiento",
+          p: [
+            "Tienes 14 días naturales desde que recibes el producto para desistir de la compra sin dar explicaciones, como marca la ley. Nosotros ampliamos ese plazo a 30 días.",
+            "No se pueden devolver los productos personalizados a petición tuya, como un reloj grabado, salvo que tengan un defecto.",
+            `Para devolver un pedido, escríbenos a ${l.email}. Te reembolsaremos en un máximo de 14 días desde que recibamos el producto, por el mismo método de pago.`,
+          ],
+        },
+        { h: "Garantía", p: ["Todos los productos tienen la garantía legal de 3 años por falta de conformidad, según el Real Decreto Legislativo 1/2007."] },
+        {
+          h: "Resolución de conflictos",
+          p: ["Si tienes cualquier problema, escríbenos primero y buscaremos una solución. También puedes acudir a las juntas arbitrales de consumo o a los tribunales de tu domicilio."],
+        },
+      ],
+    },
+    privacidad: {
+      titulo: "Política de privacidad",
+      secciones: [
+        { h: "Responsable", p: [`${l.titular}, NIF ${l.nif}, ${l.direccion}. Contacto: ${l.email}.`] },
+        {
+          h: "Qué datos tratamos y para qué",
+          p: [
+            "Los datos de tu pedido (nombre, dirección, email y teléfono) para gestionarlo, enviarlo, emitir la factura y atender la garantía. La base legal es el contrato de compraventa.",
+            "Conservamos los datos de facturación el tiempo que exige la normativa fiscal.",
+          ],
+        },
+        {
+          h: "Con quién los compartimos",
+          p: ["Con la pasarela de pago, la empresa de transporte y nuestro programa de facturación, solo en lo necesario para cada tarea. No vendemos tus datos."],
+        },
+        {
+          h: "Tus derechos",
+          p: [`Puedes acceder, rectificar, suprimir u oponerte al tratamiento escribiendo a ${l.email}. Si no te atendemos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).`],
+        },
+      ],
+    },
+    cookies: {
+      titulo: "Política de cookies",
+      secciones: [
+        {
+          p: [
+            "Esta web solo usa el almacenamiento técnico imprescindible para que funcione la cesta de la compra. No necesita tu consentimiento.",
+            "Si en el futuro añadimos cookies de análisis o de publicidad, te pediremos permiso antes de activarlas y podrás rechazarlas.",
+          ],
+        },
+      ],
+    },
+    "envios-y-devoluciones": {
+      titulo: "Envíos y devoluciones",
+      secciones: [
+        { h: "Envíos", p: ["Preparamos el pedido en 1–2 días laborables y lo enviamos asegurado y con seguimiento. Suele llegar en 1–2 días más.", t.envios.textoExclusion] },
+        {
+          h: "Devoluciones",
+          p: [
+            "Tienes 30 días desde que lo recibes para devolverlo gratis. Debe estar sin usar y con su caja.",
+            "Los relojes grabados no admiten devolución, salvo defecto.",
+            `Escríbenos a ${l.email} y te mandamos la etiqueta de devolución.`,
+          ],
+        },
+      ],
+    },
+    garantia: {
+      titulo: "Garantía",
+      secciones: [
+        {
+          p: [
+            "Todos nuestros relojes tienen 3 años de garantía. Cubre defectos de fabricación del movimiento y del montaje.",
+            "No cubre golpes, entrada de agua por la corona sin cerrar, el desgaste normal de la correa ni manipulaciones de terceros.",
+            `Si tu reloj falla, escríbenos a ${l.email}. Lo revisamos en nuestro taller.`,
+          ],
+        },
+      ],
+    },
+  };
+};

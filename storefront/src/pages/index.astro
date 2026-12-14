@@ -1,0 +1,4 @@
+---
+// La web vive en /<país>/; la raíz lleva a España.
+return Astro.redirect(`/${import.meta.env.DEFAULT_REGION || "es"}`);
+---

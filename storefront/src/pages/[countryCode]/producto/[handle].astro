@@ -1,0 +1,143 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { listProducts, retrieveProductByHandle } from "@lib/data/products";
+import { getRegion } from "@lib/data/regions";
+import { getProductParams } from "@lib/params/product-params";
+import { getProductPrice } from "@lib/utils/get-product-price";
+import Confianza from "@modules/common/Confianza.astro";
+import ImageCarouselWrapper from "@modules/products/components/product-details/image-carousel/ImageCarouselWrapper.astro";
+import { ProductActions } from "@modules/products/components/product-details/ProductActions";
+import ProductPreview from "@modules/products/components/product-preview/ProductPreview.astro";
+import { tienda } from "@tiendas";
+import { leerSpecs } from "@lib/utils/specs";
+
+export const getStaticPaths = getProductParams;
+
+const { countryCode, handle } = Astro.params;
+const region = await getRegion(countryCode!);
+if (!region) return Astro.redirect(`/${countryCode}`);
+
+const product = await retrieveProductByHandle(handle!, region.id);
+const otros = (await listProducts(region.id).catch(() => [])).filter((p) => p.id !== product.id).slice(0, 3);
+
+const meta = (product.metadata ?? {}) as {
+  specs?: unknown;
+  imagenes_variante?: Record<string, number>;
+  personalizacion?: { etiqueta: string; max: number };
+  edicion?: string;
+};
+const specs = leerSpecs(meta.specs);
+const { cheapestPrice } = getProductPrice({ productVariants: product.variants as any });
+const url = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.title,
+  description: product.description,
+  image: product.images?.map((i) => i.url),
+  brand: { "@type": "Brand", name: tienda.nombre },
+  offers: (product.variants ?? []).map((v: any) => ({
+    "@type": "Offer",
+    sku: v.sku,
+    price: v.calculated_price?.calculated_amount,
+    priceCurrency: "EUR",
+    availability: (v.inventory_quantity ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    url,
+  })),
+};
+---
+
+<Layout title={product.title!} description={product.description ?? undefined} image={product.images?.[0]?.url} type="product" jsonLd={jsonLd}>
+  <nav class="envoltorio pt-6 text-sm text-suave" aria-label="Migas de pan">
+    <a href={`/${countryCode}/relojes`} class="hover:text-tinta">Relojes</a>
+    <span class="mx-2">/</span>
+    <span class="text-tinta">{product.title}</span>
+  </nav>
+
+  <div class="envoltorio grid gap-10 pb-16 pt-6 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+    <div class="lg:sticky lg:top-24 lg:self-start">
+      <ImageCarouselWrapper images={product.images ?? []} alt={product.title ?? ""} />
+    </div>
+
+    <div>
+      {product.collection && <p class="text-[15px] font-semibold text-acento">Colección {product.collection.title}</p>}
+      <h1 class="mt-1 text-[clamp(48px,6vw,80px)] uppercase">{product.title}</h1>
+      {product.subtitle && <p class="mt-2 text-lg text-suave">{product.subtitle}</p>}
+
+      <p class="mt-6 text-3xl font-semibold">{cheapestPrice?.calculated_price}</p>
+      <p class="mt-1 text-sm text-suave">IVA incluido · envío asegurado gratis</p>
+
+      {meta.edicion && <p class="mt-5 inline-block border border-tinta px-3 py-1.5 text-sm font-semibold">{meta.edicion}</p>}
+
+      <div class="mt-8">
+        <ProductActions
+          client:load
+          options={(product.options ?? []) as any}
+          variants={(product.variants ?? []) as any}
+          productId={product.id}
+          regionId={region.id}
+          personalizacion={meta.personalizacion}
+          imagenesVariante={meta.imagenes_variante}
+        />
+      </div>
+
+      <div class="mt-10 border-t border-linea pt-8">
+        <Confianza compacta />
+      </div>
+
+      <div class="mt-10 divide-y divide-linea border-y border-linea">
+        <details class="group py-5" open>
+          <summary class="flex cursor-pointer list-none items-center justify-between text-lg font-semibold">
+            Descripción <span class="text-2xl leading-none text-acento transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <p class="mt-3 text-[16px] leading-relaxed text-suave">{product.description}</p>
+        </details>
+        {
+          specs.length > 0 && (
+            <details class="group py-5" open>
+              <summary class="flex cursor-pointer list-none items-center justify-between text-lg font-semibold">
+                Especificaciones <span class="text-2xl leading-none text-acento transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <dl class="mt-4 text-[15px]">
+                {specs.map(([k, v]) => (
+                  <div class="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-4 border-b border-linea py-2.5 last:border-0">
+                    <dt class="text-suave">{k}</dt>
+                    <dd class="font-medium">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )
+        }
+        <details class="group py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between text-lg font-semibold">
+            Envío y devoluciones <span class="text-2xl leading-none text-acento transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div class="mt-3 space-y-2 text-[16px] leading-relaxed text-suave">
+            <p>Lo preparamos en 1–2 días laborables y llega en 1–2 días más, asegurado y con seguimiento.</p>
+            <p>{tienda.envios.textoExclusion}</p>
+            <p>Tienes 30 días para devolverlo gratis si no está grabado. <a class="underline" href={`/${countryCode}/legal/envios-y-devoluciones`}>Más información</a></p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  {
+    otros.length > 0 && (
+      <section class="border-t border-linea bg-superficie">
+        <div class="envoltorio py-16">
+          <h2 class="mb-10 text-[clamp(32px,4vw,48px)] uppercase">También te puede gustar</h2>
+          <ul class="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {otros.map((p) => (
+              <li>
+                <ProductPreview handle={p.handle!} title={p.title!} subtitle={p.subtitle} thumbnailUrl={p.thumbnail ?? undefined} hoverUrl={p.images?.[1]?.url} variants={p.variants as any} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+</Layout>

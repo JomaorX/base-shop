@@ -1,0 +1,46 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { listProducts } from "@lib/data/products";
+import { getRegion } from "@lib/data/regions";
+import { getRegionParams } from "@lib/params/region-params";
+import ProductPreview from "@modules/products/components/product-preview/ProductPreview.astro";
+import Confianza from "@modules/common/Confianza.astro";
+import { tienda } from "@tiendas";
+
+export const getStaticPaths = getRegionParams;
+
+const { countryCode } = Astro.params;
+const region = await getRegion(countryCode!);
+const productos = region ? await listProducts(region.id).catch(() => []) : [];
+
+---
+
+<Layout title="Relojes" description={`Todos los relojes de ${tienda.nombre}. ${tienda.descripcion}`}>
+  <section class="envoltorio pb-6 pt-14">
+    <h1 class="text-[clamp(44px,7vw,88px)] uppercase">Relojes</h1>
+    <p class="mt-4 max-w-[60ch] text-[17px] text-suave">{tienda.descripcion}</p>
+  </section>
+
+  <section class="envoltorio pb-20 pt-6">
+    <ul class="grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        productos.map((p, i) => (
+          <li>
+            <ProductPreview
+              handle={p.handle!}
+              title={p.title!}
+              subtitle={p.subtitle}
+              thumbnailUrl={p.thumbnail ?? p.images?.[0]?.url}
+              hoverUrl={p.images?.[1]?.url}
+              variants={p.variants as any}
+              priority={i < 3}
+            />
+          </li>
+        ))
+      }
+    </ul>
+    {productos.length === 0 && <p class="py-20 text-center text-suave">Pronto habrá relojes aquí.</p>}
+  </section>
+
+  <Confianza />
+</Layout>

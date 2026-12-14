@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* Los colores y fuentes llegan desde la configuración de cada tienda
+   (src/tiendas/<slug>.ts) como variables CSS en <html>. */
+@theme {
+  --color-fondo: var(--t-fondo);
+  --color-superficie: var(--t-superficie);
+  --color-tinta: var(--t-tinta);
+  --color-suave: var(--t-tinta-suave);
+  --color-linea: var(--t-linea);
+  --color-oscuro: var(--t-oscuro);
+  --color-oscuro-tinta: var(--t-oscuro-tinta);
+  --color-acento: var(--t-acento);
+  --color-acento-tinta: var(--t-acento-tinta);
+  --font-titulos: var(--t-fuente-titulos), "Arial Narrow", system-ui, sans-serif;
+  --font-texto: var(--t-fuente-texto), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-fondo);
+    color: var(--color-tinta);
+    font-family: var(--font-texto);
+    -webkit-font-smoothing: antialiased;
+    scroll-padding-top: 88px;
+  }
+  body { overflow-x: clip; }
+  h1, h2, h3, .titulo {
+    font-family: var(--font-titulos);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.005em;
+  }
+  :focus-visible { outline: 3px solid var(--color-acento); outline-offset: 2px; }
+  input, select, textarea { font-size: 16px; }
+}
+
+@utility envoltorio { @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8; }
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 px-7 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-acento { @apply btn bg-acento text-acento-tinta hover:brightness-95; }
+@utility btn-oscuro { @apply btn bg-tinta text-fondo hover:bg-oscuro; }
+@utility btn-borde { @apply btn border border-tinta text-tinta hover:bg-tinta hover:text-fondo; }
+@utility campo {
+  @apply w-full min-h-12 border border-linea bg-superficie px-4 py-3 text-base text-tinta outline-none transition-colors placeholder:text-suave focus:border-tinta;
+}
+@utility campo-error { @apply border-red-600; }
+@utility error { @apply mt-1 min-h-4 text-xs text-red-700; }
+@utility paso-titulo { @apply font-titulos text-3xl font-extrabold uppercase; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

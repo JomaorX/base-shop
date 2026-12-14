@@ -1,0 +1,12 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getRegionParams } from "@lib/params/region-params";
+import { PedidoConfirmado } from "@modules/pedido/PedidoConfirmado";
+import { tienda } from "@tiendas";
+export const getStaticPaths = getRegionParams;
+const { countryCode } = Astro.params;
+---
+
+<Layout title="Pedido confirmado" noindex>
+  <PedidoConfirmado client:load countryCode={countryCode!} email={tienda.contacto.email} />
+</Layout>
