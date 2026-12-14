@@ -32,6 +32,15 @@ interface Props {
   countries: RegionCountry[];
 }
 
+/** Nombre del país en español ("España", no "Spain"). */
+export const nombrePais = (iso: string, alt?: string) => {
+  try {
+    return new Intl.DisplayNames(["es"], { type: "region" }).of(iso.toUpperCase()) ?? alt ?? iso;
+  } catch {
+    return alt ?? iso;
+  }
+};
+
 const Campo = ({
   label,
   error,
@@ -79,7 +88,7 @@ export const AddressFields = ({ prefix, register, errors, countries }: Props) =>
           <select {...register(f("country"))} className={cls(errors.country)}>
             {countries.map((c) => (
               <option key={c.iso_2} value={c.iso_2}>
-                {c.display_name ?? c.name}
+                {nombrePais(c.iso_2, c.display_name ?? c.name)}
               </option>
             ))}
           </select>
@@ -87,7 +96,7 @@ export const AddressFields = ({ prefix, register, errors, countries }: Props) =>
       ) : (
         <Campo label="País">
           <input type="hidden" {...register(f("country"))} />
-          <p className="campo flex items-center bg-fondo text-suave">{countries[0]?.display_name ?? "España"}</p>
+          <p className="campo flex items-center bg-fondo text-suave">{countries[0] ? nombrePais(countries[0].iso_2) : "España"}</p>
         </Campo>
       )}
       <Campo label="Empresa (opcional)" className="sm:col-span-2">

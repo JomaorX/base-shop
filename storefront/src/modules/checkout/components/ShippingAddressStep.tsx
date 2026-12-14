@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
+  nombrePais,
   AddressFields,
   type AddressValues,
   type CheckoutFormValues,
@@ -158,7 +159,7 @@ const ReadOnlyView = ({
     shipping?.postal_code && shipping?.city
       ? `${shipping.postal_code}, ${shipping.city}`
       : null,
-    shipping?.country_code?.toUpperCase() ?? null,
+    shipping?.country_code ? nombrePais(shipping.country_code) : null,
   ].filter(Boolean) as string[];
 
   const billingLines = isBillingSame
@@ -171,7 +172,7 @@ const ReadOnlyView = ({
         billing?.postal_code && billing?.city
           ? `${billing.postal_code}, ${billing.city}`
           : null,
-        billing?.country_code?.toUpperCase() ?? null,
+        billing?.country_code ? nombrePais(billing.country_code) : null,
       ].filter(Boolean) as string[];
 
   return (
