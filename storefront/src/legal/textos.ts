@@ -8,6 +8,7 @@ export type PaginaLegal = { titulo: string; secciones: { h?: string; p: string[]
 
 export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => {
   const l = t.legal;
+  const pixeles = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID || import.meta.env.PUBLIC_TIKTOK_PIXEL_ID);
   return {
     "aviso-legal": {
       titulo: "Aviso legal",
@@ -82,14 +83,28 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
     },
     cookies: {
       titulo: "Política de cookies",
-      secciones: [
-        {
-          p: [
-            "Esta web solo usa el almacenamiento técnico imprescindible para que funcione la cesta de la compra. No necesita tu consentimiento.",
-            "Si en el futuro añadimos cookies de análisis o de publicidad, te pediremos permiso antes de activarlas y podrás rechazarlas.",
+      secciones: pixeles
+        ? [
+            {
+              h: "Cookies técnicas",
+              p: ["Guardamos en tu navegador el identificador de tu cesta y tu elección sobre las cookies. Son imprescindibles y no necesitan permiso."],
+            },
+            {
+              h: "Cookies de publicidad (solo si aceptas)",
+              p: [
+                "Si las aceptas, usamos el píxel de Meta (Facebook e Instagram) y el de TikTok para saber qué anuncios traen visitas y ventas. Estas empresas pueden usar la información según sus propias políticas.",
+                "Puedes cambiar tu decisión cuando quieras con el enlace «Configurar cookies» del pie de la página.",
+              ],
+            },
+          ]
+        : [
+            {
+              p: [
+                "Esta web solo usa el almacenamiento técnico imprescindible para que funcione la cesta de la compra. No necesita tu consentimiento.",
+                "Si en el futuro añadimos cookies de análisis o de publicidad, te pediremos permiso antes de activarlas y podrás rechazarlas.",
+              ],
+            },
           ],
-        },
-      ],
     },
     "envios-y-devoluciones": {
       titulo: "Envíos y devoluciones",

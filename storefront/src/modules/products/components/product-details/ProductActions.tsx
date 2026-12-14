@@ -5,6 +5,7 @@ import { convertToLocale } from "@lib/utils/money";
 import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { FormListaEspera } from "@modules/common/FormListaEspera";
+import { medir } from "@lib/medir";
 
 type Variant = {
   id: string;
@@ -61,6 +62,12 @@ export const ProductActions = ({ options, variants: inicial, productId, regionId
     () => variants.find((v) => v.options?.every((o) => seleccion[o.option_id!] === o.id)),
     [variants, seleccion],
   );
+  // Visita de ficha, para medir los anuncios.
+  useEffect(() => {
+    const precio = inicial[0]?.calculated_price?.calculated_amount ?? undefined;
+    medir("ViewContent", { content_ids: [productId], value: precio ?? undefined });
+  }, [productId]);
+
   // Al cambiar de variante, la galería enseña su foto.
   useEffect(() => {
     if (!imagenesVariante) return;
@@ -89,6 +96,7 @@ export const ProductActions = ({ options, variants: inicial, productId, regionId
     try {
       const metadata = grabar && personalizacion ? { [personalizacion.etiqueta]: grabado.trim() } : undefined;
       await addToCart(variante.id, 1, metadata);
+      medir("AddToCart", { content_ids: [productId], value: variante.calculated_price?.calculated_amount ?? undefined });
     } catch {
       setError("No se pudo añadir a la cesta. Inténtalo de nuevo.");
     } finally {

@@ -1,0 +1,16 @@
+---
+import Layout from "@layouts/Layout.astro";
+const pais = import.meta.env.DEFAULT_REGION || "es";
+---
+
+<Layout title="Página no encontrada" noindex>
+  <section class="envoltorio py-24 text-center">
+    <p class="font-semibold text-acento">Error 404</p>
+    <h1 class="mt-2 text-[clamp(44px,8vw,96px)] uppercase">Aquí no hay nada</h1>
+    <p class="mx-auto mt-4 max-w-[46ch] text-[17px] text-suave">Puede que el enlace esté mal o que el producto ya no exista.</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href={`/${pais}/relojes`} class="btn-acento">Ver los relojes</a>
+      <a href={`/${pais}`} class="btn-borde">Ir a la portada</a>
+    </div>
+  </section>
+</Layout>

@@ -11,6 +11,8 @@ export default defineConfig({
     compatibilityDate: "2026-12-08",
     compatibilityFlags: ["global_fetch_strictly_public", "nodejs_compat"],
     entrypoint,
+    // Las URL que no existen muestran nuestra página 404.
+    assets: { notFoundHandling: "404-page" },
     env: {
       ASSETS: bindings.assets(),
     },

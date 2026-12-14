@@ -3,9 +3,11 @@ import { getRegion } from "@lib/data/regions";
 import { tienda } from "@tiendas";
 import { CartSidebar } from "@modules/layout/components/CartSidebar";
 import Footer from "@modules/layout/components/Footer.astro";
+import Cookies from "@modules/common/Cookies.astro";
 import { Nav } from "@modules/layout/components/Nav";
 import "@styles/global.css";
 import { ClientRouter } from "astro:transitions";
+import portada from "../assets/portada.webp";
 
 interface Props {
   title?: string;
@@ -26,13 +28,13 @@ const {
   jsonLd,
 } = Astro.props;
 
+// Imagen para redes sociales: la de la página o, si no hay, la de portada.
+const imagenOg = new URL(image ?? portada.src, Astro.site ?? Astro.url.origin).href;
+
 const pageTitle = title ? `${title} · ${tienda.nombre}` : `${tienda.nombre} · ${tienda.lema}`;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
 
-const { countryCode } = Astro.params;
-if (!countryCode) {
-  return Astro.redirect("/es");
-}
+const countryCode = Astro.params.countryCode ?? (import.meta.env.DEFAULT_REGION || "es");
 
 const region = await getRegion(countryCode);
 const regionId = region?.id || null;
@@ -85,8 +87,8 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     <meta property="og:url" content={canonicalUrl.href} />
     <meta property="og:site_name" content={tienda.nombre} />
     <meta property="og:locale" content="es_ES" />
-    {image && <meta property="og:image" content={image} />}
-    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    <meta property="og:image" content={imagenOg} />
+    <meta name="twitter:card" content="summary_large_image" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body class="flex min-h-screen flex-col bg-fondo text-tinta">
@@ -106,5 +108,6 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     </main>
     <Footer countryCode={countryCode} />
     <CartSidebar client:load countryCode={countryCode} />
+    <Cookies />
   </body>
 </html>

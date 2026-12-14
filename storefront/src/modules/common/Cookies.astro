@@ -1,0 +1,79 @@
+---
+/**
+ * Banner de cookies. Solo aparece si la tienda tiene píxeles de Meta o TikTok
+ * configurados; sin ellos la web no usa cookies que necesiten permiso.
+ * Rechazar es tan fácil como aceptar (lo exige la AEPD).
+ */
+const meta = import.meta.env.PUBLIC_META_PIXEL_ID ?? "";
+const tiktok = import.meta.env.PUBLIC_TIKTOK_PIXEL_ID ?? "";
+const pais = Astro.params.countryCode ?? (import.meta.env.DEFAULT_REGION || "es");
+const activo = Boolean(meta || tiktok);
+---
+
+{
+  activo && (
+    <>
+      <div
+        id="cookies"
+        hidden
+        transition:persist
+        role="dialog"
+        aria-label="Cookies"
+        class="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-xl border border-linea bg-superficie p-5 shadow-2xl sm:inset-x-auto sm:right-5"
+      >
+        <p class="text-[15px] leading-relaxed">
+          Usamos cookies técnicas para que funcione la cesta y, si nos dejas, cookies de Meta y TikTok para saber qué anuncios funcionan.{" "}
+          <a href={`/${pais}/legal/cookies`} class="underline">Más información</a>
+        </p>
+        <div class="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" data-consent="no" class="btn-borde">Rechazar</button>
+          <button type="button" data-consent="si" class="btn-oscuro">Aceptar</button>
+        </div>
+      </div>
+      <script is:inline define:vars={{ meta, tiktok }}>
+        (function () {
+          var CLAVE = "consentimiento_cookies";
+          var leer = function () { try { return localStorage.getItem(CLAVE); } catch (e) { return null; } };
+          var guardar = function (v) { try { localStorage.setItem(CLAVE, v); } catch (e) {} };
+          var cargado = false;
+          function cargarPixeles() {
+            if (cargado) return;
+            cargado = true;
+            if (meta) {
+              !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/es_ES/fbevents.js');
+              window.fbq('init', meta);
+              window.fbq('track', 'PageView');
+            }
+            if (tiktok) {
+              !function (w, d, t) { w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};ttq.load(tiktok);ttq.page();}(window, document, 'ttq');
+            }
+          }
+          function mostrar(v) { var b = document.getElementById("cookies"); if (b) b.hidden = !v; }
+          function iniciar() {
+            var c = leer();
+            if (c === "si") cargarPixeles();
+            mostrar(c !== "si" && c !== "no");
+            document.querySelectorAll("#cookies [data-consent]").forEach(function (btn) {
+              btn.onclick = function () {
+                var v = btn.getAttribute("data-consent");
+                guardar(v);
+                mostrar(false);
+                if (v === "si") cargarPixeles();
+              };
+            });
+            // Enlace "Configurar cookies" del pie.
+            document.querySelectorAll("[data-abrir-cookies]").forEach(function (a) {
+              a.onclick = function (e) { e.preventDefault(); mostrar(true); };
+            });
+          }
+          iniciar();
+          // Con las transiciones de Astro, cada cambio de página cuenta como visita.
+          document.addEventListener("astro:page-load", function () {
+            iniciar();
+            if (cargado) { if (window.fbq) window.fbq("track", "PageView"); if (window.ttq) window.ttq.page(); }
+          });
+        })();
+      </script>
+    </>
+  )
+}

@@ -7,6 +7,7 @@ interface Props {
 const { countryCode } = Astro.props;
 const c = `/${countryCode}`;
 const anio = new Date().getFullYear();
+const hayCookies = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID || import.meta.env.PUBLIC_TIKTOK_PIXEL_ID);
 
 const columnas = [
   {
@@ -67,7 +68,10 @@ const columnas = [
   <div class="border-t border-white/10">
     <div class="envoltorio flex flex-wrap items-center justify-between gap-4 py-6 text-[13px] text-oscuro-tinta/60">
       <p>© {anio} {tienda.nombreLegal}. Precios con IVA incluido.</p>
-      <p>Pago seguro: tarjeta · Apple Pay · Google Pay · Bizum</p>
+      <p>
+        Pago seguro: tarjeta · Apple Pay · Google Pay · Bizum
+        {hayCookies && <> · <a href="#" data-abrir-cookies class="underline hover:text-acento">Configurar cookies</a></>}
+      </p>
     </div>
   </div>
 </footer>

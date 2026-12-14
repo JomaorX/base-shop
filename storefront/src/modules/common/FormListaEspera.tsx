@@ -1,5 +1,6 @@
 import { sdk } from "@lib/sdk";
 import { useId, useState } from "react";
+import { medir } from "@lib/medir";
 
 interface Props {
   countryCode: string;
@@ -30,6 +31,7 @@ export const FormListaEspera = ({ countryCode, productId, variantId, boton = "Av
         body: { email, product_id: productId, variant_id: variantId, acepta: true },
       });
       setEstado("ok");
+      medir("Lead", { content_ids: productId ? [productId] : undefined });
     } catch {
       setEstado("error");
       setError("No se ha podido guardar. Inténtalo de nuevo en un momento.");

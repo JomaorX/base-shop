@@ -2,13 +2,23 @@ import type { StoreCart } from "@medusajs/types";
 import { convertToLocale } from "@lib/utils/money";
 import { LineaCesta } from "@modules/common/LineaCesta";
 import { useEffect, useState } from "react";
+import { medir } from "@lib/medir";
 
 export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; email: string }) => {
   const [pedido, setPedido] = useState<StoreCart | null>(null);
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem("pedido_resumen");
-      if (raw) setPedido(JSON.parse(raw));
+      if (raw) {
+        const p = JSON.parse(raw) as StoreCart;
+        setPedido(p);
+        // Compra, una sola vez por pedido (aunque recargue la página).
+        const marca = `compra_medida_${p.id}`;
+        if (!sessionStorage.getItem(marca)) {
+          sessionStorage.setItem(marca, "1");
+          medir("Purchase", { value: p.total ?? undefined, content_ids: p.items?.map((i) => i.product_id!).filter(Boolean) });
+        }
+      }
     } catch {}
   }, []);
   const moneda = pedido?.currency_code ?? "eur";

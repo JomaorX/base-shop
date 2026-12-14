@@ -3,7 +3,8 @@ import { useMontado } from "@lib/hooks/useMontado";
 import { useStore } from "@nanostores/react";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { medir } from "@lib/medir";
 import { type RegionCountry } from "./AddressFields";
 import { DeliveryStep } from "./DeliveryStep";
 import { OrderSummary } from "./OrderSummary";
@@ -58,6 +59,13 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  const medido = useRef(false);
+  useEffect(() => {
+    if (medido.current || !cart?.items?.length) return;
+    medido.current = true;
+    medir("InitiateCheckout", { value: cart.total ?? undefined, content_ids: cart.items.map((i) => i.product_id!).filter(Boolean) });
+  }, [cart]);
 
   const goToStep = (next: CheckoutStep) => {
     const url = new URL(window.location.href);
