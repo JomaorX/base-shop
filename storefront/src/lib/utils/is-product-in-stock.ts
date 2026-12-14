@@ -11,7 +11,7 @@ export const isProductInStock = (productVariant: {
     return true;
   }
 
-  if (productVariant.manage_inventory && productVariant.inventory_quantity) {
+  if (productVariant.manage_inventory && (productVariant.inventory_quantity ?? 0) > 0) {
     return true;
   }
 

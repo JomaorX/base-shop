@@ -6,6 +6,7 @@ import { getRegion } from "@lib/data/regions";
 import { getRegionParams } from "@lib/params/region-params";
 import ProductPreview from "@modules/products/components/product-preview/ProductPreview.astro";
 import Confianza from "@modules/common/Confianza.astro";
+import { FormListaEspera } from "@modules/common/FormListaEspera";
 import { tienda } from "@tiendas";
 import { leerSpecs } from "@lib/utils/specs";
 import portada from "../../assets/portada.webp";
@@ -125,6 +126,21 @@ const cifras = [
       </section>
     )
   }
+
+  <!-- Lista de espera -->
+  <section class="bg-acento text-acento-tinta">
+    <div class="envoltorio grid items-center gap-8 py-16 md:grid-cols-[1.1fr_1fr]">
+      <div>
+        <h2 class="text-[clamp(36px,5vw,56px)] uppercase">{tienda.listaEspera?.titulo ?? "Apúntate a la próxima serie"}</h2>
+        <p class="mt-4 max-w-[46ch] text-[17px] leading-relaxed">
+          {tienda.listaEspera?.texto ?? "Hacemos series cortas y numeradas. Déjanos tu email y te avisamos antes de que salga, sin spam."}
+        </p>
+      </div>
+      <div class="bg-oscuro p-6 text-oscuro-tinta">
+        <FormListaEspera client:visible countryCode={countryCode!} boton="Apuntarme" oscuro />
+      </div>
+    </div>
+  </section>
 
   <!-- Preguntas -->
   {

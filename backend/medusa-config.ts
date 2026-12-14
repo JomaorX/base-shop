@@ -11,7 +11,10 @@ const IS_PROD = process.env.NODE_ENV === "production"
  * - Archivos: R2/S3 si hay S3_BUCKET; si no, se guardan en disco (solo desarrollo).
  * - Redis: en producción para eventos, flujos de trabajo, caché y bloqueos.
  */
-const modules: Record<string, any>[] = []
+const modules: Record<string, any>[] = [
+  // Lista de espera: avisos de reposición y novedades.
+  { resolve: "./src/modules/lista-espera" },
+]
 
 if (process.env.STRIPE_API_KEY) {
   modules.push({

@@ -24,6 +24,8 @@ export type ConfigTienda = {
   historia?: { titulo: string; parrafos: string[] };
   proceso?: { titulo: string; texto: string }[];
   preguntas?: { p: string; r: string }[];
+  /** Bloque de la portada para apuntarse a novedades. */
+  listaEspera?: { titulo: string; texto: string };
   contacto: { email: string; instagram?: string; tiktok?: string };
   legal: { titular: string; nif: string; direccion: string; email: string };
   envios: {

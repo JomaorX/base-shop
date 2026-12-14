@@ -4,6 +4,7 @@ import { isProductInStock } from "@lib/utils/is-product-in-stock";
 import { convertToLocale } from "@lib/utils/money";
 import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
+import { FormListaEspera } from "@modules/common/FormListaEspera";
 
 type Variant = {
   id: string;
@@ -23,9 +24,10 @@ interface Props {
   personalizacion?: { etiqueta: string; max: number };
   /** Valor de la opción → posición de su foto en la galería. */
   imagenesVariante?: Record<string, number>;
+  countryCode: string;
 }
 
-export const ProductActions = ({ options, variants: inicial, productId, regionId, personalizacion, imagenesVariante }: Props) => {
+export const ProductActions = ({ options, variants: inicial, productId, regionId, personalizacion, imagenesVariante, countryCode }: Props) => {
   const [variants, setVariants] = useState<Variant[]>(inicial);
   const [cargando, setCargando] = useState(true);
   const [seleccion, setSeleccion] = useState<Record<string, string>>(() => {
@@ -187,6 +189,12 @@ export const ProductActions = ({ options, variants: inicial, productId, regionId
             <span className="text-suave">En stock · sale del taller en 1–2 días</span>
           ) : null}
         </p>
+        {variante && !hayStock && !cargando && (
+          <div className="mt-2 border border-linea bg-superficie p-4">
+            <p className="mb-3 font-semibold">Esta esfera está agotada. ¿Te avisamos cuando vuelva?</p>
+            <FormListaEspera key={variante.id} countryCode={countryCode} productId={productId} variantId={variante.id} />
+          </div>
+        )}
       </div>
     </div>
   );

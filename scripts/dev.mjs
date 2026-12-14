@@ -3,9 +3,12 @@
  * Uso: npm run dev   ·   Ctrl+C para parar todo.
  */
 import { spawn } from "node:child_process";
-import { backend, baseDeDatos, storefront } from "./comun.mjs";
+import { backend, baseDeDatos, ejecutar, storefront } from "./comun.mjs";
 
+process.env.MEDUSA_DISABLE_TELEMETRY = "true";
 await baseDeDatos();
+// Aplica las migraciones pendientes (por ejemplo, tras actualizar el código). Si no hay, tarda un momento.
+await ejecutar("npx medusa db:migrate", backend);
 
 const procesos = [];
 const lanzar = (nombre, color, cwd) => {
@@ -29,12 +32,14 @@ setTimeout(() => lanzar("tienda ", "33", storefront), 8000);
 console.log("\nTienda: http://localhost:8000/es  ·  Panel: http://localhost:9000/app\n");
 
 const parar = () => {
+  // Si Astro se arrancó en segundo plano (pasa al lanzarlo desde algunas herramientas), lo paramos también.
+  spawn("npx astro dev stop", { cwd: storefront, shell: true, stdio: "ignore" });
   for (const p of procesos) {
     // En Windows hay que cerrar el árbol entero (npm → node), si no quedan procesos sueltos.
     if (process.platform === "win32") spawn(`taskkill /pid ${p.pid} /T /F`, { shell: true });
     else p.kill();
   }
-  process.exit(0);
+  setTimeout(() => process.exit(0), 1500);
 };
 process.on("SIGINT", parar);
 process.on("SIGTERM", parar);

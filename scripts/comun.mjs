@@ -11,7 +11,7 @@ export const PG_PORT = process.env.PG_PORT || "5433";
 export const ejecutar = (cmd, cwd = raiz, env = {}) =>
   new Promise((ok, mal) => {
     console.log(`\n› ${cmd}`);
-    const p = spawn(cmd, { cwd, shell: true, stdio: "inherit", env: { ...process.env, ...env } });
+    const p = spawn(cmd, { cwd, shell: true, stdio: "inherit", env: { MEDUSA_DISABLE_TELEMETRY: "true", ...process.env, ...env } });
     p.on("exit", (code) => (code === 0 ? ok() : mal(new Error(`Falló: ${cmd} (código ${code})`))));
   });
 

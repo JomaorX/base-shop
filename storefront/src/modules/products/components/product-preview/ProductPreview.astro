@@ -17,7 +17,7 @@ const { handle, variants, thumbnailUrl, hoverUrl, title, subtitle, priority } = 
 const countryCode = Astro.params.countryCode;
 const { cheapestPrice } = getProductPrice({ productVariants: variants });
 const distintosPrecios = new Set(variants.map((v) => v.calculated_price?.calculated_amount)).size > 1;
-const stock = variants.reduce((s, v) => s + (v.inventory_quantity ?? 0), 0);
+const stock = variants.reduce((s, v) => s + Math.max(0, v.inventory_quantity ?? 0), 0);
 ---
 
 <a href={`/${countryCode}/producto/${handle}`} class="group flex flex-col gap-4">

@@ -54,6 +54,10 @@ const yunque: ConfigTienda = {
     { titulo: "Prueba", texto: "Comprobamos la hora, la reserva de marcha y la estanqueidad durante 5 días." },
     { titulo: "Envío", texto: "Sale asegurado, con su caja, su número de serie y su garantía." },
   ],
+  listaEspera: {
+    titulo: "Apúntate a la Serie 02",
+    texto: "Hacemos series cortas y numeradas. Déjanos tu email y te avisamos antes de que salga la próxima, sin spam.",
+  },
   preguntas: [
     {
       p: "¿Qué es un reloj automático?",

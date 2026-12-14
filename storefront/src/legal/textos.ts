@@ -65,6 +65,12 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
           ],
         },
         {
+          h: "Lista de espera",
+          p: [
+            "Si nos dejas tu email para que te avisemos de un producto o de una nueva serie, lo usamos solo para eso. La base legal es tu consentimiento, que puedes retirar cuando quieras respondiendo a cualquiera de nuestros emails.",
+          ],
+        },
+        {
           h: "Con quién los compartimos",
           p: ["Con la pasarela de pago, la empresa de transporte y nuestro programa de facturación, solo en lo necesario para cada tarea. No vendemos tus datos."],
         },
