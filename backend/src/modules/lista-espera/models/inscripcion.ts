@@ -11,7 +11,7 @@ const Inscripcion = model
     sales_channel_id: model.text(),
     product_id: model.text().nullable(),
     variant_id: model.text().nullable(),
-    /** Texto legible: "Forja 01 · Acero martillada" o "Novedades". */
+    /** Texto legible: "Clásico 39 · Azul marino" o "Novedades". */
     interes: model.text(),
     avisado_at: model.dateTime().nullable(),
   })
