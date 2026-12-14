@@ -28,11 +28,23 @@ const cifras = [
 ---
 
 <Layout image={portada.src}>
-  <!-- Portada -->
+  <!-- Portada: la foto ocupa la mitad derecha y se funde con el fondo -->
   <section class="relative overflow-hidden bg-oscuro text-oscuro-tinta">
-    <div class="envoltorio grid items-center gap-8 py-12 md:grid-cols-[1fr_1.05fr] md:py-0">
-      <div class="relative z-10 md:py-24">
-        <h1 class="text-[clamp(48px,8vw,104px)] uppercase">{tienda.portada.titulo}</h1>
+    <div class="relative aspect-square md:absolute md:inset-y-0 md:right-0 md:aspect-auto md:w-[58%]">
+      <Image
+        src={portada}
+        alt={`${destacado?.title ?? "Reloj"} con esfera martillada`}
+        widths={[600, 900, 1200]}
+        sizes="(max-width: 768px) 100vw, 58vw"
+        loading="eager"
+        fetchpriority="high"
+        class="h-full w-full object-cover"
+      />
+      <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-oscuro via-transparent to-transparent md:bg-gradient-to-r md:from-oscuro md:via-oscuro/20 md:to-transparent"></div>
+    </div>
+    <div class="envoltorio relative">
+      <div class="relative z-10 -mt-24 pb-14 md:mt-0 md:max-w-[52%] md:py-28 lg:py-36">
+        <h1 class="text-[clamp(48px,7.4vw,96px)] uppercase">{tienda.portada.titulo}</h1>
         <p class="mt-6 max-w-[46ch] text-[17px] leading-relaxed text-oscuro-tinta/80">{tienda.portada.texto}</p>
         <div class="mt-9 flex flex-wrap gap-3">
           <a href={`/${countryCode}/relojes`} class="btn-acento">{tienda.portada.boton}</a>
@@ -40,17 +52,6 @@ const cifras = [
             Conoce el taller
           </a>
         </div>
-      </div>
-      <div class="relative -mx-5 aspect-square sm:-mx-8 md:mx-0 md:-mr-[8vw]">
-        <Image
-          src={portada}
-          alt={`${destacado?.title ?? "Reloj"} con esfera martillada`}
-          widths={[600, 900, 1200]}
-          sizes="(max-width: 768px) 100vw, 55vw"
-          loading="eager"
-          fetchpriority="high"
-          class="h-full w-full object-cover"
-        />
       </div>
     </div>
   </section>
