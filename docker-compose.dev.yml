@@ -1,0 +1,22 @@
+# Base de datos para desarrollo. Usa el puerto 5433 para no chocar con otro
+# PostgreSQL que tengas instalado. La abres en DBeaver con:
+#   host localhost · puerto 5433 · base tienda · usuario postgres · contraseña postgres
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tienda-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tienda
+    ports: ["5433:5432"]
+    volumes: [tienda-pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tienda"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  tienda-pgdata:

@@ -25,30 +25,18 @@ tienda/
 
 ## Arrancar en tu ordenador
 
-Necesitas **Node 22** y **PostgreSQL**. Redis solo hace falta en producción.
+Necesitas **Node 22 o 24** y **Docker Desktop** abierto. Docker se usa solo para la base de datos.
 
 ```bash
-# 1. Backend
-cd backend
-npm install
-cp .env.template .env          # revisa DATABASE_URL
-createdb tienda                 # o créala desde tu gestor de Postgres
-npx medusa db:migrate           # crea las tablas, España, IVA, envíos y la tienda Yunque
-npx medusa user -e tu@email.com -p una-contraseña
-npm run dev                     # http://localhost:9000/app → panel
+npm run preparar   # solo la primera vez: base de datos, dependencias, datos de ejemplo
+npm run dev        # cada vez que quieras trabajar; Ctrl+C para parar
 ```
 
-La clave pública de la tienda se guarda en `backend/.claves-tiendas.json`.
+- Tienda: http://localhost:8000/es
+- Panel: http://localhost:9000/app (`admin@ejemplo.com` / `cambiar-esto`)
+- Base de datos en DBeaver: `localhost`, puerto `5433`, base `tienda`, usuario `postgres`, contraseña `postgres`
 
-```bash
-# 2. Web de la tienda
-cd storefront
-npm install
-cp .env.example .env            # pega la clave pública en PUBLIC_MEDUSA_PUBLISHABLE_KEY
-npm run dev                     # http://localhost:8000/es
-```
-
-Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve para probar el recorrido entero.
+Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve para probar el recorrido entero. Para probar Stripe en modo test, añade `STRIPE_API_KEY` en `backend/.env` y `PUBLIC_STRIPE_KEY` en `storefront/.env`, borra la base de datos (`docker compose -f docker-compose.dev.yml down -v`) y vuelve a ejecutar `npm run preparar`.
 
 ## Cambiar la marca o crear otra tienda
 

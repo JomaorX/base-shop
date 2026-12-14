@@ -1,0 +1,12 @@
+{
+  "name": "tienda-base",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preparar": "node scripts/preparar.mjs",
+    "dev": "node scripts/dev.mjs"
+  },
+  "engines": {
+    "node": ">=22.23.4 <25"
+  }
+}
