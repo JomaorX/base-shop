@@ -1,0 +1,75 @@
+---
+import type { Gama } from "@lib/data/catalogo";
+
+interface Props {
+  gamas: Gama[];
+  total: number;
+  /** Si es true, el filtro se guarda en la URL (?gama=buceo). */
+  enUrl?: boolean;
+  /** id del contenedor con las tarjetas a filtrar. */
+  objetivo: string;
+}
+const { gamas, total, enUrl = false, objetivo } = Astro.props;
+---
+
+<div class="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0" data-filtro-gamas data-objetivo={objetivo} data-en-url={enUrl ? "1" : undefined}>
+  <div class="flex w-max gap-2" role="toolbar" aria-label="Filtrar por gama">
+    <button type="button" data-filtro="" aria-pressed="true" class="filtro">
+      Todos <span class="cuenta">{total}</span>
+    </button>
+    {
+      gamas.map((g) => (
+        <button type="button" data-filtro={g.slug} aria-pressed="false" class="filtro">
+          {g.nombre} <span class="cuenta">{g.esferas}</span>
+        </button>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1.15rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-linea);
+    font-size: 14.5px;
+    font-weight: 500;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .filtro:hover { border-color: var(--color-tinta); }
+  .filtro[aria-pressed="true"] { background: var(--color-tinta); border-color: var(--color-tinta); color: var(--color-fondo); }
+  .cuenta { font-size: 12px; opacity: 0.6; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  const iniciar = () => {
+    document.querySelectorAll<HTMLElement>("[data-filtro-gamas]").forEach((barra) => {
+      if (barra.dataset.listo) return;
+      barra.dataset.listo = "1";
+      const contenedor = document.getElementById(barra.dataset.objetivo!);
+      if (!contenedor) return;
+      const botones = [...barra.querySelectorAll<HTMLButtonElement>("[data-filtro]")];
+      const aplicar = (gama: string, guardar: boolean) => {
+        if (gama && !botones.some((b) => b.dataset.filtro === gama)) gama = "";
+        botones.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filtro === gama)));
+        contenedor.querySelectorAll<HTMLElement>("[data-item-gama]").forEach((el) => {
+          el.hidden = Boolean(gama) && el.dataset.itemGama !== gama;
+        });
+        contenedor.scrollTo?.({ left: 0 });
+        contenedor.dispatchEvent(new CustomEvent("filtrado", { detail: gama }));
+        if (guardar && barra.dataset.enUrl) {
+          const url = new URL(location.href);
+          gama ? url.searchParams.set("gama", gama) : url.searchParams.delete("gama");
+          history.replaceState(history.state, "", url);
+        }
+      };
+      botones.forEach((b) => b.addEventListener("click", () => aplicar(b.dataset.filtro ?? "", true)));
+      if (barra.dataset.enUrl) aplicar(new URLSearchParams(location.search).get("gama") ?? "", false);
+    });
+  };
+  document.addEventListener("astro:page-load", iniciar);
+</script>

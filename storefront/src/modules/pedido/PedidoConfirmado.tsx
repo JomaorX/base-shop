@@ -26,8 +26,8 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
   return (
     <div className="envoltorio grid gap-12 py-16 lg:grid-cols-[1.3fr_1fr]">
       <div>
-        <p className="font-semibold text-acento">Pedido recibido</p>
-        <h1 className="mt-2 text-[clamp(44px,7vw,80px)] uppercase">Gracias por tu compra</h1>
+        <p className="etiqueta text-suave">Pedido recibido</p>
+        <h1 className="mt-2 text-[clamp(44px,7vw,80px)]">Gracias por tu compra</h1>
         <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-suave">
           {pedido?.email ? (
             <>
@@ -48,7 +48,7 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
       </div>
       {pedido && (
         <aside className="bg-superficie p-6">
-          <h2 className="text-3xl uppercase">Resumen</h2>
+          <h2 className="text-3xl">Resumen</h2>
           <ul className="mt-6 space-y-5">
             {pedido.items?.map((it) => <li key={it.id}><LineaCesta item={it} moneda={moneda} /></li>)}
           </ul>

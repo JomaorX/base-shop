@@ -3,9 +3,10 @@ import { addToCart } from "@lib/stores/cart";
 import { isProductInStock } from "@lib/utils/is-product-in-stock";
 import { convertToLocale } from "@lib/utils/money";
 import clsx from "clsx";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FormListaEspera } from "@modules/common/FormListaEspera";
 import { medir } from "@lib/medir";
+import { useMontado } from "@lib/hooks/useMontado";
 
 type Variant = {
   id: string;
@@ -18,6 +19,7 @@ type Variant = {
 };
 
 interface Props {
+  titulo: string;
   options: { id: string; title: string; values?: { id: string; value: string }[] }[];
   variants: Variant[];
   productId: string;
@@ -25,25 +27,80 @@ interface Props {
   personalizacion?: { etiqueta: string; max: number };
   /** Valor de la opción → posición de su foto en la galería. */
   imagenesVariante?: Record<string, number>;
+  /** Valor de la opción → color de muestra (círculos). */
+  coloresVariante?: Record<string, string>;
+  /** Fotos pequeñas de la galería, para la barra fija. */
+  miniaturas?: string[];
+  fondo?: string;
+  /** Días laborables de preparación y de transporte [mín, máx]. */
+  preparacion?: [number, number];
+  transito?: [number, number];
   countryCode: string;
 }
 
-export const ProductActions = ({ options, variants: inicial, productId, regionId, personalizacion, imagenesVariante, countryCode }: Props) => {
+const precio = (v?: Variant) =>
+  v?.calculated_price?.calculated_amount != null
+    ? convertToLocale({
+        amount: v.calculated_price.calculated_amount,
+        currencyCode: v.calculated_price.currency_code ?? "eur",
+        minimumFractionDigits: Number.isInteger(v.calculated_price.calculated_amount) ? 0 : 2,
+        maximumFractionDigits: Number.isInteger(v.calculated_price.calculated_amount) ? 0 : 2,
+      })
+    : "";
+
+/** Suma días laborables (lunes a viernes) a una fecha. */
+const sumarLaborables = (desde: Date, dias: number) => {
+  const d = new Date(desde);
+  let n = 0;
+  while (n < dias) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() !== 0 && d.getDay() !== 6) n++;
+  }
+  return d;
+};
+const fecha = (d: Date) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" }).replace(/[.,]/g, "");
+
+export const ProductActions = ({
+  titulo,
+  options,
+  variants: inicial,
+  productId,
+  regionId,
+  personalizacion,
+  imagenesVariante,
+  coloresVariante,
+  miniaturas,
+  fondo,
+  preparacion = [1, 2],
+  transito = [1, 2],
+  countryCode,
+}: Props) => {
+  const montado = useMontado();
   const [variants, setVariants] = useState<Variant[]>(inicial);
   const [cargando, setCargando] = useState(true);
+  const valoresDe = (v?: Variant) => Object.fromEntries((v?.options ?? []).map((o) => [o.option_id!, o.id]));
   const [seleccion, setSeleccion] = useState<Record<string, string>>(() => {
-    // Preselecciona la primera variante con stock para que se pueda comprar de inmediato.
+    // Preselecciona la variante de la foto principal si tiene stock; si no, la primera con stock.
     const conStock = inicial.filter((x) => isProductInStock(x));
     const primera = imagenesVariante
       ? conStock.find((x) => x.options?.some((o) => o.value !== undefined && imagenesVariante[o.value] === 0))
       : undefined;
-    const v = primera ?? conStock[0] ?? inicial[0];
-    return Object.fromEntries((v?.options ?? []).map((o) => [o.option_id!, o.id]));
+    return valoresDe(primera ?? conStock[0] ?? inicial[0]);
   });
   const [grabar, setGrabar] = useState(false);
   const [grabado, setGrabado] = useState("");
   const [anadiendo, setAnadiendo] = useState(false);
   const [error, setError] = useState("");
+  const [barra, setBarra] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+
+  // ?esfera=Azul en la URL elige esa variante (enlaces desde las tarjetas).
+  useEffect(() => {
+    const pedida = new URLSearchParams(location.search).get("esfera");
+    if (!pedida) return;
+    const v = inicial.find((x) => x.options?.some((o) => o.value?.toLowerCase() === pedida.toLowerCase()));
+    if (v) setSeleccion(valoresDe(v));
+  }, []);
 
   // El stock de la página estática puede estar desfasado: lo refrescamos al cargar.
   useEffect(() => {
@@ -62,33 +119,49 @@ export const ProductActions = ({ options, variants: inicial, productId, regionId
     () => variants.find((v) => v.options?.every((o) => seleccion[o.option_id!] === o.id)),
     [variants, seleccion],
   );
+  const valorElegido = variante?.options?.[0]?.value;
+
   // Visita de ficha, para medir los anuncios.
   useEffect(() => {
-    const precio = inicial[0]?.calculated_price?.calculated_amount ?? undefined;
-    medir("ViewContent", { content_ids: [productId], value: precio ?? undefined });
+    const p = inicial[0]?.calculated_price?.calculated_amount ?? undefined;
+    medir("ViewContent", { content_ids: [productId], value: p ?? undefined });
   }, [productId]);
 
-  // Al cambiar de variante, la galería enseña su foto.
+  // Al cambiar de variante, la galería enseña su foto y la URL lo recuerda.
   useEffect(() => {
-    if (!imagenesVariante) return;
     const valores = Object.values(seleccion).map((id) => options.flatMap((o) => o.values ?? []).find((v) => v.id === id)?.value);
-    const idx = valores.map((v) => (v ? imagenesVariante[v] : undefined)).find((x) => x !== undefined);
-    if (idx !== undefined) window.dispatchEvent(new CustomEvent("galeria:mostrar", { detail: idx }));
+    if (imagenesVariante) {
+      const idx = valores.map((v) => (v ? imagenesVariante[v] : undefined)).find((x) => x !== undefined);
+      if (idx !== undefined) window.dispatchEvent(new CustomEvent("galeria:mostrar", { detail: idx }));
+    }
+    if (montado && valores[0]) {
+      const url = new URL(location.href);
+      url.searchParams.set("esfera", valores[0]);
+      history.replaceState(history.state, "", url);
+    }
   }, [seleccion, imagenesVariante, options]);
+
+  // Barra fija con el botón de compra cuando el botón principal queda por encima.
+  useEffect(() => {
+    const el = boton.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setBarra(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const hayStock = variante ? isProductInStock(variante) : false;
   const stock = variante?.inventory_quantity ?? 0;
   const max = personalizacion?.max ?? 20;
 
   const stockDe = (optionId: string, valueId: string) =>
-    variants
-      .filter((v) => v.options?.some((o) => o.option_id === optionId && o.id === valueId))
-      .some((v) => isProductInStock(v));
+    variants.filter((v) => v.options?.some((o) => o.option_id === optionId && o.id === valueId)).some((v) => isProductInStock(v));
 
   const anadir = async () => {
     if (!variante || anadiendo) return;
     if (grabar && !grabado.trim()) {
       setError("Escribe el texto del grabado o desmarca la opción.");
+      boton.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     setError("");
@@ -104,28 +177,57 @@ export const ProductActions = ({ options, variants: inicial, productId, regionId
     }
   };
 
+  const textoBoton = anadiendo
+    ? "Añadiendo…"
+    : !variante
+      ? "Elige una opción"
+      : !hayStock && !cargando
+        ? "Agotado"
+        : "Añadir a la cesta";
+
+  const llegada = montado
+    ? `${fecha(sumarLaborables(new Date(), preparacion[0] + transito[0]))} y el ${fecha(sumarLaborables(new Date(), preparacion[1] + transito[1]))}`
+    : "";
+  const miniatura = miniaturas?.[valorElegido && imagenesVariante?.[valorElegido] !== undefined ? imagenesVariante[valorElegido] : 0];
+
   return (
     <div className="flex flex-col gap-7">
       {options.map((option) => {
         const elegido = option.values?.find((v) => v.id === seleccion[option.id]);
+        const conColores = option.values?.every((v) => coloresVariante?.[v.value]);
         return (
           <fieldset key={option.id}>
-            <legend className="mb-3 text-[15px]">
-              <span className="font-semibold">{option.title}:</span>{" "}
-              <span className="text-suave">{elegido?.value ?? "elige una"}</span>
+            <legend className="mb-3.5 text-[14.5px]">
+              <span className="text-suave">{option.title}:</span> <span className="font-medium">{elegido?.value ?? "elige una"}</span>
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className={clsx("flex flex-wrap", conColores ? "gap-2.5" : "gap-2")}>
               {option.values?.map((value) => {
                 const activo = seleccion[option.id] === value.id;
                 const disponible = stockDe(option.id, value.id);
-                return (
+                return conColores ? (
+                  <button
+                    key={value.id}
+                    type="button"
+                    aria-pressed={activo}
+                    aria-label={`${value.value}${disponible ? "" : " (agotado)"}`}
+                    title={value.value}
+                    onClick={() => setSeleccion((s) => ({ ...s, [option.id]: value.id }))}
+                    className={clsx(
+                      "relative flex h-12 w-12 items-center justify-center rounded-full border transition-colors",
+                      activo ? "border-tinta" : "border-transparent hover:border-tinta/30",
+                    )}
+                  >
+                    <span className="h-9 w-9 rounded-full border border-black/10 shadow-[inset_0_-6px_10px_rgba(0,0,0,0.12)]" style={{ background: coloresVariante![value.value] }} />
+                    {!disponible && <span className="absolute h-px w-10 -rotate-45 bg-tinta/60" aria-hidden="true" />}
+                  </button>
+                ) : (
                   <button
                     key={value.id}
                     type="button"
                     aria-pressed={activo}
                     onClick={() => setSeleccion((s) => ({ ...s, [option.id]: value.id }))}
                     className={clsx(
-                      "min-h-12 border px-5 text-[15px] font-medium transition-colors",
+                      "min-h-12 rounded-full border px-5 text-[14.5px] font-medium transition-colors",
                       activo ? "border-tinta bg-tinta text-fondo" : "border-linea bg-superficie hover:border-tinta",
                       !disponible && "text-suave line-through",
                     )}
@@ -140,13 +242,14 @@ export const ProductActions = ({ options, variants: inicial, productId, regionId
       })}
 
       {personalizacion && (
-        <div className="border border-linea bg-superficie p-4">
-          <label className="flex cursor-pointer items-center gap-3 text-[15px] font-semibold">
-            <input type="checkbox" checked={grabar} onChange={(e) => setGrabar(e.target.checked)} className="h-5 w-5 accent-[var(--t-acento)]" />
-            {personalizacion.etiqueta} <span className="font-normal text-suave">· gratis</span>
+        <div className={clsx("rounded-md border transition-colors", grabar ? "border-tinta/40 bg-superficie" : "border-linea")}>
+          <label className="flex cursor-pointer items-center gap-3 px-4 py-3.5 text-[14.5px]">
+            <input type="checkbox" checked={grabar} onChange={(e) => setGrabar(e.target.checked)} className="h-[18px] w-[18px] accent-[var(--t-tinta)]" />
+            <span className="font-medium">{personalizacion.etiqueta}</span>
+            <span className="ml-auto text-suave">Gratis</span>
           </label>
           {grabar && (
-            <div className="mt-3">
+            <div className="px-4 pb-4">
               <input
                 type="text"
                 value={grabado}
@@ -154,11 +257,12 @@ export const ProductActions = ({ options, variants: inicial, productId, regionId
                 onChange={(e) => setGrabado(e.target.value)}
                 placeholder="Por ejemplo: Para Ana · 14.02.27"
                 className="campo"
+                aria-label="Texto del grabado"
                 aria-describedby="grabado-ayuda"
               />
-              <p id="grabado-ayuda" className="mt-2 flex justify-between text-sm text-suave">
+              <p id="grabado-ayuda" className="mt-2 flex justify-between gap-4 text-[13px] text-suave">
                 <span>Un reloj grabado no admite devolución, salvo defecto.</span>
-                <span>
+                <span className="tabular-nums">
                   {grabado.length}/{max}
                 </span>
               </p>
@@ -168,41 +272,60 @@ export const ProductActions = ({ options, variants: inicial, productId, regionId
       )}
 
       <div>
-        <button
-          type="button"
-          onClick={anadir}
-          disabled={!variante || !hayStock || anadiendo || cargando}
-          className="btn-acento w-full text-base"
-        >
-          {anadiendo
-            ? "Añadiendo…"
-            : !variante
-              ? "Elige una opción"
-              : !hayStock && !cargando
-                ? "Agotado"
-                : `Añadir a la cesta${
-                    variante.calculated_price?.calculated_amount
-                      ? ` · ${convertToLocale({ amount: variante.calculated_price.calculated_amount, currencyCode: variante.calculated_price.currency_code ?? "eur" })}`
-                      : ""
-                  }`}
+        <button ref={boton} type="button" onClick={anadir} disabled={!variante || !hayStock || anadiendo || cargando} className="btn-acento min-h-14 w-full justify-between px-7 text-[15.5px]">
+          <span>{textoBoton}</span>
+          {variante && <span className="tabular-nums">{precio(variante)}</span>}
         </button>
-        <p className="mt-3 min-h-5 text-sm" aria-live="polite">
+        <div className="mt-4 min-h-6 text-[14px]" aria-live="polite">
           {error ? (
-            <span className="text-red-700">{error}</span>
+            <p className="text-red-700">{error}</p>
           ) : cargando ? (
-            <span className="text-suave">Comprobando disponibilidad…</span>
-          ) : hayStock && stock > 0 && stock <= 5 ? (
-            <span className="font-medium text-acento">Quedan {stock} unidades de esta serie</span>
+            <p className="text-suave">Comprobando disponibilidad…</p>
           ) : hayStock ? (
-            <span className="text-suave">En stock · sale del taller en 1–2 días</span>
+            <p className="flex items-start gap-2.5">
+              <span className="relative mt-[7px] flex h-2 w-2 shrink-0">
+                <span className="absolute inset-0 animate-ping rounded-full bg-ok/50" />
+                <span className="relative h-2 w-2 rounded-full bg-ok" />
+              </span>
+              <span>
+                {stock > 0 && stock <= 5 ? <strong className="font-medium">Quedan {stock}. </strong> : <strong className="font-medium">En stock. </strong>}
+                {llegada && <span className="text-suave">Recíbelo entre el {llegada}, con envío gratis.</span>}
+              </span>
+            </p>
           ) : null}
-        </p>
+        </div>
         {variante && !hayStock && !cargando && (
-          <div className="mt-2 border border-linea bg-superficie p-4">
-            <p className="mb-3 font-semibold">Esta esfera está agotada. ¿Te avisamos cuando vuelva?</p>
+          <div className="mt-3 rounded-md border border-linea bg-superficie p-5">
+            <p className="mb-3 font-medium">Esta esfera está agotada. ¿Te avisamos cuando vuelva?</p>
             <FormListaEspera key={variante.id} countryCode={countryCode} productId={productId} variantId={variante.id} />
           </div>
         )}
+      </div>
+
+      {/* Barra fija */}
+      <div
+        className={clsx(
+          "fixed inset-x-0 bottom-0 z-20 border-t border-linea bg-fondo/95 backdrop-blur transition-transform duration-300",
+          barra ? "translate-y-0" : "translate-y-full",
+        )}
+        aria-hidden={!barra}
+      >
+        <div className="envoltorio flex items-center gap-4 py-3">
+          {miniatura && (
+            <span className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-[3px] sm:block" style={{ background: fondo }}>
+              <img src={miniatura} alt="" className="h-full w-full scale-110 object-contain" />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-titulos text-[20px] leading-tight">{titulo}</p>
+            <p className="truncate text-[13px] text-suave">
+              {valorElegido} · {precio(variante)}
+            </p>
+          </div>
+          <button type="button" onClick={anadir} disabled={!variante || !hayStock || anadiendo || cargando} className="btn-acento shrink-0 px-6" tabIndex={barra ? 0 : -1}>
+            {anadiendo ? "Añadiendo…" : !hayStock && !cargando ? "Agotado" : "Añadir"}
+          </button>
+        </div>
       </div>
     </div>
   );

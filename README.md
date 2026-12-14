@@ -6,15 +6,18 @@ Una base para montar tiendas online propias: **un solo backend** con su panel de
 tienda/
 ├── backend/      Medusa v2: productos, stock, pedidos, pagos, panel de administración
 ├── storefront/   Astro: la web pública de cada tienda (se despliega en Cloudflare)
-└── tools/        Script que genera las imágenes de ejemplo de los relojes
+└── tools/        Scripts que generan las imágenes de ejemplo de los relojes
 ```
 
 > Las imágenes de los relojes son ilustraciones generadas por código, no fotos. Los textos, precios y datos legales son de ejemplo. Cámbialos antes de vender.
 
 ## Qué hace ya
 
-- Portada, catálogo, ficha de producto y páginas legales en español.
-- Fichas con galería y zoom, elección de variante (la foto cambia con la variante), tabla de especificaciones, stock en directo y aviso de "quedan pocas".
+- Diseño claro y clásico, inspirado en las mejores tiendas de relojes (Baltic, Furlan Marri, Farer, Nomos): titulares con serifa, mucho aire, fotos sobre fondos suaves y un color por gama.
+- **Gamas**: cada colección de Medusa es una gama (Clásico, Buceo, Campo, Vestir) con su texto y su color de fondo. El menú las enseña con foto y precio "desde", y el catálogo se filtra por gama (`/es/relojes?gama=buceo`).
+- **Una tarjeta por esfera**: el catálogo enseña cada color como un reloj, con puntos de color, la trasera al pasar el ratón y avisos de "Nuevo", "Quedan 4" o "Agotado".
+- Portada con barra de ventajas en movimiento, portada grande, gamas, carrusel de esferas, frase de marca, producto destacado, detalles técnicos, historia, alta en novedades y preguntas frecuentes.
+- Fichas con galería y zoom, círculos de color para elegir esfera (la foto cambia con la esfera y la URL la recuerda), datos rápidos (Ø 39 mm · Automático · Zafiro · 100 m), fecha estimada de entrega, ficha técnica, barra fija de compra al bajar y stock en directo.
 - **Grabado personalizado**: el texto viaja con el pedido y lo ves en el panel.
 - Cesta lateral, y pago en 3 pasos: envío, entrega y pago.
 - Solo se envía a la **Península**: los códigos postales de Baleares, Canarias, Ceuta y Melilla se bloquean con un aviso.
@@ -23,7 +26,7 @@ tienda/
 - Emails al cliente cuando hace el pedido y cuando lo envías, y aviso a ti de cada pedido nuevo (con Resend).
 - Panel de Medusa para pedidos, envíos, devoluciones, stock, clientes y descuentos. Se puede poner en español desde tu perfil.
 - **Lista de espera**: si una variante se agota, la ficha ofrece "avísame cuando vuelva", y la portada tiene un bloque para apuntarse a la próxima serie, con el consentimiento de la RGPD. En el panel, en **Lista de espera** (y en la ficha de cada producto), ves quién se ha apuntado y a qué. Desde ahí puedes copiar los emails o mandarles el aviso con un botón.
-- **Series numeradas**: si un producto tiene `serie: { total: 50 }` en sus metadatos (la Forja 01 lo trae), cada unidad vendida recibe su número (`007/050`). Se guarda en el pedido y sale en el email de confirmación.
+- **Series numeradas**: si un producto tiene `serie: { total: 50 }` en sus metadatos, cada unidad vendida recibe su número (`007/050`). Se guarda en el pedido y sale en el email de confirmación.
 - **SEO básico**: `sitemap.xml`, `robots.txt`, página 404 propia, datos estructurados de producto e imagen para compartir en redes. Pon tu dominio en `PUBLIC_SITE_URL`.
 - **Medición de anuncios**: si pones `PUBLIC_META_PIXEL_ID` o `PUBLIC_TIKTOK_PIXEL_ID`, aparece un banner de cookies (rechazar es tan fácil como aceptar). Si el visitante acepta, se registran la visita a la ficha, el añadir a la cesta, el inicio de compra, la compra con su importe y las altas en la lista de espera. Son los datos que luego metes en la calculadora de ventas.
 
@@ -40,16 +43,22 @@ npm run dev        # cada vez que quieras trabajar; Ctrl+C para parar
 - Panel: http://localhost:9000/app (`admin@ejemplo.com` / `cambiar-esto`)
 - Base de datos en DBeaver: `localhost`, puerto `5433`, base `tienda`, usuario `postgres`, contraseña `postgres`
 
-Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve para probar el recorrido entero. Para probar Stripe en modo test, añade `STRIPE_API_KEY` en `backend/.env` y `PUBLIC_STRIPE_KEY` en `storefront/.env`, borra la base de datos (`docker compose -f docker-compose.dev.yml down -v`) y vuelve a ejecutar `npm run preparar`.
+Si cambias el catálogo de ejemplo (`backend/src/tiendas/yunque.ts`) y quieres empezar de cero, ejecuta `npm run reiniciar`: borra la base de datos local y la vuelve a crear. **Se pierden los pedidos y cambios hechos en local.**
+
+Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve para probar el recorrido entero. Para probar Stripe en modo test, añade `STRIPE_API_KEY` en `backend/.env` y `PUBLIC_STRIPE_KEY` en `storefront/.env`, y ejecuta `npm run reiniciar`.
 
 ## Cambiar la marca o crear otra tienda
 
 **Para la marca**, todo está en `storefront/src/tiendas/yunque.ts`:
 
-- nombre, colores y fuentes;
-- textos de la portada, el proceso y las preguntas frecuentes;
+- nombre, colores y nombre de las fuentes (los archivos de las fuentes se cargan en `storefront/src/styles/fuentes.css`, servidos desde tu dominio);
+- textos de la portada, la frase de marca, el producto destacado, "En detalle", la historia, el proceso y las preguntas frecuentes (pon `*palabra*` en un título para que salga en cursiva);
 - datos legales del titular;
-- zonas de envío excluidas.
+- días de preparación y transporte (para la fecha estimada de entrega) y zonas de envío excluidas.
+
+**Las gamas** se definen en `backend/src/tiendas/yunque.ts` (`gamas`: nombre, texto y color de fondo). En el panel son las **Colecciones**: el texto y el color están en sus metadatos (`descripcion`, `fondo`). Cada variante lleva su color de muestra (`color`) para los círculos.
+
+**Las imágenes de la portada** (`storefront/src/assets/`) salen de `tools/componer_portada.py`, y las de producto de `tools/render_catalogo.py`. Cuando tengas fotos reales, cámbialas: las de producto mejor en PNG o WebP **con fondo transparente** y el reloj centrado, para que luzcan sobre el color de su gama.
 
 **Para crear otra tienda** (otro producto u otra marca):
 

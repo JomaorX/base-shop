@@ -5,9 +5,10 @@ import { ImageCarousel, type OptimizedCarouselImage } from "./ImageCarousel";
 interface Props {
   images: { url: string }[];
   alt: string;
+  fondo?: string;
 }
 
-const { images, alt } = Astro.props;
+const { images, alt, fondo } = Astro.props;
 
 const imageUrls = images.map((image) => image.url);
 
@@ -53,4 +54,4 @@ const optimizedImages: OptimizedCarouselImage[] = await Promise.all(
 );
 ---
 
-<ImageCarousel images={optimizedImages} alt={alt} client:load />
+<ImageCarousel images={optimizedImages} alt={alt} fondo={fondo} client:load />

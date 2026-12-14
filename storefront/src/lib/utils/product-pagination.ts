@@ -1,7 +1,7 @@
 export const PRODUCTS_PAGE_SIZE = 100;
 
 export const PRODUCT_CARD_FIELDS =
-  "id,title,subtitle,handle,thumbnail,metadata,*images,*variants.calculated_price,+variants.inventory_quantity,*categories,*collection";
+  "id,title,subtitle,handle,thumbnail,metadata,*images,*variants.calculated_price,+variants.inventory_quantity,+variants.title,*variants.options,*categories,*collection";
 
 export type ProductListQuery = {
   region_id: string;

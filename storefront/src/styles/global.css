@@ -5,6 +5,7 @@
 @theme {
   --color-fondo: var(--t-fondo);
   --color-superficie: var(--t-superficie);
+  --color-foto: var(--t-foto);
   --color-tinta: var(--t-tinta);
   --color-suave: var(--t-tinta-suave);
   --color-linea: var(--t-linea);
@@ -12,8 +13,20 @@
   --color-oscuro-tinta: var(--t-oscuro-tinta);
   --color-acento: var(--t-acento);
   --color-acento-tinta: var(--t-acento-tinta);
-  --font-titulos: var(--t-fuente-titulos), "Arial Narrow", system-ui, sans-serif;
+  --color-boton: var(--t-boton);
+  --color-boton-tinta: var(--t-boton-tinta);
+  --color-ok: var(--t-ok);
+  --font-titulos: var(--t-fuente-titulos), Georgia, "Times New Roman", serif;
   --font-texto: var(--t-fuente-texto), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --animate-desfile: desfile 38s linear infinite;
+  @keyframes aparecer {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+  }
+  @keyframes desfile {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
 }
 
 @layer base {
@@ -22,33 +35,48 @@
     color: var(--color-tinta);
     font-family: var(--font-texto);
     -webkit-font-smoothing: antialiased;
-    scroll-padding-top: 88px;
+    scroll-padding-top: 96px;
   }
   body { overflow-x: clip; }
   h1, h2, h3, .titulo {
     font-family: var(--font-titulos);
-    font-weight: 800;
-    line-height: 1.02;
-    letter-spacing: -0.005em;
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
   }
-  :focus-visible { outline: 3px solid var(--color-acento); outline-offset: 2px; }
+  h1 em, h2 em, .titulo em { font-style: italic; }
+  :focus-visible { outline: 2px solid var(--color-tinta); outline-offset: 3px; }
   input, select, textarea { font-size: 16px; }
+  ::selection { background: var(--color-tinta); color: var(--color-fondo); }
 }
 
-@utility envoltorio { @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8; }
+@utility envoltorio { @apply mx-auto w-full max-w-[1360px] px-5 sm:px-8 lg:px-10; }
+/* Etiqueta pequeña en mayúsculas espaciadas, encima de títulos. */
+@utility etiqueta { @apply text-[11.5px] font-semibold uppercase tracking-[0.16em]; }
 @utility btn {
-  @apply inline-flex min-h-12 items-center justify-center gap-2 px-7 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-8 text-[15px] font-medium tracking-[0.01em] transition-[background-color,color,border-color,transform] duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45;
 }
-@utility btn-acento { @apply btn bg-acento text-acento-tinta hover:brightness-95; }
-@utility btn-oscuro { @apply btn bg-tinta text-fondo hover:bg-oscuro; }
-@utility btn-borde { @apply btn border border-tinta text-tinta hover:bg-tinta hover:text-fondo; }
+@utility btn-acento { @apply btn bg-boton text-boton-tinta hover:bg-boton/85; }
+@utility btn-oscuro { @apply btn bg-boton text-boton-tinta hover:bg-boton/85; }
+@utility btn-borde { @apply btn border border-tinta/25 text-tinta hover:border-tinta; }
+@utility btn-claro { @apply btn bg-superficie text-tinta hover:bg-superficie/85; }
+@utility enlace-flecha {
+  @apply inline-flex items-center gap-2 text-[15px] font-medium underline decoration-tinta/30 underline-offset-[6px] transition-colors hover:decoration-tinta;
+}
 @utility campo {
-  @apply w-full min-h-12 border border-linea bg-superficie px-4 py-3 text-base text-tinta outline-none transition-colors placeholder:text-suave focus:border-tinta;
+  @apply w-full min-h-12 rounded-md border border-linea bg-superficie px-4 py-3 text-base text-tinta outline-none transition-colors placeholder:text-suave/80 focus:border-tinta;
 }
 @utility campo-error { @apply border-red-600; }
 @utility error { @apply mt-1 min-h-4 text-xs text-red-700; }
-@utility paso-titulo { @apply font-titulos text-3xl font-extrabold uppercase; }
+@utility paso-titulo { @apply font-titulos text-[32px] leading-none; }
+
+/* Aparición suave al hacer scroll (la activa un script en Layout). */
+.aparece { opacity: 0; transform: translateY(18px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+.aparece.visto { opacity: 1; transform: none; }
+html:not(.js) .aparece { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .aparece { opacity: 1; transform: none; }
 }

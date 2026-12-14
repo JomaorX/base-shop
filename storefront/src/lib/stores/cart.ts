@@ -3,7 +3,7 @@ import type { StoreCart } from "@medusajs/types";
 import { atom, computed } from "nanostores";
 
 const CART_FIELDS =
-  "*items,+items.metadata,*items.variant,*items.variant.product,*items.variant.product.images,*items.variant.product.thumbnail,*shipping_address,*billing_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions";
+  "*items,+items.metadata,*items.variant,*shipping_address,*billing_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions";
 
 // Cart state atom
 export const $cart = atom<StoreCart | null>(null);

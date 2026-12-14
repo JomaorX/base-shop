@@ -27,12 +27,12 @@ export const CompletarPago = ({ countryCode }: { countryCode: string }) => {
     <div className="envoltorio py-24 text-center">
       {estado === "procesando" ? (
         <>
-          <h1 className="text-5xl uppercase">Confirmando tu pago…</h1>
+          <h1 className="text-5xl">Confirmando tu pago…</h1>
           <p className="mt-3 text-suave">No cierres esta página.</p>
         </>
       ) : (
         <>
-          <h1 className="text-5xl uppercase">El pago no se ha completado</h1>
+          <h1 className="text-5xl">El pago no se ha completado</h1>
           <p className="mt-3 text-suave">No se te ha cobrado nada. Puedes intentarlo de nuevo.</p>
           <a href={`/${countryCode}/checkout?step=payment`} className="btn-oscuro mt-8">
             Volver al pago

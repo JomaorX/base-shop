@@ -14,7 +14,8 @@ const columnas = [
     titulo: "Tienda",
     enlaces: [
       { href: `${c}/relojes`, texto: "Todos los relojes" },
-      { href: `${c}#taller`, texto: "El taller" },
+      { href: `${c}#gamas`, texto: "Gamas" },
+      { href: `${c}#nosotros`, texto: "Nosotros" },
       { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },
     ],
   },
@@ -38,24 +39,23 @@ const columnas = [
 ];
 ---
 
-<footer class="bg-oscuro text-oscuro-tinta">
-  <div class="envoltorio grid gap-12 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+<footer class="overflow-hidden bg-oscuro text-oscuro-tinta">
+  <div class="envoltorio grid gap-12 pb-14 pt-20 md:grid-cols-[1.5fr_repeat(3,1fr)]">
     <div class="max-w-sm">
-      <p class="font-titulos text-4xl font-extrabold uppercase">{tienda.nombre}</p>
-      <p class="mt-3 text-[15px] text-oscuro-tinta/70">{tienda.lema}</p>
-      <div class="mt-6 flex gap-5 text-sm">
-        {tienda.contacto.instagram && <a href={tienda.contacto.instagram} class="hover:text-acento">Instagram</a>}
-        {tienda.contacto.tiktok && <a href={tienda.contacto.tiktok} class="hover:text-acento">TikTok</a>}
+      <p class="font-titulos text-[34px] leading-[1.05]">{tienda.lema}.</p>
+      <div class="mt-7 flex gap-3">
+        {tienda.contacto.instagram && <a href={tienda.contacto.instagram} class="btn min-h-10 border border-white/20 px-5 text-[13.5px] hover:border-white/60">Instagram</a>}
+        {tienda.contacto.tiktok && <a href={tienda.contacto.tiktok} class="btn min-h-10 border border-white/20 px-5 text-[13.5px] hover:border-white/60">TikTok</a>}
       </div>
     </div>
     {
       columnas.map((col) => (
         <div>
-          <p class="mb-4 text-sm font-semibold">{col.titulo}</p>
-          <ul class="space-y-3 text-[15px] text-oscuro-tinta/75">
+          <p class="etiqueta mb-5 text-oscuro-tinta/50">{col.titulo}</p>
+          <ul class="space-y-3 text-[14.5px] text-oscuro-tinta/85">
             {col.enlaces.map((e) => (
               <li>
-                <a href={e.href} class="break-words hover:text-acento">
+                <a href={e.href} class="break-words transition-colors hover:text-white">
                   {e.texto}
                 </a>
               </li>
@@ -65,12 +65,15 @@ const columnas = [
       ))
     }
   </div>
+  <div class="envoltorio" aria-hidden="true">
+    <p class="select-none text-center font-titulos text-[19.5vw] uppercase leading-[0.8] tracking-[0.12em] text-white/[0.06] lg:text-[17.5vw]">{tienda.nombre}</p>
+  </div>
   <div class="border-t border-white/10">
-    <div class="envoltorio flex flex-wrap items-center justify-between gap-4 py-6 text-[13px] text-oscuro-tinta/60">
+    <div class="envoltorio flex flex-wrap items-center justify-between gap-4 py-6 text-[12.5px] text-oscuro-tinta/55">
       <p>© {anio} {tienda.nombreLegal}. Precios con IVA incluido.</p>
       <p>
         Pago seguro: tarjeta · Apple Pay · Google Pay · Bizum
-        {hayCookies && <> · <a href="#" data-abrir-cookies class="underline hover:text-acento">Configurar cookies</a></>}
+        {hayCookies && <> · <a href="#" data-abrir-cookies class="underline hover:text-white">Configurar cookies</a></>}
       </p>
     </div>
   </div>

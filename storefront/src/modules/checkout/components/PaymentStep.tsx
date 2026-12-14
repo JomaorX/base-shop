@@ -106,7 +106,7 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
         <div className="mb-5 space-y-3">
           {proveedores.map((p) => (
             <label key={p.id} className={`flex cursor-pointer items-center gap-3 border bg-superficie px-4 py-4 ${elegido === p.id ? "border-tinta" : "border-linea"}`}>
-              <input type="radio" name="pago" checked={elegido === p.id} onChange={() => cambiar(p.id)} className="h-5 w-5 accent-[var(--t-acento)]" />
+              <input type="radio" name="pago" checked={elegido === p.id} onChange={() => cambiar(p.id)} className="h-5 w-5 accent-[var(--t-tinta)]" />
               <span className="font-semibold">{nombre(p.id)}</span>
             </label>
           ))}

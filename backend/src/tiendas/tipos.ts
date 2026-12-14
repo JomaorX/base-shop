@@ -19,6 +19,8 @@ export type ProductoTienda = {
     stock: number
     /** Posición (desde 0) en `imagenes` de la foto de esta variante. */
     imagen?: number
+    /** Color para el círculo de muestra en la web (ej. "#1E3456"). */
+    color?: string
   }[]
   /**
    * Datos extra que la tienda pinta en la ficha. `specs` se muestra como tabla
@@ -29,14 +31,25 @@ export type ProductoTienda = {
     personalizacion?: { etiqueta: string; max: number; precio?: number }
     edicion?: string
     /** Serie numerada: cada unidad vendida recibe su número (001/050...). */
+    /** Etiqueta corta en la foto: "Nuevo", "Edición limitada"... */
+    etiqueta?: string
     serie?: { total: number; vendidos?: number }
     [k: string]: unknown
   }
+}
+
+/** Una gama (colección): Clásico, Buceo, Campo... */
+export type GamaTienda = {
+  nombre: string
+  descripcion: string
+  /** Color de fondo suave para sus fotos en la web. */
+  fondo: string
 }
 
 export type DefinicionTienda = {
   slug: string
   nombre: string
   descripcion?: string
+  gamas?: GamaTienda[]
   productos: ProductoTienda[]
 }

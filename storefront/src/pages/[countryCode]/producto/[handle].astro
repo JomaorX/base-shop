@@ -1,34 +1,59 @@
 ---
+import { getImage } from "astro:assets";
 import Layout from "@layouts/Layout.astro";
-import { listProducts, retrieveProductByHandle } from "@lib/data/products";
+import { retrieveProductByHandle } from "@lib/data/products";
 import { getRegion } from "@lib/data/regions";
 import { getProductParams } from "@lib/params/product-params";
 import { getProductPrice } from "@lib/utils/get-product-price";
+import { productosDe, tarjetasEsfera, slugGama, precioCorto } from "@lib/data/catalogo";
 import Confianza from "@modules/common/Confianza.astro";
 import ImageCarouselWrapper from "@modules/products/components/product-details/image-carousel/ImageCarouselWrapper.astro";
 import { ProductActions } from "@modules/products/components/product-details/ProductActions";
-import ProductPreview from "@modules/products/components/product-preview/ProductPreview.astro";
+import TarjetaReloj from "@modules/products/components/tarjeta/TarjetaReloj.astro";
 import { tienda } from "@tiendas";
 import { leerSpecs } from "@lib/utils/specs";
 
 export const getStaticPaths = getProductParams;
 
 const { countryCode, handle } = Astro.params;
+const c = `/${countryCode}`;
 const region = await getRegion(countryCode!);
-if (!region) return Astro.redirect(`/${countryCode}`);
+if (!region) return Astro.redirect(c);
 
 const product = await retrieveProductByHandle(handle!, region.id);
-const otros = (await listProducts(region.id).catch(() => [])).filter((p) => p.id !== product.id).slice(0, 3);
+const todos = await productosDe(region.id);
+// Otras gamas: una tarjeta (la primera esfera) por cada otro reloj.
+const otros = tarjetasEsfera(todos.filter((p) => p.id !== product.id), countryCode!)
+  .filter((t, i, arr) => arr.findIndex((x) => x.handle === t.handle) === i)
+  .slice(0, 4);
 
 const meta = (product.metadata ?? {}) as {
   specs?: unknown;
   imagenes_variante?: Record<string, number>;
+  colores_variante?: Record<string, string>;
   personalizacion?: { etiqueta: string; max: number };
   edicion?: string;
+  etiqueta?: string;
 };
+const fondo = ((product.collection?.metadata as any)?.fondo as string | undefined) ?? tienda.tema.foto;
 const specs = leerSpecs(meta.specs);
+const spec = Object.fromEntries(specs);
+const corto = (v?: string) => v?.split(/[(·,]/)[0].trim();
+// Datos rápidos bajo el precio, al estilo de las mejores fichas.
+const chips = [
+  spec["Diámetro"] && `Ø ${corto(spec["Diámetro"])}`,
+  spec["Movimiento"] && (/autom/i.test(spec["Movimiento"]) ? "Automático" : corto(spec["Movimiento"])),
+  spec["Cristal"] && /zafiro/i.test(spec["Cristal"]) ? "Zafiro" : undefined,
+  spec["Resistencia al agua"] && corto(spec["Resistencia al agua"]),
+].filter(Boolean) as string[];
+
 const { cheapestPrice } = getProductPrice({ productVariants: product.variants as any });
+const precios = new Set((product.variants ?? []).map((v: any) => v.calculated_price?.calculated_amount));
 const url = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href;
+const miniaturas = await Promise.all(
+  (product.images ?? []).map(async (im) => (await getImage({ src: im.url, width: 160, height: 160, format: "webp", quality: 70 })).src),
+);
+const gama = product.collection?.title;
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -37,107 +62,167 @@ const jsonLd = {
   description: product.description,
   image: product.images?.map((i) => i.url),
   brand: { "@type": "Brand", name: tienda.nombre },
+  category: gama,
   offers: (product.variants ?? []).map((v: any) => ({
     "@type": "Offer",
     sku: v.sku,
     price: v.calculated_price?.calculated_amount,
     priceCurrency: "EUR",
     availability: (v.inventory_quantity ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    itemCondition: "https://schema.org/NewCondition",
     url,
   })),
 };
 ---
 
 <Layout title={product.title!} description={product.description ?? undefined} image={product.images?.[0]?.url} type="product" jsonLd={jsonLd}>
-  <nav class="envoltorio pt-6 text-sm text-suave" aria-label="Migas de pan">
-    <a href={`/${countryCode}/relojes`} class="hover:text-tinta">Relojes</a>
+  <nav class="envoltorio pt-6 text-[13px] text-suave" aria-label="Migas de pan">
+    <a href={`${c}/relojes`} class="hover:text-tinta">Relojes</a>
+    {
+      gama && (
+        <>
+          <span class="mx-2">/</span>
+          <a href={`${c}/relojes?gama=${slugGama(gama)}`} class="hover:text-tinta">{gama}</a>
+        </>
+      )
+    }
     <span class="mx-2">/</span>
     <span class="text-tinta">{product.title}</span>
   </nav>
 
-  <div class="envoltorio grid gap-10 pb-16 pt-6 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-    <div class="lg:sticky lg:top-24 lg:self-start">
-      <ImageCarouselWrapper images={product.images ?? []} alt={product.title ?? ""} />
+  <div class="envoltorio grid gap-10 pb-20 pt-5 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] lg:gap-16 xl:gap-24">
+    <div class="lg:sticky lg:top-28 lg:self-start">
+      <ImageCarouselWrapper images={product.images ?? []} alt={product.title ?? ""} fondo={fondo} />
     </div>
 
-    <div>
-      {product.collection && <p class="text-[15px] font-semibold text-acento">Colección {product.collection.title}</p>}
-      <h1 class="mt-1 text-[clamp(48px,6vw,80px)] uppercase">{product.title}</h1>
-      {product.subtitle && <p class="mt-2 text-lg text-suave">{product.subtitle}</p>}
+    <div class="lg:pt-6">
+      <div class="flex items-center gap-3">
+        {gama && <p class="etiqueta text-suave">Gama {gama}</p>}
+        {meta.etiqueta && <span class="etiqueta rounded-full bg-tinta px-2.5 py-1 text-[10px] text-fondo">{meta.etiqueta}</span>}
+      </div>
+      <h1 class="mt-3 text-[clamp(52px,5.6vw,80px)] leading-[0.95]">{product.title}</h1>
+      {product.subtitle && <p class="mt-3 text-[16px] text-suave">{product.subtitle}</p>}
 
-      <p class="mt-6 text-3xl font-semibold">{cheapestPrice?.calculated_price}</p>
-      <p class="mt-1 text-sm text-suave">IVA incluido · envío asegurado gratis</p>
+      <div class="mt-6 flex items-baseline gap-3">
+        <p class="text-[26px] font-medium tabular-nums">
+          {precios.size > 1 && <span class="text-[15px] font-normal text-suave">Desde </span>}
+          {cheapestPrice ? precioCorto(cheapestPrice.calculated_price_number, cheapestPrice.currency_code ?? "eur") : ""}
+        </p>
+        <p class="text-[13.5px] text-suave">IVA incluido · Envío gratis</p>
+      </div>
 
-      {meta.edicion && <p class="mt-5 inline-block border border-tinta px-3 py-1.5 text-sm font-semibold">{meta.edicion}</p>}
+      {
+        chips.length > 0 && (
+          <ul class="mt-6 flex flex-wrap gap-2">
+            {chips.map((x) => (
+              <li class="rounded-full border border-linea bg-superficie px-3.5 py-1.5 text-[13px]">{x}</li>
+            ))}
+          </ul>
+        )
+      }
 
-      <div class="mt-8">
+      {meta.edicion && <p class="mt-5 inline-block rounded-full border border-tinta px-3.5 py-1.5 text-[13px] font-medium">{meta.edicion}</p>}
+
+      <div class="mt-8 border-t border-linea pt-7">
         <ProductActions
           client:load
+          titulo={product.title!}
           options={(product.options ?? []) as any}
           variants={(product.variants ?? []) as any}
           productId={product.id}
           regionId={region.id}
           personalizacion={meta.personalizacion}
           imagenesVariante={meta.imagenes_variante}
+          coloresVariante={meta.colores_variante}
+          miniaturas={miniaturas}
+          fondo={fondo}
+          preparacion={tienda.envios.preparacion}
+          transito={tienda.envios.transito}
           countryCode={countryCode!}
         />
       </div>
 
-      <div class="mt-10 border-t border-linea pt-8">
+      <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-suave">
+        Pago seguro con
+        {["Visa", "Mastercard", "Apple Pay", "Google Pay", "Bizum"].map((m) => <span class="rounded border border-linea bg-superficie px-1.5 py-0.5 text-[11.5px] font-medium text-tinta">{m}</span>)}
+      </p>
+
+      <div class="mt-9 rounded-md border border-linea p-5">
         <Confianza compacta />
       </div>
 
-      <div class="mt-10 divide-y divide-linea border-y border-linea">
-        <details class="group py-5" open>
-          <summary class="flex cursor-pointer list-none items-center justify-between text-lg font-semibold">
-            Descripción <span class="text-2xl leading-none text-acento transition-transform group-open:rotate-45">+</span>
+      <div class="mt-9 divide-y divide-linea border-y border-linea">
+        <details class="group" open>
+          <summary class="flex cursor-pointer list-none items-center justify-between py-5 text-[16px] font-medium">
+            Descripción
+            <span class="relative h-3.5 w-3.5" aria-hidden="true"><span class="absolute top-1/2 h-px w-3.5 bg-tinta" /><span class="absolute top-1/2 h-px w-3.5 rotate-90 bg-tinta transition-transform group-open:rotate-0" /></span>
           </summary>
-          <p class="mt-3 text-[16px] leading-relaxed text-suave">{product.description}</p>
+          <p class="-mt-1 pb-6 text-[15.5px] leading-relaxed text-tinta/75">{product.description}</p>
         </details>
-        {
-          specs.length > 0 && (
-            <details class="group py-5" open>
-              <summary class="flex cursor-pointer list-none items-center justify-between text-lg font-semibold">
-                Especificaciones <span class="text-2xl leading-none text-acento transition-transform group-open:rotate-45">+</span>
-              </summary>
-              <dl class="mt-4 text-[15px]">
-                {specs.map(([k, v]) => (
-                  <div class="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-4 border-b border-linea py-2.5 last:border-0">
-                    <dt class="text-suave">{k}</dt>
-                    <dd class="font-medium">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
-          )
-        }
-        <details class="group py-5">
-          <summary class="flex cursor-pointer list-none items-center justify-between text-lg font-semibold">
-            Envío y devoluciones <span class="text-2xl leading-none text-acento transition-transform group-open:rotate-45">+</span>
+        <details class="group">
+          <summary class="flex cursor-pointer list-none items-center justify-between py-5 text-[16px] font-medium">
+            Envío y devoluciones
+            <span class="relative h-3.5 w-3.5" aria-hidden="true"><span class="absolute top-1/2 h-px w-3.5 bg-tinta" /><span class="absolute top-1/2 h-px w-3.5 rotate-90 bg-tinta transition-transform group-open:rotate-0" /></span>
           </summary>
-          <div class="mt-3 space-y-2 text-[16px] leading-relaxed text-suave">
-            <p>Lo preparamos en 1–2 días laborables y llega en 1–2 días más, asegurado y con seguimiento.</p>
+          <div class="-mt-1 space-y-2 pb-6 text-[15.5px] leading-relaxed text-tinta/75">
+            <p>Lo preparamos en {tienda.envios.preparacion.join("–")} días laborables y llega en {tienda.envios.transito.join("–")} días más, asegurado y con seguimiento.</p>
             <p>{tienda.envios.textoExclusion}</p>
-            <p>Tienes 30 días para devolverlo gratis si no está grabado. <a class="underline" href={`/${countryCode}/legal/envios-y-devoluciones`}>Más información</a></p>
+            <p>Tienes 30 días para devolverlo gratis si no está grabado. <a class="underline underline-offset-4" href={`${c}/legal/envios-y-devoluciones`}>Más información</a></p>
+          </div>
+        </details>
+        <details class="group">
+          <summary class="flex cursor-pointer list-none items-center justify-between py-5 text-[16px] font-medium">
+            Garantía y cuidados
+            <span class="relative h-3.5 w-3.5" aria-hidden="true"><span class="absolute top-1/2 h-px w-3.5 bg-tinta" /><span class="absolute top-1/2 h-px w-3.5 rotate-90 bg-tinta transition-transform group-open:rotate-0" /></span>
+          </summary>
+          <div class="-mt-1 space-y-2 pb-6 text-[15.5px] leading-relaxed text-tinta/75">
+            <p>3 años de garantía sobre el movimiento y la caja. Si algo falla, escríbenos y lo revisamos.</p>
+            <p>Un automático agradece una revisión cada 4–5 años. Evita imanes fuertes y no uses la corona bajo el agua.</p>
           </div>
         </details>
       </div>
     </div>
   </div>
 
+  <!-- Ficha técnica -->
+  {
+    specs.length > 0 && (
+      <section class="bg-superficie">
+        <div class="envoltorio grid gap-10 py-20 lg:grid-cols-[1fr_1.6fr] lg:gap-20 lg:py-24">
+          <div>
+            <p class="etiqueta text-suave">{product.title}</p>
+            <h2 class="mt-3 text-[clamp(38px,4.6vw,60px)]">Ficha técnica</h2>
+            <p class="mt-5 max-w-[38ch] text-[15.5px] leading-relaxed text-suave">
+              ¿Dudas con la talla? Un reloj de {corto(spec["Diámetro"]) ?? "39 mm"} con {corto(spec["Entre asas"]) ?? "46 mm"} entre asas sienta bien en muñecas de 15 a 19 cm.
+            </p>
+          </div>
+          <dl class="grid gap-x-10 sm:grid-cols-2">
+            {specs.map(([k, v]) => (
+              <div class="flex justify-between gap-6 border-b border-linea py-4 text-[15px]">
+                <dt class="text-suave">{k}</dt>
+                <dd class="text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+    )
+  }
+
   {
     otros.length > 0 && (
-      <section class="border-t border-linea bg-superficie">
-        <div class="envoltorio py-16">
-          <h2 class="mb-10 text-[clamp(32px,4vw,48px)] uppercase">También te puede gustar</h2>
-          <ul class="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {otros.map((p) => (
-              <li>
-                <ProductPreview handle={p.handle!} title={p.title!} subtitle={p.subtitle} thumbnailUrl={p.thumbnail ?? undefined} hoverUrl={p.images?.[1]?.url} variants={p.variants as any} />
-              </li>
-            ))}
-          </ul>
+      <section class="envoltorio py-20 lg:py-24">
+        <div class="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <h2 class="text-[clamp(36px,4.2vw,56px)]">Descubre otras gamas</h2>
+          <a href={`${c}/relojes`} class="enlace-flecha">Ver todos los relojes</a>
         </div>
+        <ul class="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4">
+          {otros.map((t) => (
+            <li>
+              <TarjetaReloj t={t} />
+            </li>
+          ))}
+        </ul>
       </section>
     )
   }

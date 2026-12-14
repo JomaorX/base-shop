@@ -87,7 +87,7 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
   if (!cart || !cart.items?.length) {
     return (
       <div className="envoltorio py-24 text-center">
-        <h1 className="text-5xl uppercase">Tu cesta está vacía</h1>
+        <h1 className="text-5xl">Tu cesta está vacía</h1>
         <p className="mt-3 text-suave">Añade un reloj para tramitar el pedido.</p>
         <a href={`/${countryCode}/relojes`} className="btn-oscuro mt-8">
           Ver los relojes
@@ -105,7 +105,7 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
 
   const checkoutContent = (
     <div className="envoltorio py-10">
-      <h1 className="mb-8 text-[clamp(40px,6vw,64px)] uppercase">Finalizar compra</h1>
+      <h1 className="mb-8 text-[clamp(40px,6vw,64px)]">Finalizar compra</h1>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1.5fr_1fr]">
         <div>
           <ShippingAddressStep

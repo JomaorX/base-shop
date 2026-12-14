@@ -74,11 +74,14 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
   if (nombresColeccion.length) {
     const { result } = await createCollectionsWorkflow(container).run({
       input: {
-        collections: nombresColeccion.map((title) => ({
-          title,
-          handle: `${def.slug}-${title.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}`,
-          metadata: { tienda: def.slug },
-        })),
+        collections: nombresColeccion.map((title, orden) => {
+          const gama = def.gamas?.find((g) => g.nombre === title)
+          return {
+            title,
+            handle: `${def.slug}-${title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-")}`,
+            metadata: { tienda: def.slug, orden, ...(gama ? { descripcion: gama.descripcion, fondo: gama.fondo } : {}) },
+          }
+        }),
       },
     })
     result.forEach((c) => colecciones.set(c.title, c.id))
@@ -103,10 +106,11 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
         tienda: def.slug,
         orden,
         ...(p.metadata ?? {}),
-        // Qué foto enseñar al elegir cada variante.
+        // Qué foto enseñar al elegir cada variante, y su color de muestra.
         imagenes_variante: Object.fromEntries(
           p.variantes.filter((v) => v.imagen !== undefined).map((v) => [v.valor, v.imagen])
         ),
+        colores_variante: Object.fromEntries(p.variantes.filter((v) => v.color).map((v) => [v.valor, v.color])),
       },
       sales_channels: [{ id: canal.id }],
       options: [{ title: p.opcion, values: p.variantes.map((v) => v.valor) }],

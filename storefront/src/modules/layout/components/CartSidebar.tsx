@@ -58,12 +58,12 @@ export const CartSidebar = ({ countryCode }: { countryCode: string }) => {
         aria-modal="true"
         aria-label="Cesta"
         aria-hidden={!abierto}
-        className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col bg-fondo shadow-2xl transition-transform duration-300 ${abierto ? "translate-x-0" : "translate-x-full"}`}
+        className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col bg-fondo transition-[transform,box-shadow,visibility] duration-300 ${abierto ? "translate-x-0 shadow-2xl" : "invisible translate-x-full"}`}
       >
         <div className="flex items-center justify-between border-b border-linea px-6 py-5">
-          <h2 className="text-3xl uppercase">Tu cesta</h2>
-          <button onClick={closeCartSidebar} className="flex h-11 w-11 items-center justify-center text-3xl leading-none" aria-label="Cerrar la cesta">
-            ×
+          <h2 className="text-[32px] leading-none">Tu cesta</h2>
+          <button onClick={closeCartSidebar} className="-mr-2.5 flex h-11 w-11 items-center justify-center" aria-label="Cerrar la cesta">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
 
@@ -84,7 +84,7 @@ export const CartSidebar = ({ countryCode }: { countryCode: string }) => {
                     moneda={moneda}
                     acciones={
                       <div className="mt-3 flex items-center gap-4">
-                        <div className="flex items-center border border-linea">
+                        <div className="flex items-center rounded-full border border-linea">
                           <button className="h-10 w-10" disabled={ocupado === item.id} onClick={() => cambiar(item.id, item.quantity - 1)} aria-label="Quitar uno">
                             −
                           </button>
@@ -111,9 +111,9 @@ export const CartSidebar = ({ countryCode }: { countryCode: string }) => {
           <div className="space-y-3 border-t border-linea px-6 py-6">
             <div className="flex justify-between text-[15px]">
               <span>Subtotal</span>
-              <span className="font-semibold">{convertToLocale({ amount: cart?.item_total ?? 0, currencyCode: moneda })}</span>
+              <span className="font-medium tabular-nums">{convertToLocale({ amount: cart?.item_total ?? 0, currencyCode: moneda })}</span>
             </div>
-            <p className="text-sm text-suave">IVA incluido. Envío asegurado gratis a la Península.</p>
+            <p className="flex items-center gap-2 text-sm text-suave"><span className="h-1.5 w-1.5 rounded-full bg-ok" />IVA incluido. Envío asegurado gratis a la Península.</p>
             <a href={`/${countryCode}/checkout`} onClick={closeCartSidebar} className="btn-acento w-full">
               Tramitar pedido
             </a>

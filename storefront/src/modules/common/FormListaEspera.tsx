@@ -60,14 +60,14 @@ export const FormListaEspera = ({ countryCode, productId, variantId, boton = "Av
           placeholder="Tu email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className={`campo flex-1 ${oscuro ? "border-white/25 bg-white/10 text-oscuro-tinta placeholder:text-oscuro-tinta/50 focus:border-oscuro-tinta" : ""}`}
+          className={`campo flex-1 rounded-full px-5 ${oscuro ? "border-white/25 bg-white/10 text-oscuro-tinta placeholder:text-oscuro-tinta/50 focus:border-oscuro-tinta" : ""}`}
         />
-        <button type="submit" disabled={estado === "enviando"} className="btn-acento shrink-0">
+        <button type="submit" disabled={estado === "enviando"} className={`${oscuro ? "btn-claro" : "btn-acento"} shrink-0`}>
           {estado === "enviando" ? "Guardando…" : boton}
         </button>
       </div>
       <label className={`mt-3 flex cursor-pointer items-start gap-2.5 text-sm ${suave}`}>
-        <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--t-acento)]" />
+        <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--t-tinta)]" />
         <span>
           Acepto que me escribáis para avisarme, según la{" "}
           <a href={`/${countryCode}/legal/privacidad`} className="underline" target="_blank" rel="noopener">

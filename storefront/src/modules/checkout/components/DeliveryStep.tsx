@@ -97,7 +97,7 @@ export const DeliveryStep = ({ cart, mode, onContinue, onEdit }: Props) => {
               className={`flex cursor-pointer items-center justify-between gap-4 border bg-superficie px-4 py-4 ${elegida === o.id ? "border-tinta" : "border-linea hover:border-suave"}`}
             >
               <span className="flex items-center gap-3">
-                <input type="radio" name="envio" checked={elegida === o.id} onChange={() => elegir(o.id)} className="h-5 w-5 accent-[var(--t-acento)]" />
+                <input type="radio" name="envio" checked={elegida === o.id} onChange={() => elegir(o.id)} className="h-5 w-5 accent-[var(--t-tinta)]" />
                 <span>
                   <span className="block font-semibold">{o.name}</span>
                   {desc && <span className="block text-sm text-suave">{desc}</span>}

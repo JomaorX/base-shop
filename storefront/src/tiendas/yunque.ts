@@ -9,59 +9,95 @@ const yunque: ConfigTienda = {
   slug: "yunque",
   nombre: "Yunque",
   nombreLegal: "Yunque Relojes",
-  lema: "Relojes automáticos hechos en un taller de herrería",
+  lema: "Relojes automáticos de diseño clásico",
   descripcion:
-    "Relojes automáticos con esfera martillada a mano, montados y probados en nuestro taller. Envío asegurado gratis y 3 años de garantía.",
+    "Relojes automáticos de diseño clásico con cristal de zafiro, montados y revisados a mano. Envío asegurado gratis, 30 días de devolución y 3 años de garantía.",
   tema: {
-    fondo: "#f5f3ee",
-    superficie: "#ffffff",
-    tinta: "#17150f",
-    tintaSuave: "#5d5850",
-    linea: "#e2ddd3",
-    oscuro: "#16140f",
-    oscuroTinta: "#f3efe6",
-    acento: "#d4561b",
-    acentoTinta: "#ffffff",
-    fuenteTitulos: "Big Shoulders Display",
-    fuenteTexto: "Inter",
-    googleFonts:
-      "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Inter:wght@400;500;600&display=swap",
+    fondo: "#F7F5F1",
+    superficie: "#FFFFFF",
+    foto: "#ECE9E3",
+    tinta: "#141A22",
+    tintaSuave: "#5F646B",
+    linea: "#E3DFD7",
+    oscuro: "#131B26",
+    oscuroTinta: "#F1EEE8",
+    acento: "#8A6A3E",
+    acentoTinta: "#FFFFFF",
+    boton: "#141A22",
+    botonTinta: "#FFFFFF",
+    ok: "#2E7D4F",
+    fuenteTitulos: "Instrument Serif",
+    // Las fuentes se cargan en src/styles/fuentes.css.
+    fuenteTexto: "Instrument Sans",
   },
-  aviso: "Envío asegurado gratis · 30 días para devolverlo · 3 años de garantía",
+  avisos: [
+    "Envío asegurado gratis a la Península",
+    "30 días para devolverlo",
+    "3 años de garantía",
+    "Paga con tarjeta, Apple Pay, Google Pay o Bizum",
+  ],
   confianza: [
     { titulo: "Envío asegurado gratis", texto: "Península, en 2–4 días laborables. Urgente 24 h por 9 €." },
     { titulo: "30 días para pensarlo", texto: "Si no te convence, lo devuelves gratis y te reembolsamos." },
-    { titulo: "3 años de garantía", texto: "Y revisión del movimiento en nuestro taller cuando lo necesites." },
+    { titulo: "3 años de garantía", texto: "Y revisión del movimiento cuando lo necesites." },
     { titulo: "Paga como quieras", texto: "Tarjeta, Apple Pay, Google Pay o Bizum." },
   ],
   portada: {
-    titulo: "Martillado a mano. Hecho para durar.",
+    etiqueta: "Relojes automáticos · Diseñados en España",
+    titulo: "Clásicos de hoy. *Automáticos* de siempre.",
     texto:
-      "Cada esfera pasa por el yunque antes de llegar a tu muñeca. Ninguna es igual a otra. Montamos, ajustamos y probamos cada reloj en nuestro taller.",
+      "Cuatro gamas, una misma idea: relojes mecánicos bien hechos, con cristal de zafiro y un diseño que no pasa de moda. A un precio honesto.",
     boton: "Ver los relojes",
-    destacado: "forja-01",
+    botonSecundario: "Descubre las gamas",
+    datos: ["Desde 179 €", "Cristal de zafiro", "3 años de garantía"],
+  },
+  manifiesto: {
+    titulo: "Un buen reloj no necesita *gritar*. Necesita estar bien hecho.",
+    texto:
+      "Diseñamos relojes sobrios, con proporciones cuidadas y materiales que aguantan el día a día. Sin logotipos enormes ni modas pasajeras: relojes para llevar durante años.",
+  },
+  detalle: {
+    titulo: "Lo que no se ve también cuenta",
+    texto: "Todos nuestros relojes comparten lo esencial. Sin atajos.",
+    puntos: [
+      { titulo: "Cristal de zafiro", texto: "Prácticamente imposible de rayar, con antirreflejos por dentro." },
+      { titulo: "Movimiento automático", texto: "Seiko NH35: robusto, fiable y fácil de revisar en cualquier relojero." },
+      { titulo: "Acero 316L", texto: "El acero de la relojería: no se oxida ni da alergia." },
+      { titulo: "100 metros", texto: "Hasta 200 m en el Buceo. Úsalo bajo la lluvia, en la ducha o en el mar." },
+    ],
+  },
+  destacado: {
+    handle: "buceo-200",
+    etiqueta: "Nuevo",
+    titulo: "Buceo 200",
+    texto:
+      "Bisel giratorio de 120 clics, corona roscada y 200 metros de resistencia. Un buceador de verdad que también queda bien con camisa.",
+    boton: "Descubre el Buceo 200",
   },
   historia: {
-    titulo: "Del portón de hierro al reloj",
+    titulo: "Pocas piezas, bien pensadas",
     parrafos: [
-      "Somos herreros. Llevamos años forjando puertas, rejas y barandillas, y un día empezamos a montar relojes automáticos por afición.",
-      "Yunque junta las dos cosas: el oficio del metal y la precisión de un movimiento mecánico. Martillamos cada esfera en el taller, montamos el reloj a mano y lo probamos durante varios días antes de enviarlo.",
+      "Empezamos montando relojes por afición. Con los años aprendimos qué hace que un reloj se lleve a diario y cuál se queda en el cajón.",
+      "Por eso hacemos pocas referencias y las cuidamos al detalle. Revisamos y probamos cada reloj antes de enviarlo, y lo respaldamos con 3 años de garantía.",
     ],
   },
   proceso: [
-    { titulo: "Forja", texto: "Martillamos la esfera a mano. Cada golpe deja una marca que no se repite." },
-    { titulo: "Montaje", texto: "Encajamos movimiento, esfera y agujas, y cerramos la caja en el taller." },
-    { titulo: "Prueba", texto: "Comprobamos la hora, la reserva de marcha y la estanqueidad durante 5 días." },
-    { titulo: "Envío", texto: "Sale asegurado, con su caja, su número de serie y su garantía." },
+    { titulo: "Diseño", texto: "Dibujamos cada modelo en España, cuidando proporciones, legibilidad y acabados." },
+    { titulo: "Montaje y revisión", texto: "Comprobamos movimiento, esfera y agujas, y ajustamos la hora antes de cerrar la caja." },
+    { titulo: "Prueba", texto: "Cada reloj pasa varios días en prueba de marcha antes de salir." },
   ],
   listaEspera: {
-    titulo: "Apúntate a la Serie 02",
-    texto: "Hacemos series cortas y numeradas. Déjanos tu email y te avisamos antes de que salga la próxima, sin spam.",
+    titulo: "Sé el primero en verlo",
+    texto: "Nuevas esferas, ediciones cortas y reposiciones. Te avisamos antes que a nadie, sin spam.",
   },
   preguntas: [
     {
       p: "¿Qué es un reloj automático?",
       r: "Un reloj mecánico que se da cuerda solo con el movimiento de tu muñeca. No lleva pila. Si lo dejas quieto más de un día y medio, se para; basta con moverlo o darle unas vueltas a la corona.",
+    },
+    {
+      p: "¿Qué talla de reloj me queda bien?",
+      r: "Para muñecas finas o medias, entre 37 y 39 mm. Si tu muñeca es ancha o te gustan más presentes, el Buceo de 40 mm. Todos tienen distancias entre asas contenidas, así que se llevan más pequeños de lo que parece.",
     },
     {
       p: "¿Puedo grabarlo?",
@@ -73,7 +109,7 @@ const yunque: ConfigTienda = {
     },
     {
       p: "¿Y si se estropea?",
-      r: "Tienes 3 años de garantía. Escríbenos y lo revisamos en el taller.",
+      r: "Tienes 3 años de garantía. Escríbenos y lo revisamos.",
     },
   ],
   contacto: {
@@ -90,6 +126,8 @@ const yunque: ConfigTienda = {
   },
   envios: {
     gratisDesde: 0,
+    preparacion: [1, 2],
+    transito: [1, 2],
     zonasExcluidas: ["07", "35", "38", "51", "52"],
     textoExclusion: "Por ahora solo enviamos a la Península. Pronto llegaremos a Baleares, Canarias, Ceuta y Melilla.",
   },

@@ -336,7 +336,7 @@ export const ShippingAddressStep = ({
           <input
             type="checkbox"
             {...register("billingSameAsShipping")}
-            className="h-5 w-5 accent-[var(--t-acento)]"
+            className="h-5 w-5 accent-[var(--t-tinta)]"
           />
           <span className="text-[15px]">Usar la misma dirección para la factura</span>
         </label>
@@ -351,7 +351,7 @@ export const ShippingAddressStep = ({
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Teléfono</span>
             <input type="tel" autoComplete="tel" {...register("phone")} className={`campo ${errors.phone ? "campo-error" : ""}`} />
-            <span className="error block">{errors.phone?.message ?? "Solo para el transportista."}</span>
+            <span className={`mt-1 block min-h-4 text-xs ${errors.phone ? "text-red-700" : "text-suave"}`}>{errors.phone?.message ?? "Solo para el transportista."}</span>
           </label>
         </div>
 

@@ -1,11 +1,12 @@
 import type { DefinicionTienda } from "./tipos"
 
 /**
- * Tienda de ejemplo: relojes automáticos. Nombre, textos, precios e imágenes son
- * de muestra; cámbialos desde el panel o aquí antes de crear la tienda.
+ * Tienda de ejemplo: relojes automáticos en cuatro gamas. Nombre, textos,
+ * precios e imágenes son de muestra; cámbialos desde el panel o aquí antes de
+ * crear la tienda.
  */
-const specsBase: [string, string][] = [
-  ["Caja", "Acero inoxidable 316L, cepillado y pulido"],
+const comunes: [string, string][] = [
+  ["Caja", "Acero inoxidable 316L, pulido y cepillado"],
   ["Cristal", "Zafiro con tratamiento antirreflejos"],
   ["Movimiento", "Seiko NH35A automático · 24 rubíes · 41 h de reserva"],
   ["Resistencia al agua", "100 m (10 ATM)"],
@@ -13,61 +14,99 @@ const specsBase: [string, string][] = [
   ["Garantía", "3 años"],
 ]
 
-/** Las 4 medidas primero, luego los datos comunes (los que se repiten, sustituidos) y los extra. */
+/** Medidas primero, luego los datos comunes (sustituidos si se repiten) y los extra. */
 const specs = (propias: [string, string][]): [string, string][] => {
   const medidas = propias.slice(0, 4)
   const resto = propias.slice(4)
-  const base = specsBase.map(([k, v]) => [k, resto.find(([r]) => r === k)?.[1] ?? v] as [string, string])
-  const extra = resto.filter(([k]) => !specsBase.some(([b]) => b === k))
+  const base = comunes.map(([k, v]) => [k, resto.find(([r]) => r === k)?.[1] ?? v] as [string, string])
+  const extra = resto.filter(([k]) => !comunes.some(([b]) => b === k))
   return [...medidas, ...base, ...extra]
 }
+
+const grabado = { etiqueta: "Grabado en la tapa trasera", max: 20 }
 
 const yunque: DefinicionTienda = {
   slug: "yunque",
   nombre: "Yunque Relojes",
-  descripcion: "Relojes automáticos montados a mano en un taller de herrería.",
+  descripcion: "Relojes automáticos de diseño clásico, montados y revisados a mano.",
+  gamas: [
+    { nombre: "Clásico", descripcion: "El reloj de todos los días. Limpio, versátil y fácil de llevar.", fondo: "#E9E6E0" },
+    { nombre: "Buceo", descripcion: "Bisel giratorio y 200 metros. Para el agua y para la oficina.", fondo: "#DCE3E9" },
+    { nombre: "Campo", descripcion: "Números grandes y lectura inmediata. Herencia militar.", fondo: "#E3E1D3" },
+    { nombre: "Vestir", descripcion: "Caja fina y agujas de daga. Para cuando la ocasión lo pide.", fondo: "#EFE5DD" },
+  ],
   productos: [
     {
-      titulo: "Forja 01",
-      handle: "forja-01",
-      subtitulo: "Esfera martillada a mano",
+      titulo: "Clásico 39",
+      handle: "clasico-39",
+      subtitulo: "Esfera rayos de sol · fecha",
       descripcion:
-        "Nuestro primer reloj. Cada esfera se martilla a mano en el taller, así que no hay dos iguales. Caja de 40 mm que sienta bien en casi cualquier muñeca, cristal de zafiro y un movimiento automático japonés fiable y fácil de revisar.",
-      coleccion: "Forja",
-      imagenes: ["forja-01-negro.webp", "forja-01-acero.webp", "forja-01-negro-trasera.webp"],
+        "El reloj que va con todo. Caja de 39 mm, esfera con acabado rayos de sol que cambia con la luz, índices aplicados y fecha a las tres. Sin estridencias: pensado para llevarlo cada día durante años.",
+      coleccion: "Clásico",
+      imagenes: ["clasico-39-azul.webp", "clasico-39-blanco.webp", "clasico-39-gris.webp", "clasico-39-trasera.webp"],
       opcion: "Esfera",
       variantes: [
-        { valor: "Negra martillada", sku: "FORJA01-NEGRA", precio: 229, stock: 12, imagen: 0 },
-        { valor: "Acero martillada", sku: "FORJA01-ACERO", precio: 229, stock: 8, imagen: 1 },
+        { valor: "Azul marino", sku: "CLA39-AZUL", precio: 189, stock: 15, imagen: 0, color: "#1E3456" },
+        { valor: "Blanco", sku: "CLA39-BLANCO", precio: 189, stock: 12, imagen: 1, color: "#EDEBE5" },
+        { valor: "Gris pizarra", sku: "CLA39-GRIS", precio: 189, stock: 10, imagen: 2, color: "#545A62" },
       ],
       metadata: {
-        edicion: "Serie 01 · 50 unidades numeradas",
-        serie: { total: 50 },
-        personalizacion: { etiqueta: "Grabado en la tapa trasera", max: 20 },
+        personalizacion: grabado,
+        specs: specs([
+          ["Diámetro", "39 mm"],
+          ["Grosor", "11,9 mm"],
+          ["Entre asas", "46 mm"],
+          ["Ancho de correa", "20 mm"],
+          ["Correa", "Piel italiana con hebilla de acero"],
+        ]),
+      },
+    },
+    {
+      titulo: "Buceo 200",
+      handle: "buceo-200",
+      subtitulo: "Bisel giratorio · 200 m",
+      descripcion:
+        "Un buceador para el día a día: bisel unidireccional de 120 clics, corona roscada y 200 metros de resistencia. Índices grandes con luminiscente para leerlo en cualquier condición.",
+      coleccion: "Buceo",
+      imagenes: ["buceo-200-negro.webp", "buceo-200-azul.webp", "buceo-200-verde.webp", "buceo-200-trasera.webp"],
+      opcion: "Esfera",
+      variantes: [
+        { valor: "Negro", sku: "BUC200-NEGRO", precio: 229, stock: 14, imagen: 0, color: "#141618" },
+        { valor: "Azul", sku: "BUC200-AZUL", precio: 229, stock: 9, imagen: 1, color: "#173A63" },
+        { valor: "Verde", sku: "BUC200-VERDE", precio: 229, stock: 4, imagen: 2, color: "#1E4536" },
+      ],
+      metadata: {
+        etiqueta: "Nuevo",
+        personalizacion: grabado,
         specs: specs([
           ["Diámetro", "40 mm"],
-          ["Grosor", "12,4 mm"],
+          ["Grosor", "13 mm"],
           ["Entre asas", "47 mm"],
           ["Ancho de correa", "20 mm"],
-          ["Correa", "Piel curtida vegetal con hebilla de acero"],
+          ["Resistencia al agua", "200 m (20 ATM) · corona roscada"],
+          ["Bisel", "Unidireccional, 120 clics"],
+          ["Correa", "Caucho FKM"],
         ]),
       },
     },
     {
       titulo: "Campo 38",
       handle: "campo-38",
-      subtitulo: "Reloj de campo, números grandes",
+      subtitulo: "Números arábigos · luminiscente",
       descripcion:
-        "Inspirado en los relojes de campo: números grandes, lectura inmediata y una caja de 38 mm discreta. Luminiscente en números y agujas para verlo de noche.",
+        "Inspirado en los relojes de campaña: números grandes, lectura inmediata y una caja de 38 mm discreta. Números y agujas con luminiscente para verlo de noche.",
       coleccion: "Campo",
-      imagenes: ["campo-38-verde.webp", "campo-38-verde-trasera.webp"],
+      imagenes: ["campo-38-crema.webp", "campo-38-negro.webp", "campo-38-trasera.webp"],
       opcion: "Esfera",
-      variantes: [{ valor: "Verde oliva", sku: "CAMPO38-VERDE", precio: 199, stock: 10 }],
+      variantes: [
+        { valor: "Crema", sku: "CAM38-CREMA", precio: 179, stock: 11, imagen: 0, color: "#E8DFC9" },
+        { valor: "Negro", sku: "CAM38-NEGRO", precio: 179, stock: 8, imagen: 1, color: "#18191B" },
+      ],
       metadata: {
-        personalizacion: { etiqueta: "Grabado en la tapa trasera", max: 20 },
+        personalizacion: grabado,
         specs: specs([
           ["Diámetro", "38 mm"],
-          ["Grosor", "11,8 mm"],
+          ["Grosor", "11,5 mm"],
           ["Entre asas", "45 mm"],
           ["Ancho de correa", "20 mm"],
           ["Correa", "Lona encerada con forro de piel"],
@@ -75,25 +114,27 @@ const yunque: DefinicionTienda = {
       },
     },
     {
-      titulo: "Buceo 200",
-      handle: "buceo-200",
-      subtitulo: "Bisel giratorio, 200 m",
+      titulo: "Vestir 37",
+      handle: "vestir-37",
+      subtitulo: "Caja fina · agujas de daga",
       descripcion:
-        "Un reloj de buceo para el día a día: bisel unidireccional de 120 clics, corona roscada y 200 metros de resistencia. Índices grandes con luminiscente para leerlo en cualquier condición.",
-      coleccion: "Buceo",
-      imagenes: ["buceo-200-azul.webp", "buceo-200-azul-trasera.webp"],
+        "Elegante sin esfuerzo. Caja de 37 mm y perfil fino que entra bajo el puño de la camisa, agujas de daga y una esfera limpia, sin fecha. El reloj para las ocasiones.",
+      coleccion: "Vestir",
+      imagenes: ["vestir-37-plata.webp", "vestir-37-salmon.webp", "vestir-37-trasera.webp"],
       opcion: "Esfera",
-      variantes: [{ valor: "Azul profundo", sku: "BUCEO200-AZUL", precio: 249, stock: 6 }],
+      variantes: [
+        { valor: "Plata", sku: "VES37-PLATA", precio: 199, stock: 10, imagen: 0, color: "#E4E5E6" },
+        { valor: "Salmón", sku: "VES37-SALMON", precio: 199, stock: 6, imagen: 1, color: "#E5B39A" },
+      ],
       metadata: {
-        personalizacion: { etiqueta: "Grabado en la tapa trasera", max: 20 },
+        personalizacion: grabado,
         specs: specs([
-          ["Diámetro", "41 mm"],
-          ["Grosor", "13,2 mm"],
-          ["Entre asas", "48 mm"],
-          ["Ancho de correa", "20 mm"],
-          ["Resistencia al agua", "200 m (20 ATM) · corona roscada"],
-          ["Bisel", "Unidireccional, 120 clics"],
-          ["Correa", "Caucho FKM"],
+          ["Diámetro", "37 mm"],
+          ["Grosor", "9,8 mm"],
+          ["Entre asas", "44 mm"],
+          ["Ancho de correa", "18 mm"],
+          ["Resistencia al agua", "50 m (5 ATM)"],
+          ["Correa", "Piel de becerro con hebilla de acero"],
         ]),
       },
     },

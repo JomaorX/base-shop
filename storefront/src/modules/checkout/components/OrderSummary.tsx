@@ -13,7 +13,7 @@ export const OrderSummary = ({ cart }: { cart: StoreCart }) => {
 
   return (
     <aside className="bg-superficie p-6 lg:sticky lg:top-24">
-      <h2 className="text-3xl uppercase">Tu pedido</h2>
+      <h2 className="text-3xl">Tu pedido</h2>
       <ul className="mt-6 space-y-5 border-b border-linea pb-6">
         {cart.items?.map((item) => (
           <li key={item.id}>

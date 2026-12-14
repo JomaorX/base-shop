@@ -1,33 +1,47 @@
 import { $cartItemCount, $regionId, initCart, toggleCartSidebar } from "@lib/stores/cart";
 import { useStore } from "@nanostores/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import clsx from "clsx";
 import { useMontado } from "@lib/hooks/useMontado";
+
+type GamaMenu = {
+  id: string;
+  nombre: string;
+  slug: string;
+  descripcion: string;
+  fondo: string;
+  esferas: number;
+  desde?: string;
+  imagen?: string;
+};
 
 interface NavProps {
   countryCode: string;
   regionId: string | null;
   nombre: string;
+  gamas?: GamaMenu[];
 }
 
-export const Marca = ({ nombre }: { nombre: string }) => (
-  <span className="flex items-center gap-2">
-    <svg viewBox="0 0 40 24" className="h-5 w-auto" aria-hidden="true">
-      <path
-        d="M2 3h26c0 3.5 4 5 10 5v4c-5 0-9 1.5-11 4h-4v3h5v3H12v-3h5v-3h-5C9 13 6 11 2 10Z"
-        fill="currentColor"
-      />
-    </svg>
-    <span className="font-titulos text-[26px] font-extrabold uppercase leading-none tracking-wide">
-      {nombre}
-    </span>
-  </span>
+/** Logotipo de texto: el nombre en mayúsculas espaciadas, como en la esfera. */
+export const Marca = ({ nombre, className }: { nombre: string; className?: string }) => (
+  <span className={clsx("font-titulos uppercase leading-none tracking-[0.24em]", className ?? "text-[25px]")}>{nombre}</span>
 );
 
-export const Nav = ({ countryCode, regionId, nombre }: NavProps) => {
+const Flecha = ({ className = "h-4 w-4" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => {
   const montado = useMontado();
   const total = useStore($cartItemCount);
   const count = montado ? total : 0;
   const [menu, setMenu] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const [scroll, setScroll] = useState(false);
+  const cierre = useRef<number | undefined>(undefined);
+  const c = `/${countryCode}`;
 
   useEffect(() => {
     if (regionId) {
@@ -36,75 +50,222 @@ export const Nav = ({ countryCode, regionId, nombre }: NavProps) => {
     }
   }, [regionId]);
 
-  const enlaces = [
-    { href: `/${countryCode}/relojes`, texto: "Relojes" },
-    { href: `/${countryCode}#taller`, texto: "El taller" },
-    { href: `/${countryCode}#preguntas`, texto: "Preguntas" },
-  ];
+  useEffect(() => {
+    const f = () => setScroll(window.scrollY > 8);
+    f();
+    window.addEventListener("scroll", f, { passive: true });
+    const cerrar = () => {
+      setMenu(false);
+      setPanel(false);
+    };
+    document.addEventListener("astro:before-swap", cerrar);
+    return () => {
+      window.removeEventListener("scroll", f);
+      document.removeEventListener("astro:before-swap", cerrar);
+    };
+  }, []);
+
+  // Con el menú móvil abierto, la página de detrás no se mueve.
+  useEffect(() => {
+    document.documentElement.style.overflow = menu ? "hidden" : "";
+  }, [menu]);
+
+  useEffect(() => {
+    if (!panel && !menu) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPanel(false);
+        setMenu(false);
+      }
+    };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [panel, menu]);
+
+  const abrirPanel = () => {
+    window.clearTimeout(cierre.current);
+    setPanel(true);
+  };
+  const cerrarPanel = () => {
+    cierre.current = window.setTimeout(() => setPanel(false), 140);
+  };
+
+  const enlace = "relative py-2 text-[14.5px] font-medium after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform hover:after:scale-x-100";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-linea bg-fondo/90 backdrop-blur">
-      <div className="envoltorio flex h-[72px] items-center gap-4">
-        <button
-          type="button"
-          className="-ml-2 flex h-11 w-11 items-center justify-center md:hidden"
-          aria-label={menu ? "Cerrar menú" : "Abrir menú"}
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-        >
-          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8">
-            {menu ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-          </svg>
-        </button>
+    <header
+      className={clsx(
+        "sticky top-0 z-30 bg-fondo transition-shadow",
+        scroll || panel ? "shadow-[0_1px_0_var(--color-linea)]" : "",
+      )}
+      onMouseLeave={cerrarPanel}
+    >
+      <div className="envoltorio grid h-[72px] grid-cols-[1fr_auto_1fr] items-center lg:h-20">
+        {/* Izquierda */}
+        <div className="flex items-center gap-8">
+          <button
+            type="button"
+            className="-ml-2.5 flex h-11 w-11 items-center justify-center lg:hidden"
+            aria-label="Abrir menú"
+            aria-expanded={menu}
+            onClick={() => setMenu(true)}
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M4 8h16M4 16h16" />
+            </svg>
+          </button>
+          <nav className="hidden items-center gap-8 lg:flex" aria-label="Principal">
+            <a href={`${c}/relojes`} className={enlace} onMouseEnter={cerrarPanel}>
+              Relojes
+            </a>
+            {gamas.length > 0 && (
+              <button
+                type="button"
+                className={clsx(enlace, "flex items-center gap-1.5")}
+                aria-expanded={panel}
+                aria-controls="panel-gamas"
+                onMouseEnter={abrirPanel}
+                onClick={() => setPanel(!panel)}
+              >
+                Gamas
+                <svg viewBox="0 0 24 24" className={clsx("h-3.5 w-3.5 transition-transform", panel && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+            )}
+            <a href={`${c}#nosotros`} className={enlace} onMouseEnter={cerrarPanel}>
+              Nosotros
+            </a>
+          </nav>
+        </div>
 
-        <a href={`/${countryCode}`} className="text-tinta" aria-label={`${nombre}, inicio`}>
-          <Marca nombre={nombre} />
+        {/* Centro */}
+        <a href={c} className="text-tinta" aria-label={`${nombre}, inicio`}>
+          <Marca nombre={nombre} className="text-[21px] sm:text-[25px]" />
         </a>
 
-        <nav className="ml-10 hidden items-center gap-8 md:flex" aria-label="Principal">
-          {enlaces.map((e) => (
-            <a key={e.href} href={e.href} className="text-[15px] font-medium hover:text-acento">
-              {e.texto}
-            </a>
-          ))}
-        </nav>
-
-        <button
-          type="button"
-          onClick={toggleCartSidebar}
-          className="ml-auto flex h-11 items-center gap-2 px-2 text-[15px] font-medium hover:text-acento"
-          aria-label={`Cesta, ${count} ${count === 1 ? "artículo" : "artículos"}`}
-        >
-          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <path d="M5 8h14l-1.2 12H6.2L5 8Z" />
-            <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-          </svg>
-          <span className="hidden sm:inline">Cesta</span>
-          <span
-            aria-live="polite"
-            className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
-              count ? "bg-acento text-acento-tinta" : "bg-linea text-suave"
-            }`}
+        {/* Derecha */}
+        <div className="flex items-center justify-end gap-7">
+          <a href={`${c}#preguntas`} className={clsx(enlace, "hidden lg:block")}>
+            Ayuda
+          </a>
+          <button
+            type="button"
+            onClick={toggleCartSidebar}
+            className="-mr-2 flex h-11 items-center gap-2 px-2 text-[14.5px] font-medium"
+            aria-label={`Cesta, ${count} ${count === 1 ? "artículo" : "artículos"}`}
           >
-            {count}
-          </span>
-        </button>
+            <span className="relative">
+              <svg viewBox="0 0 24 24" className="h-[23px] w-[23px]" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                <path d="M5.5 8.5h13l-1 11.5h-11l-1-11.5Z" />
+                <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
+              </svg>
+              {count > 0 && (
+                <span aria-live="polite" className="absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tinta px-1 text-[10.5px] font-semibold text-fondo">
+                  {count}
+                </span>
+              )}
+            </span>
+            <span className="hidden lg:inline">Cesta</span>
+          </button>
+        </div>
       </div>
 
-      {menu && (
-        <nav className="border-t border-linea bg-fondo md:hidden" aria-label="Menú móvil">
-          {enlaces.map((e) => (
-            <a
-              key={e.href}
-              href={e.href}
-              onClick={() => setMenu(false)}
-              className="envoltorio block py-4 font-titulos text-2xl font-extrabold"
-            >
-              {e.texto}
-            </a>
-          ))}
-        </nav>
+      {/* Panel de gamas (escritorio) */}
+      {gamas.length > 0 && (
+        <div
+          id="panel-gamas"
+          className={clsx(
+            "absolute inset-x-0 top-full hidden border-t border-linea bg-fondo shadow-[0_24px_40px_-24px_rgba(0,0,0,0.18)] transition-[opacity,transform] duration-200 lg:block",
+            panel ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0",
+          )}
+          onMouseEnter={abrirPanel}
+        >
+          <div className="envoltorio grid grid-cols-[1fr_4fr] gap-10 py-9">
+            <div className="flex flex-col justify-between border-r border-linea pr-10">
+              <div>
+                <p className="etiqueta text-suave">Colección</p>
+                <p className="mt-3 font-titulos text-[34px] leading-[1.05]">Cuatro gamas, un mismo carácter.</p>
+              </div>
+              <a href={`${c}/relojes`} className="enlace-flecha mt-6" tabIndex={panel ? 0 : -1}>
+                Ver todos los relojes <Flecha />
+              </a>
+            </div>
+            <ul className="grid grid-cols-4 gap-5">
+              {gamas.map((g) => (
+                <li key={g.id}>
+                  <a href={`${c}/relojes?gama=${g.slug}`} className="group block" tabIndex={panel ? 0 : -1}>
+                    <div className="aspect-[4/3] overflow-hidden rounded-[3px]" style={{ background: g.fondo }}>
+                      {g.imagen && (
+                        <img src={g.imagen} alt="" className="h-full w-full scale-[1.32] object-contain transition-transform duration-500 group-hover:scale-[1.4]" loading="lazy" />
+                      )}
+                    </div>
+                    <p className="mt-3 font-titulos text-[24px] leading-none">{g.nombre}</p>
+                    <p className="mt-1.5 text-[13.5px] text-suave">
+                      {g.esferas} {g.esferas === 1 ? "esfera" : "esferas"}
+                      {g.desde && ` · desde ${g.desde}`}
+                    </p>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
+
+      {/* Menú móvil */}
+      <div
+        className={clsx("fixed inset-0 z-40 bg-black/30 transition-opacity lg:hidden", menu ? "opacity-100" : "pointer-events-none opacity-0")}
+        onClick={() => setMenu(false)}
+        aria-hidden="true"
+      />
+      <nav
+        className={clsx(
+          "fixed inset-y-0 left-0 z-50 flex w-[min(420px,88vw)] flex-col overflow-y-auto bg-fondo transition-[transform,visibility] duration-300 lg:hidden",
+          menu ? "visible translate-x-0" : "invisible -translate-x-full",
+        )}
+        aria-label="Menú móvil"
+        aria-hidden={!menu}
+      >
+        <div className="flex h-[72px] items-center justify-between px-5">
+          <Marca nombre={nombre} className="text-[21px]" />
+          <button type="button" onClick={() => setMenu(false)} className="-mr-2.5 flex h-11 w-11 items-center justify-center" aria-label="Cerrar menú" tabIndex={menu ? 0 : -1}>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <div className="px-5 pb-8">
+          <p className="etiqueta mt-2 text-suave">Gamas</p>
+          <ul className="mt-3 grid grid-cols-2 gap-3">
+            {gamas.map((g) => (
+              <li key={g.id}>
+                <a href={`${c}/relojes?gama=${g.slug}`} onClick={() => setMenu(false)} className="block" tabIndex={menu ? 0 : -1}>
+                  <div className="aspect-square overflow-hidden rounded-[3px]" style={{ background: g.fondo }}>
+                    {g.imagen && <img src={g.imagen} alt="" className="h-full w-full scale-[1.25] object-contain" loading="lazy" />}
+                  </div>
+                  <p className="mt-2 font-titulos text-[22px] leading-none">{g.nombre}</p>
+                  <p className="mt-1 text-[13px] text-suave">{g.desde && `Desde ${g.desde}`}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-8 divide-y divide-linea border-y border-linea">
+            {[
+              { href: `${c}/relojes`, texto: "Todos los relojes" },
+              { href: `${c}#nosotros`, texto: "Nosotros" },
+              { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },
+              { href: `${c}/legal/envios-y-devoluciones`, texto: "Envíos y devoluciones" },
+            ].map((e) => (
+              <li key={e.href}>
+                <a href={e.href} onClick={() => setMenu(false)} className="flex items-center justify-between py-4 font-titulos text-[26px]" tabIndex={menu ? 0 : -1}>
+                  {e.texto} <Flecha className="h-5 w-5 text-suave" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
     </header>
   );
 };

@@ -1,9 +1,10 @@
 ---
 import Layout from "@layouts/Layout.astro";
-import { listProducts } from "@lib/data/products";
 import { getRegion } from "@lib/data/regions";
 import { getRegionParams } from "@lib/params/region-params";
-import ProductPreview from "@modules/products/components/product-preview/ProductPreview.astro";
+import { gamasDe, productosDe, tarjetasEsfera } from "@lib/data/catalogo";
+import TarjetaReloj from "@modules/products/components/tarjeta/TarjetaReloj.astro";
+import FiltroGamas from "@modules/products/components/tarjeta/FiltroGamas.astro";
 import Confianza from "@modules/common/Confianza.astro";
 import { tienda } from "@tiendas";
 
@@ -11,36 +12,69 @@ export const getStaticPaths = getRegionParams;
 
 const { countryCode } = Astro.params;
 const region = await getRegion(countryCode!);
-const productos = region ? await listProducts(region.id).catch(() => []) : [];
-
+const productos = region ? await productosDe(region.id) : [];
+const gamas = gamasDe(productos);
+const tarjetas = tarjetasEsfera(productos, countryCode!);
 ---
 
 <Layout title="Relojes" description={`Todos los relojes de ${tienda.nombre}. ${tienda.descripcion}`}>
-  <section class="envoltorio pb-6 pt-14">
-    <h1 class="text-[clamp(44px,7vw,88px)] uppercase">Relojes</h1>
-    <p class="mt-4 max-w-[60ch] text-[17px] text-suave">{tienda.descripcion}</p>
+  <section class="envoltorio pb-8 pt-12 lg:pt-16">
+    <nav class="text-[13px] text-suave" aria-label="Migas de pan">
+      <a href={`/${countryCode}`} class="hover:text-tinta">Inicio</a><span class="mx-2">/</span><span class="text-tinta">Relojes</span>
+    </nav>
+    <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
+      <div>
+        <h1 class="text-[clamp(52px,7vw,104px)] leading-[0.95]" data-titulo-gama data-por-defecto="Relojes">Relojes</h1>
+      </div>
+      <p class="max-w-[52ch] text-[16px] leading-relaxed text-suave lg:justify-self-end" data-texto-gama data-por-defecto={tienda.descripcion}>
+        {tienda.descripcion}
+      </p>
+    </div>
   </section>
 
-  <section class="envoltorio pb-20 pt-6">
-    <ul class="grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+  <div class="sticky top-[72px] z-20 border-y border-linea bg-fondo/95 backdrop-blur lg:top-20">
+    <div class="envoltorio flex items-center justify-between gap-6 py-3">
+      <FiltroGamas gamas={gamas} total={tarjetas.length} objetivo="rejilla" enUrl />
+      <p class="shrink-0 text-[13.5px] text-suave max-md:hidden" data-cuenta-esferas>{tarjetas.length} relojes</p>
+    </div>
+  </div>
+
+  <section class="envoltorio pb-24 pt-10">
+    <ul id="rejilla" class="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
       {
-        productos.map((p, i) => (
-          <li>
-            <ProductPreview
-              handle={p.handle!}
-              title={p.title!}
-              subtitle={p.subtitle}
-              thumbnailUrl={p.thumbnail ?? p.images?.[0]?.url}
-              hoverUrl={p.images?.[1]?.url}
-              variants={p.variants as any}
-              priority={i < 3}
-            />
+        tarjetas.map((t, i) => (
+          <li data-item-gama={t.gamaSlug}>
+            <TarjetaReloj t={t} priority={i < 4} />
           </li>
         ))
       }
     </ul>
-    {productos.length === 0 && <p class="py-20 text-center text-suave">Pronto habrá relojes aquí.</p>}
+    {tarjetas.length === 0 && <p class="py-20 text-center text-suave">Pronto habrá relojes aquí.</p>}
   </section>
 
   <Confianza />
 </Layout>
+
+<script define:vars={{ gamas: gamas.map((g) => ({ slug: g.slug, nombre: g.nombre, descripcion: g.descripcion })) }}>
+  // Al filtrar, el título y el texto cambian a los de la gama.
+  const iniciar = () => {
+    const rejilla = document.getElementById("rejilla");
+    if (!rejilla || rejilla.dataset.listo) return;
+    rejilla.dataset.listo = "1";
+    const titulo = document.querySelector("[data-titulo-gama]");
+    const texto = document.querySelector("[data-texto-gama]");
+    const cuenta = document.querySelector("[data-cuenta-esferas]");
+    const pintar = (slug) => {
+      const g = gamas.find((x) => x.slug === slug);
+      titulo.textContent = g ? g.nombre : titulo.dataset.porDefecto;
+      texto.textContent = g?.descripcion || texto.dataset.porDefecto;
+      requestAnimationFrame(() => {
+        const n = rejilla.querySelectorAll(":scope > li:not([hidden])").length;
+        if (cuenta) cuenta.textContent = `${n} ${n === 1 ? "reloj" : "relojes"}`;
+      });
+    };
+    rejilla.addEventListener("filtrado", (e) => pintar(e.detail));
+    pintar(new URLSearchParams(location.search).get("gama"));
+  };
+  document.addEventListener("astro:page-load", iniciar);
+</script>

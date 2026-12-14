@@ -5,9 +5,12 @@ import { CartSidebar } from "@modules/layout/components/CartSidebar";
 import Footer from "@modules/layout/components/Footer.astro";
 import Cookies from "@modules/common/Cookies.astro";
 import { Nav } from "@modules/layout/components/Nav";
+import "@styles/fuentes.css";
 import "@styles/global.css";
 import { ClientRouter } from "astro:transitions";
-import portada from "../assets/portada.webp";
+import { getImage } from "astro:assets";
+import { gamasDe, productosDe } from "@lib/data/catalogo";
+import portada from "../assets/og-portada.jpg";
 
 interface Props {
   title?: string;
@@ -39,10 +42,43 @@ const countryCode = Astro.params.countryCode ?? (import.meta.env.DEFAULT_REGION 
 const region = await getRegion(countryCode);
 const regionId = region?.id || null;
 
+// Gamas para el menú, con una foto pequeña optimizada de cada una.
+const gamas = region
+  ? await Promise.all(
+      gamasDe(await productosDe(region.id)).map(async (g) => ({
+        ...g,
+        imagen: g.imagen
+          ? (await getImage({ src: g.imagen, width: 360, height: 360, format: "webp", quality: 74 })).src
+          : undefined,
+      })),
+    )
+  : [];
+
 const t = tienda.tema;
+const t0 = t;
+
+// Fotos de cada esfera para la cesta (la API de la cesta no trae los datos del producto).
+const fotosCesta: Record<string, { fondo: string; fotos: Record<string, string> }> = {};
+if (region) {
+  for (const p of await productosDe(region.id)) {
+    const meta = (p.metadata ?? {}) as { imagenes_variante?: Record<string, number> };
+    const fotos: Record<string, string> = {};
+    for (const v of (p.variants ?? []) as any[]) {
+      const valor = v.options?.[0]?.value ?? v.title;
+      const url = p.images?.[meta.imagenes_variante?.[valor] ?? -1]?.url ?? p.thumbnail;
+      if (url) fotos[v.title ?? valor] = (await getImage({ src: url, width: 192, height: 192, format: "webp", quality: 72 })).src;
+    }
+    fotosCesta[p.id] = { fondo: ((p.collection?.metadata as any)?.fondo as string) ?? t0.foto, fotos };
+  }
+}
+
 const vars = [
   `--t-fondo:${t.fondo}`,
   `--t-superficie:${t.superficie}`,
+  `--t-foto:${t.foto}`,
+  `--t-boton:${t.boton}`,
+  `--t-boton-tinta:${t.botonTinta}`,
+  `--t-ok:${t.ok}`,
   `--t-tinta:${t.tinta}`,
   `--t-tinta-suave:${t.tintaSuave}`,
   `--t-linea:${t.linea}`,
@@ -63,7 +99,8 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     <ClientRouter />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content={t.oscuro} />
+    <meta name="theme-color" content={t.fondo} />
+    <script is:inline>document.documentElement.classList.add("js")</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {backend && <link rel="preconnect" href={backend} crossorigin />}
     {
@@ -96,18 +133,49 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
       Saltar al contenido
     </a>
     {
-      tienda.aviso && (
-        <div class="bg-oscuro px-4 py-2 text-center text-[13px] text-oscuro-tinta">
-          {tienda.aviso}
+      tienda.avisos?.length && (
+        <div class="overflow-hidden bg-oscuro text-oscuro-tinta" aria-label="Ventajas">
+          <div class="flex w-max animate-desfile py-2.5 hover:[animation-play-state:paused]">
+            {[0, 1].map((copia) => (
+              <ul class="flex shrink-0" aria-hidden={copia === 1 ? "true" : undefined}>
+                {[...tienda.avisos!, ...tienda.avisos!].map((a) => (
+                  <li class="flex items-center gap-10 px-5 text-[12.5px] tracking-[0.02em]">
+                    {a}
+                    <span class="h-1 w-1 rounded-full bg-oscuro-tinta/40" />
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
         </div>
       )
     }
-    <Nav client:load countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} />
+    <Nav client:load countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} />
     <main id="contenido" class="flex-1">
       <slot />
     </main>
     <Footer countryCode={countryCode} />
     <CartSidebar client:load countryCode={countryCode} />
     <Cookies />
+    <script type="application/json" id="fotos-cesta" set:html={JSON.stringify(fotosCesta)} />
+    <script>
+      // Aparición suave de los bloques marcados con .aparece al entrar en pantalla.
+      const activar = () => {
+        const els = document.querySelectorAll(".aparece:not(.visto)");
+        if (!("IntersectionObserver" in window)) return els.forEach((e) => e.classList.add("visto"));
+        const io = new IntersectionObserver(
+          (entradas) =>
+            entradas.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.classList.add("visto");
+                io.unobserve(e.target);
+              }
+            }),
+          { rootMargin: "0px 0px -8% 0px" },
+        );
+        els.forEach((e) => io.observe(e));
+      };
+      document.addEventListener("astro:page-load", activar);
+    </script>
   </body>
 </html>

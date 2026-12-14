@@ -13,6 +13,12 @@ async def main():
             pg.on("pageerror", lambda e: msgs.append(f"pageerror: {e}"))
             await pg.goto(url, wait_until="networkidle")
             await pg.wait_for_timeout(800)
+            # Recorre la página para que carguen las imágenes diferidas.
+            await pg.evaluate("""async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } window.scrollTo(0, 0); }""")
+            await pg.wait_for_timeout(600)
+            # Muestra los bloques con animación de entrada (no se ven sin hacer scroll).
+            await pg.evaluate("document.querySelectorAll('.aparece').forEach(e => e.classList.add('visto'))")
+            await pg.wait_for_timeout(900)
             await pg.screenshot(path=f"/home/claude/tienda/tools/shots/{name}.png", full_page=True)
             print(name, "ok", *msgs[:6], sep="\n  ")
             await pg.close()
