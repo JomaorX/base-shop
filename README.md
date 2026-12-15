@@ -33,6 +33,8 @@ tienda/
 - **Seguir mi pedido, sin cuenta**: en `/es/mi-pedido`, con el número de pedido y el email, el cliente ve en qué paso está, el botón de seguimiento, sus facturas y sus solicitudes. El email de confirmación y la página de "Gracias" llevan directos ahí.
 - **Devoluciones y cancelaciones desde la web**: desde esa misma página el cliente elige qué devuelve y por qué (dentro del plazo; lo grabado solo si viene defectuoso o equivocado) o cancela si aún no ha salido. Tú lo ves en el panel, en **Devoluciones** y en la ficha del pedido: **Aprobar** (le llega el email con las instrucciones), **Rechazar** (con un mensaje) y, cuando llega el paquete, **Ha llegado**, que repone el stock, emite la rectificativa y devuelve el dinero por Stripe. Cada paso le llega al cliente por email.
 - **Cuenta de cliente (opcional)**: se puede comprar sin cuenta. Quien la crea ve todos sus pedidos, guarda direcciones (el pago se rellena solo) y cambia sus datos o su contraseña ("¿la has olvidado?" manda un enlace por email; en local el enlace sale en la consola del backend).
+- **Números del negocio**: en el panel, **Números**: ventas netas, pedidos, ticket medio, conversión, porcentaje de devoluciones y clientes nuevos, comparados con el periodo anterior. Hay un gráfico por día, semana o mes (también como tabla), lo más vendido con lo que se devuelve de cada cosa, cestas compradas, abandonadas y recuperadas por el email, motivos de devolución y uso de cada código de descuento. El dinero sale de las facturas, así que cuadra con lo que ve la gestoría. Si tienes varias tiendas, se filtra por tienda.
+- **Copias de seguridad**: de toda la base de datos, cada día. Van cifradas y se guarda otra en R2, fuera del servidor. Cada copia se comprueba restaurándola aparte (ver abajo).
 - **Series numeradas**: si un producto tiene `serie: { total: 50 }` en sus metadatos, cada unidad vendida recibe su número (`007/050`). Se guarda en el pedido y sale en el email de confirmación.
 - **SEO básico**: `sitemap.xml`, `robots.txt`, página 404 propia, datos estructurados de producto e imagen para compartir en redes. Pon tu dominio en `PUBLIC_SITE_URL`.
 - **Medición de anuncios**: si pones `PUBLIC_META_PIXEL_ID` o `PUBLIC_TIKTOK_PIXEL_ID`, aparece un banner de cookies (rechazar es tan fácil como aceptar). Si el visitante acepta, se registran la visita a la ficha, el añadir a la cesta, el inicio de compra, la compra con su importe y las altas en la lista de espera. Son los datos que luego metes en la calculadora de ventas.
@@ -124,6 +126,35 @@ EMAIL_AVISOS=tu@email.es                          # te avisa de cada solicitud n
 
 El plazo cuenta desde la entrega. Si el transportista no marca la entrega, se calcula como envío + 5 días. Si el pago no estaba cobrado en Stripe, el reembolso queda como "pendiente" y el panel te lo indica.
 
+## Copias de seguridad
+
+Guardan **toda la base de datos**: pedidos, clientes, productos, reseñas y facturas. Las facturas hay que conservarlas años (4 por Hacienda, 6 por el Código de Comercio). Las fotos no van aquí: están en R2.
+
+**En tu ordenador.** Al abrir `arrancar.bat` se hace una copia al día en la carpeta `copias` del proyecto. Usa la base de datos de Docker, no hace falta instalar nada. Además:
+
+```
+npm run copia              # una copia ahora
+npm run copia:lista        # las que hay
+npm run copia:probar       # ensayo: copia, la restaura en una base aparte y comprueba que todo cuadra
+npm run copia:restaurar -- tienda-2026-12-15_213000.dump               # la restaura APARTE, en "tienda_restaurada"
+npm run copia:restaurar -- tienda-2026-12-15_213000.dump --reemplazar  # la pone en lugar de la actual
+```
+
+`--reemplazar` pide confirmación (`--si`) y antes guarda una copia de lo que hay. Para la tienda primero.
+
+**En el servidor** (en `backend/.env`):
+
+```
+COPIAS_DIARIAS=true                 # una copia cada noche a las 3:17 (en docker-compose ya viene activado)
+COPIAS_CLAVE=una-frase-larga        # las cifra. Apúntala FUERA del servidor: sin ella no se pueden abrir
+COPIAS_S3_BUCKET=tienda-copias      # otra copia en R2, fuera del servidor (usa S3_ENDPOINT y las claves S3_*)
+EMAIL_AVISOS=tu@email.es            # te avisa si una noche falla
+```
+
+Crea en R2 un bucket **privado** solo para las copias, distinto del de las fotos. Se guardan las 14 más recientes y una por mes durante un año. En el panel, **Configuración → Copias de seguridad**, ves si todo está bien. Desde ahí puedes hacer una copia, descargarla o comprobar que se restaura. Cada copia lleva una ficha con las filas de cada tabla y la última factura. Al restaurarla se compara todo y se revisa la numeración y la huella encadenada de las facturas.
+
+Si contratas la base de datos gestionada (Neon, Supabase…), ellos también hacen copias. Esta es la tuya, por si acaso.
+
 ## Pagos con Stripe (y Bizum)
 
 1. Crea la cuenta en stripe.com y copia las claves.
@@ -168,7 +199,8 @@ Las variables (`PUBLIC_*`) se leen al construir, desde `.env` o desde tu sistema
 
 ## Lo que falta antes de vender
 
-- **Facturas.** No están hechas a propósito. Hay que conectar un programa de facturación certificado para Verifactu (Holded, Quipu, Billin…). El punto de enganche es `backend/src/subscribers/pedido-realizado.ts`, que ya se ejecuta con cada pedido.
+- **Tus datos fiscales** en `FACTURA_TITULAR`, `FACTURA_NIF` y `FACTURA_DIRECCION` (ver Facturas). Verifactu no hace falta hasta el 6 de octubre de 2028.
+- **Copias de seguridad** en el servidor: `COPIAS_CLAVE` y un bucket privado de R2 (ver Copias de seguridad).
 - **Fotos reales** de los prototipos, en lugar de las ilustraciones.
 - **Datos legales** en `storefront/src/tiendas/yunque.ts` y textos revisados por tu gestor (`storefront/src/legal/textos.ts`).
 - **Etiquetas de envío.** Se puede conectar Packlink o Sendcloud. Ahora marcas el envío a mano en el panel con su número de seguimiento.

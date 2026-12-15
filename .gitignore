@@ -3,3 +3,5 @@ node_modules/
 tools/shots/
 pruebas/informe/
 test-results/
+/copias/
+backend/copias-datos/

@@ -22,6 +22,10 @@ services:
     environment:
       DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa
       REDIS_URL: redis://redis:6379
+      # Copia de seguridad cada noche, guardada en ./copias del servidor (y en R2 si pones COPIAS_S3_BUCKET).
+      COPIAS_DIARIAS: ${COPIAS_DIARIAS:-true}
+      COPIAS_DIR: /app/copias-datos
+    volumes: ["./copias:/app/copias-datos"]
     ports: ["9000:9000"]
 
 volumes:

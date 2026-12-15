@@ -20,6 +20,15 @@ for (const dir of [raiz, backend, storefront]) {
 }
 
 await baseDeDatos();
+// Una copia de seguridad al día, antes de tocar nada (las migraciones cambian la base de datos).
+// Se guardan en la carpeta "copias". Si falla, avisa y sigue.
+{
+  const dir = path.join(raiz, "copias");
+  const hoy = new Date().toLocaleDateString("sv-SE");
+  const hecha = fs.existsSync(dir) && fs.readdirSync(dir).some((n) => n.startsWith(`tienda-${hoy}`));
+  if (!hecha) await ejecutar("node copias/copias.mjs hacer --podar", backend).catch((e) => console.warn(`\n⚠ No se pudo hacer la copia de hoy: ${e.message}\n`));
+}
+
 // Aplica las migraciones pendientes (por ejemplo, tras actualizar el código). Si no hay, tarda un momento.
 await ejecutar("npx medusa db:migrate", backend);
 
