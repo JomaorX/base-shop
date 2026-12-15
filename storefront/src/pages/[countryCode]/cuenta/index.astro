@@ -1,0 +1,13 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getRegionParams } from "@lib/params/region-params";
+import { Cuenta } from "@modules/cuenta/Cuenta";
+export const getStaticPaths = getRegionParams;
+const { countryCode } = Astro.params;
+---
+
+<Layout title="Tu cuenta" noindex>
+  <div class="envoltorio max-w-4xl py-16 lg:py-20">
+    <Cuenta client:load pais={countryCode!} />
+  </div>
+</Layout>

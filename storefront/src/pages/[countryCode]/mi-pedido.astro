@@ -1,0 +1,14 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getRegionParams } from "@lib/params/region-params";
+import { MiPedido } from "@modules/cuenta/MiPedido";
+import { tienda } from "@tiendas";
+export const getStaticPaths = getRegionParams;
+const { countryCode } = Astro.params;
+---
+
+<Layout title="Tu pedido" description="Sigue tu pedido, descarga la factura o pide una devolución." noindex>
+  <div class="envoltorio py-16 lg:py-20">
+    <MiPedido client:load email={tienda.contacto.email} pais={countryCode!} />
+  </div>
+</Layout>

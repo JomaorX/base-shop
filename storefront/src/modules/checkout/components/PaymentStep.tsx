@@ -82,7 +82,9 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
         setError(r.error?.message || "No se pudo completar el pedido. Inténtalo de nuevo.");
       }
     } catch {
-      setError("No se pudo completar el pedido. Inténtalo de nuevo.");
+      setError("No se pudo completar el pedido. No te hemos cobrado nada: inténtalo de nuevo.");
+      // Por si la sesión de pago se perdió (por ejemplo, tras cambiar la cesta), la preparamos otra vez.
+      if (elegido && !esStripe(elegido)) await initPaymentSession(elegido).catch(() => {});
     } finally {
       setPagando(false);
     }
@@ -122,8 +124,9 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
 
       {error && <p className="mb-4 text-sm text-red-700">{error}</p>}
 
-      <button type="button" disabled={!elegido || guardando || pagando} onClick={pagar} className="btn-acento w-full sm:w-auto">
-        {pagando ? "Procesando…" : "Pagar y confirmar el pedido"}
+      {/* Hasta que la sesión de pago esté lista no se puede pagar (si no, el pedido fallaría). */}
+      <button type="button" disabled={!elegido || !sesionLista || cargando || guardando || pagando} onClick={pagar} className="btn-acento w-full sm:w-auto">
+        {pagando ? "Procesando…" : !sesionLista && elegido ? "Preparando el pago…" : "Pagar y confirmar el pedido"}
       </button>
       <p className="mt-3 text-sm text-suave">Pago cifrado. No guardamos los datos de tu tarjeta.</p>
     </section>

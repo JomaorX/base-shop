@@ -150,3 +150,4 @@ export async function rectificarFactura(container: MedusaContainer, facturaId: s
     motivo: opts.motivo?.trim() || (anulacion ? "Anulación del pedido" : "Devolución parcial"),
   })
 }
+export { redondear as redondearImporte } from "../modules/facturacion/service"

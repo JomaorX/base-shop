@@ -127,7 +127,9 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
           p: [
             "Tienes 30 días desde que lo recibes para devolverlo gratis. Debe estar sin usar y con su caja.",
             "Los relojes grabados no admiten devolución, salvo defecto.",
-            `Escríbenos a ${l.email} y te mandamos la etiqueta de devolución.`,
+            "Pídela desde «Seguir mi pedido» (con el número de pedido y tu email) o desde tu cuenta. Te contestamos con las instrucciones de envío.",
+            "Cuando recibimos el reloj y comprobamos que está bien, te devolvemos el dinero en el mismo medio de pago, como máximo en 14 días.",
+            `Si tu pedido aún no ha salido, puedes cancelarlo desde la misma página. ¿Dudas? Escríbenos a ${l.email}.`,
           ],
         },
       ],

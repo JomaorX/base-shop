@@ -30,6 +30,9 @@ tienda/
 - **Envíos desde el panel**: en cada pedido, **Albarán** (PDF para preparar el paquete, con la personalización resaltada) y **Marcar como enviado** eligiendo transportista y número de seguimiento. El cliente recibe el email con el botón "Seguir el envío". La lista de transportistas y sus enlaces está en `backend/src/lib/transportistas.ts`. Cuando contrates uno, comprueba su enlace ahí.
 - **Reseñas de compradores**: 7 días después del envío, el cliente recibe un email con estrellas para opinar de lo que compró (solo puede opinar quien ha comprado). Las opiniones salen en la ficha con su media y reparto, con estrellas en las tarjetas y en Google (datos estructurados). En el panel, **Reseñas**, puedes responderlas u ocultar las que incumplan normas. Por ley no se pueden quitar las negativas sin más.
 - **Facturas**: cada pedido genera su factura al momento. Es simplificada (serie `S`) o completa (serie `F`) si el cliente marca en el pago "Necesito factura con NIF". El cliente la descarga en PDF desde el email de confirmación y desde la página de pedido confirmado. Las facturas no se pueden modificar ni borrar (lo impide la propia base de datos) y llevan una huella encadenada. Para corregir, se emiten **rectificativas** (serie `R`): desde la ficha del pedido en el panel (total o parcial) y automáticamente si cancelas un pedido. En el panel, en **Facturas**, ves el resumen del trimestre y descargas el listado en Excel para tu gestoría.
+- **Seguir mi pedido, sin cuenta**: en `/es/mi-pedido`, con el número de pedido y el email, el cliente ve en qué paso está, el botón de seguimiento, sus facturas y sus solicitudes. El email de confirmación y la página de "Gracias" llevan directos ahí.
+- **Devoluciones y cancelaciones desde la web**: desde esa misma página el cliente elige qué devuelve y por qué (dentro del plazo; lo grabado solo si viene defectuoso o equivocado) o cancela si aún no ha salido. Tú lo ves en el panel, en **Devoluciones** y en la ficha del pedido: **Aprobar** (le llega el email con las instrucciones), **Rechazar** (con un mensaje) y, cuando llega el paquete, **Ha llegado**, que repone el stock, emite la rectificativa y devuelve el dinero por Stripe. Cada paso le llega al cliente por email.
+- **Cuenta de cliente (opcional)**: se puede comprar sin cuenta. Quien la crea ve todos sus pedidos, guarda direcciones (el pago se rellena solo) y cambia sus datos o su contraseña ("¿la has olvidado?" manda un enlace por email; en local el enlace sale en la consola del backend).
 - **Series numeradas**: si un producto tiene `serie: { total: 50 }` en sus metadatos, cada unidad vendida recibe su número (`007/050`). Se guarda en el pedido y sale en el email de confirmación.
 - **SEO básico**: `sitemap.xml`, `robots.txt`, página 404 propia, datos estructurados de producto e imagen para compartir en redes. Pon tu dominio en `PUBLIC_SITE_URL`.
 - **Medición de anuncios**: si pones `PUBLIC_META_PIXEL_ID` o `PUBLIC_TIKTOK_PIXEL_ID`, aparece un banner de cookies (rechazar es tan fácil como aceptar). Si el visitante acepta, se registran la visita a la ficha, el añadir a la cesta, el inicio de compra, la compra con su importe y las altas en la lista de espera. Son los datos que luego metes en la calculadora de ventas.
@@ -108,6 +111,18 @@ Mientras falten, el panel muestra un aviso y las facturas salen con datos provis
 - **Numeración:** `S2027-00001` (simplificadas), `F2027-00001` (completas), `R2027-00001` (rectificativas). Cada serie empieza de nuevo cada año y nunca deja huecos.
 - **Para la gestoría:** panel → **Facturas** → elige las fechas → **Descargar para la gestoría**. Es el libro de facturas emitidas en un archivo que abre Excel.
 - **Verifactu:** el Real Decreto-ley 43/2026 lo ha aplazado al 6 de octubre de 2028. Cuando toque, se conecta un programa homologado (Quaderno, Holded, B2Brouter…) en `backend/src/lib/facturar.ts`, que es por donde pasan todas las facturas.
+
+## Devoluciones
+
+En `backend/.env` (y en el servidor):
+
+```
+DEVOLUCIONES_DIRECCION=Calle, número, CP Ciudad   # adonde te mandan los paquetes
+DIAS_DEVOLUCION=30                                # plazo desde la entrega (mínimo legal: 14)
+EMAIL_AVISOS=tu@email.es                          # te avisa de cada solicitud nueva
+```
+
+El plazo cuenta desde la entrega. Si el transportista no marca la entrega, se calcula como envío + 5 días. Si el pago no estaba cobrado en Stripe, el reembolso queda como "pendiente" y el panel te lo indica.
 
 ## Pagos con Stripe (y Bizum)
 

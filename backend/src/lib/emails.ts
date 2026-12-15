@@ -180,3 +180,72 @@ export async function emailPideResena(container: MedusaContainer, orderId: strin
   })
   return { para: p.email, asunto: `¿Qué te ha parecido tu pedido? · ${m.nombre}`, html }
 }
+
+/** Emails de devoluciones y cancelaciones (al cliente). */
+export async function emailSolicitud(
+  container: MedusaContainer,
+  s: { id: string; order_id: string; pedido: number; email: string; sales_channel_id?: string | null; tipo: string; items: any; importe: number; respuesta?: string | null; reembolso?: string | null },
+  evento: "recibida" | "aprobada" | "rechazada" | "completada"
+): Promise<Email> {
+  const m = await marcaDe(container, s.sales_channel_id)
+  const ref = s.id.slice(-8).toUpperCase()
+  const lista = tablaArticulos(
+    m,
+    ((s.items ?? []) as any[]).map((it) => ({ nombre: it.titulo, detalle: escapar(it.variante ?? ""), cantidad: Number(it.cantidad), importe: it.importe }))
+  )
+  const respuesta = s.respuesta ? bloqueInfo(m, "Mensaje de la tienda", escapar(s.respuesta).replace(/\n/g, "<br>")) : ""
+  const direccion = process.env.DEVOLUCIONES_DIRECCION || "la dirección que te indiquemos por email"
+  const esCancel = s.tipo === "cancelacion"
+  const textos = {
+    recibida: {
+      asunto: esCancel ? `Hemos recibido tu petición de cancelar el pedido nº ${s.pedido}` : `Hemos recibido tu solicitud de devolución · pedido nº ${s.pedido}`,
+      titulo: esCancel ? "Petición de cancelación recibida" : "Solicitud de devolución recibida",
+      intro: esCancel
+        ? "La revisamos enseguida. Si aún no ha salido, lo cancelamos y te devolvemos el dinero."
+        : "La revisamos en 1–2 días laborables y te escribimos con las instrucciones para enviarlo.",
+      bloques: [lista],
+    },
+    aprobada: {
+      asunto: esCancel ? `Pedido nº ${s.pedido} cancelado` : `Devolución aprobada · pedido nº ${s.pedido}`,
+      titulo: esCancel ? "Tu pedido está cancelado" : "Devolución aprobada",
+      intro: esCancel
+        ? "Hemos cancelado tu pedido. Te devolvemos el importe en el mismo método de pago; según tu banco tarda de 3 a 10 días en verse."
+        : `Envíanos el paquete bien protegido a <strong>${escapar(direccion)}</strong>. Escribe dentro la referencia <strong>${ref}</strong>. Cuando lo recibamos y lo revisemos, te devolvemos el dinero.`,
+      bloques: [lista, respuesta],
+    },
+    rechazada: {
+      asunto: esCancel ? `Sobre la cancelación del pedido nº ${s.pedido}` : `Sobre tu devolución · pedido nº ${s.pedido}`,
+      titulo: esCancel ? "No hemos podido cancelarlo" : "No hemos podido aceptar la devolución",
+      intro: "Te explicamos el motivo. Si tienes cualquier duda, responde a este email.",
+      bloques: [respuesta, lista],
+    },
+    completada: {
+      asunto: `Devolución recibida · pedido nº ${s.pedido}`,
+      titulo: "Hemos recibido tu devolución",
+      intro:
+        s.reembolso === "hecho"
+          ? `Ya te hemos devuelto <strong>${euros(s.importe)}</strong> en el mismo método de pago. Según tu banco tarda de 3 a 10 días en verse.`
+          : `Todo está correcto. Te devolvemos <strong>${euros(s.importe)}</strong> en el mismo método de pago en los próximos días.`,
+      bloques: [lista, respuesta],
+    },
+  }[evento]
+  const html = emailHtml(m, { previa: textos.titulo, titulo: textos.titulo, intro: textos.intro, bloques: textos.bloques.filter(Boolean), nota: `Referencia: ${ref}` })
+  return { para: s.email, asunto: `${textos.asunto} · ${m.nombre}`, html }
+}
+
+/** Email para elegir una contraseña nueva (cuenta de cliente). */
+export async function emailRestablecer(container: MedusaContainer, email: string, token: string): Promise<Email> {
+  // La cuenta no es de una tienda concreta: usamos la marca de la primera tienda con marca.
+  const canales = await container.resolve("sales_channel" as any).listSalesChannels({}, { take: 20 })
+  const canal = (canales as any[]).find((c) => c.metadata?.marca) ?? canales[0]
+  const m = await marcaDe(container, canal?.id)
+  const url = `${m.web}/${m.pais}/cuenta/restablecer?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`
+  const html = emailHtml(m, {
+    previa: "Elige una contraseña nueva para tu cuenta.",
+    titulo: "Elige una contraseña nueva",
+    intro: "Nos has pedido cambiar la contraseña de tu cuenta. Pulsa el botón para elegir una nueva. El enlace caduca en 15 minutos.",
+    boton: { texto: "Elegir contraseña", url },
+    nota: "Si no lo has pedido tú, ignora este email: tu contraseña no cambia.",
+  })
+  return { para: email, asunto: `Cambia tu contraseña · ${m.nombre}`, html }
+}

@@ -1,0 +1,13 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getRegionParams } from "@lib/params/region-params";
+import { Restablecer } from "@modules/cuenta/Restablecer";
+export const getStaticPaths = getRegionParams;
+const { countryCode } = Astro.params;
+---
+
+<Layout title="Contraseña nueva" noindex>
+  <div class="envoltorio py-16 lg:py-24">
+    <Restablecer client:load pais={countryCode!} />
+  </div>
+</Layout>

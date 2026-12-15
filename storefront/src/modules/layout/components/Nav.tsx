@@ -148,9 +148,16 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
         </a>
 
         {/* Derecha */}
-        <div className="flex items-center justify-end gap-7">
+        <div className="flex items-center justify-end gap-1 lg:gap-7">
           <a href={`${c}#preguntas`} className={clsx(enlace, "hidden lg:block")}>
             Ayuda
+          </a>
+          <a href={`${c}/cuenta`} className="-mr-1 flex h-11 w-11 items-center justify-center lg:mr-0 lg:w-auto lg:gap-2 lg:text-[14.5px] lg:font-medium" aria-label="Mi cuenta">
+            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <circle cx="12" cy="8.5" r="3.6" />
+              <path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6" />
+            </svg>
+            <span className="hidden xl:inline">Cuenta</span>
           </a>
           <button
             type="button"
@@ -256,6 +263,8 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
           <ul className="mt-8 divide-y divide-linea border-y border-linea">
             {[
               { href: `${c}/relojes`, texto: "Todos los relojes" },
+              { href: `${c}/cuenta`, texto: "Mi cuenta" },
+              { href: `${c}/mi-pedido`, texto: "Seguir mi pedido" },
               { href: `${c}#nosotros`, texto: "Nosotros" },
               { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },
               { href: `${c}/legal/envios-y-devoluciones`, texto: "Envíos y devoluciones" },

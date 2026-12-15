@@ -45,6 +45,15 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
     };
   }, []);
   const moneda = pedido?.currency_code ?? "eur";
+  // Enlace al seguimiento del pedido (estado, factura y devoluciones).
+  const [miPedido, setMiPedido] = useState("");
+  useEffect(() => {
+    try {
+      const n = sessionStorage.getItem("pedido_numero");
+      const e = sessionStorage.getItem("pedido_email");
+      if (n && e) setMiPedido(`/${countryCode}/mi-pedido?numero=${n}&email=${encodeURIComponent(e)}`);
+    } catch {}
+  }, []);
 
   return (
     <div className="envoltorio grid gap-12 py-16 lg:grid-cols-[1.3fr_1fr]">
@@ -67,7 +76,10 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
         <p className="mt-10 text-[15px] text-suave">
           ¿Alguna duda? Escríbenos a <a className="font-semibold text-tinta underline" href={`mailto:${email}`}>{email}</a>
         </p>
-        <a href={`/${countryCode}`} className="btn-oscuro mt-8">Volver a la tienda</a>
+        <div className="mt-8 flex flex-wrap items-center gap-6">
+          <a href={`/${countryCode}`} className="btn-oscuro">Volver a la tienda</a>
+          {miPedido && <a href={miPedido} className="enlace-flecha">Ver mi pedido</a>}
+        </div>
       </div>
       {pedido && (
         <aside className="self-start rounded-md bg-superficie p-6">

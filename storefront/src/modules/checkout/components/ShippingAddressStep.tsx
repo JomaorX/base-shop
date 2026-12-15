@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { updateCartAddress } from "@lib/stores/cart";
+import { cargarCliente } from "@lib/cuenta";
 import { tienda } from "@tiendas";
 import type { StoreCart } from "@medusajs/types";
 import { useEffect, useRef, useState } from "react";
@@ -273,7 +274,24 @@ export const ShippingAddressStep = ({
     cartInitialized.current = true;
 
     const shipping = cart.shipping_address;
-    if (!shipping?.first_name) return; // No saved address yet, keep empty defaults
+    if (!shipping?.first_name) {
+      // Sin dirección en la cesta: si tiene cuenta, rellenamos con sus datos y su dirección guardada.
+      cargarCliente().then((c) => {
+        if (!c) return;
+        const a = c.addresses?.find((x) => x.is_default_shipping) ?? c.addresses?.[0];
+        reset({
+          email: c.email ?? "",
+          phone: a?.phone ?? c.phone ?? "",
+          billingSameAsShipping: true,
+          shipping: a ? mapAddress(a as any) : { ...EMPTY_ADDRESS, firstName: c.first_name ?? "", lastName: c.last_name ?? "", country: countryCode },
+          billing: { ...EMPTY_ADDRESS },
+          quiereFactura: false,
+          facturaNombre: "",
+          facturaNif: "",
+        });
+      });
+      return;
+    }
 
     const billing = cart.billing_address;
     const billingSame =

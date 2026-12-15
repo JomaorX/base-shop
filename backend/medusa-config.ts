@@ -16,6 +16,7 @@ const modules: Record<string, any>[] = [
   { resolve: "./src/modules/lista-espera" },
   { resolve: "./src/modules/facturacion" },
   { resolve: "./src/modules/resenas" },
+  { resolve: "./src/modules/devoluciones" },
 ]
 
 if (process.env.STRIPE_API_KEY) {

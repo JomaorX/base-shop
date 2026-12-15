@@ -47,22 +47,30 @@ export async function rellenarEnvio(page: Page, opciones: { cp?: string; ciudad?
   await c("phone").fill("600123123");
 }
 
-/** Añade a la cesta el primer producto del catálogo (en la esfera que venga por defecto). */
+/** Añade a la cesta el primer producto del catálogo que tenga stock (las pruebas van gastando stock). */
 export async function anadirPrimerProducto(page: Page) {
   await page.goto(`/${PAIS}/relojes`);
-  const tarjeta = page.locator("#rejilla [data-tarjeta]").first();
-  await tarjeta.click();
-  await expect(page.locator("h1")).toBeVisible();
-  const boton = page.getByRole("button", { name: /Añadir a la cesta/ }).first();
-  await expect(boton).toBeEnabled();
-  await boton.click();
-  await expect(page.getByRole("link", { name: "Tramitar pedido" })).toBeVisible();
+  const enlaces = await page.locator("#rejilla [data-tarjeta]").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!));
+  for (const href of enlaces) {
+    await page.goto(href);
+    // El botón dice «Añadir a la cesta» o «Agotado» según el stock.
+    const boton = page.getByRole("button", { name: /Añadir a la cesta|Agotado/ }).first();
+    // Espera a que se compruebe el stock en directo.
+    await expect(page.getByText(/Comprobando disponibilidad/)).toHaveCount(0, { timeout: 15_000 });
+    if (await boton.isEnabled()) {
+      await boton.click();
+      await expect(page.getByRole("link", { name: "Tramitar pedido" })).toBeVisible();
+      return;
+    }
+  }
+  throw new Error("No queda stock de ningún producto. Repón stock en el panel o ejecuta npm run reiniciar.");
 }
 
 /** Completa envío, entrega y pago (con el método de prueba) y devuelve el id del pedido. */
 export async function pagar(page: Page) {
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByRole("button", { name: "Continuar al pago" }).click();
+  await expect(page.getByRole("button", { name: /Pagar y confirmar/ })).toBeEnabled();
   await page.getByRole("button", { name: /Pagar y confirmar/ }).click();
   await page.waitForURL(`**/${PAIS}/pedido/confirmado**`);
   return page.evaluate(() => sessionStorage.getItem("pedido_id"));

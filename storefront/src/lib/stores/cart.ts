@@ -371,19 +371,28 @@ export async function completeCart() {
       // Para enlazar la factura en la página de "pedido confirmado".
       try {
         sessionStorage.setItem("pedido_id", result.order.id);
+        sessionStorage.setItem("pedido_numero", String(result.order.display_id ?? ""));
+        sessionStorage.setItem("pedido_email", result.order.email ?? "");
       } catch {}
       clearCartId();
       $cart.set(null);
     }
 
     return result;
-  } catch {
-    // If we get a conflict (idempotency error), the cart was likely already
-    // completed by a payment provider webhook. Clear the cart and signal
-    // the caller so it can show a success message.
-    clearCartId();
-    $cart.set(null);
-    return { type: "already_completed" as const };
+  } catch (error) {
+    // Si el pago lo completó antes el aviso de la pasarela (pasa con Bizum y
+    // otros que redirigen al banco), la cesta ya está cerrada: es un éxito.
+    // Cualquier otro error se muestra al cliente: nunca damos por hecho un pedido que no existe.
+    const cerrada = await sdk.store.cart
+      .retrieve(cart.id, { fields: "id,completed_at" })
+      .then(({ cart: c }) => Boolean((c as any).completed_at))
+      .catch(() => false);
+    if (cerrada) {
+      clearCartId();
+      $cart.set(null);
+      return { type: "already_completed" as const };
+    }
+    throw error;
   }
 }
 
