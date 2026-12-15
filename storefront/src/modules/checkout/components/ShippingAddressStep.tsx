@@ -39,6 +39,9 @@ const billingSchema = z.object({
   province: z.string(),
 });
 
+/** NIF, NIE o CIF español (comprobación de formato). */
+const NIF = /^([0-9]{8}[A-Z]|[XYZ][0-9]{7}[A-Z]|[ABCDEFGHJNPQRSUVW][0-9]{7}[0-9A-J])$/;
+
 const formSchema = z
   .object({
     email: z
@@ -52,8 +55,16 @@ const formSchema = z
     billingSameAsShipping: z.boolean(),
     shipping: addressSchema,
     billing: billingSchema,
+    quiereFactura: z.boolean(),
+    facturaNombre: z.string(),
+    facturaNif: z.string(),
   })
-  .superRefine(({ billingSameAsShipping, billing }, ctx) => {
+  .superRefine(({ billingSameAsShipping, billing, quiereFactura, facturaNombre, facturaNif }, ctx) => {
+    if (quiereFactura) {
+      if (!facturaNombre.trim()) ctx.addIssue({ code: "custom", path: ["facturaNombre"], message: "Escribe el nombre o la razón social" });
+      if (!NIF.test(facturaNif.toUpperCase().replace(/[\s-]/g, "")))
+        ctx.addIssue({ code: "custom", path: ["facturaNif"], message: "Ese NIF no parece correcto" });
+    }
     if (billingSameAsShipping) return;
 
     const required: [keyof typeof billing, string][] = [
@@ -250,6 +261,9 @@ export const ShippingAddressStep = ({
       billingSameAsShipping: true,
       shipping: { ...EMPTY_ADDRESS, country: countryCode },
       billing: { ...EMPTY_ADDRESS },
+      quiereFactura: false,
+      facturaNombre: "",
+      facturaNif: "",
     },
   });
 
@@ -265,16 +279,21 @@ export const ShippingAddressStep = ({
     const billingSame =
       !billing?.first_name || areSameAddress(shipping, billing);
 
+    const f = (cart.metadata as any)?.facturacion as { nif?: string; nombre?: string } | undefined;
     reset({
       email: cart.email ?? "",
       phone: shipping.phone ?? "",
       billingSameAsShipping: billingSame,
       shipping: mapAddress(shipping),
       billing: billingSame ? mapAddress(shipping) : mapAddress(billing),
+      quiereFactura: Boolean(f?.nif),
+      facturaNombre: f?.nombre ?? "",
+      facturaNif: f?.nif ?? "",
     });
   }, [cart, reset]);
 
   const billingSameAsShipping = watch("billingSameAsShipping");
+  const quiereFactura = watch("quiereFactura");
 
   const onSubmit = async (data: CheckoutFormValues) => {
     setSubmitError("");
@@ -306,6 +325,9 @@ export const ShippingAddressStep = ({
               country_code: data.billing.country,
               province: data.billing.province || undefined,
             },
+        facturacion: data.quiereFactura
+          ? { nombre: data.facturaNombre.trim(), nif: data.facturaNif.toUpperCase().replace(/[\s-]/g, "") }
+          : null,
       });
 
       onContinue?.();
@@ -367,6 +389,30 @@ export const ShippingAddressStep = ({
             />
           </div>
         )}
+
+        {/* Factura con NIF */}
+        <div className="rounded-md border border-linea">
+          <label className="flex cursor-pointer select-none items-center gap-2 px-4 py-3.5">
+            <input type="checkbox" {...register("quiereFactura")} className="h-5 w-5 accent-[var(--t-tinta)]" />
+            <span className="text-[15px]">Necesito factura con NIF (empresa o autónomo)</span>
+          </label>
+          {quiereFactura && (
+            <div className="grid gap-x-4 px-4 pb-2 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium">Nombre o razón social</span>
+                <input autoComplete="organization" {...register("facturaNombre")} className={`campo ${errors.facturaNombre ? "campo-error" : ""}`} />
+                <span className="error block">{errors.facturaNombre?.message ?? ""}</span>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium">NIF / CIF</span>
+                <input {...register("facturaNif")} className={`campo uppercase ${errors.facturaNif ? "campo-error" : ""}`} />
+                <span className={`mt-1 block min-h-4 text-xs ${errors.facturaNif ? "text-red-700" : "text-suave"}`}>
+                  {errors.facturaNif?.message ?? "La factura irá a la dirección de facturación."}
+                </span>
+              </label>
+            </div>
+          )}
+        </div>
 
         {submitError && (
           <p className="text-sm text-red-700">{submitError}</p>

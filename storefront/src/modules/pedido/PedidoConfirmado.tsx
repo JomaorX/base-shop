@@ -3,6 +3,7 @@ import { convertToLocale } from "@lib/utils/money";
 import { LineaCesta } from "@modules/common/LineaCesta";
 import { useEffect, useState } from "react";
 import { medir } from "@lib/medir";
+import { sdk } from "@lib/sdk";
 
 export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; email: string }) => {
   const [pedido, setPedido] = useState<StoreCart | null>(null);
@@ -21,6 +22,28 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
       }
     } catch {}
   }, []);
+  // La factura se emite al momento en el servidor; la buscamos unos segundos.
+  const [factura, setFactura] = useState<{ numero: string; url: string } | null>(null);
+  useEffect(() => {
+    let id: string | null = null;
+    try {
+      id = sessionStorage.getItem("pedido_id");
+    } catch {}
+    if (!id) return;
+    let intentos = 0;
+    let parar = false;
+    const buscar = () =>
+      sdk.client
+        .fetch<{ numero: string; url: string }>(`/store/pedidos/${id}/factura`)
+        .then((f) => !parar && setFactura(f))
+        .catch(() => {
+          if (!parar && ++intentos < 6) setTimeout(buscar, 2000);
+        });
+    buscar();
+    return () => {
+      parar = true;
+    };
+  }, []);
   const moneda = pedido?.currency_code ?? "eur";
 
   return (
@@ -34,9 +57,9 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
               Te hemos enviado la confirmación a <strong className="text-tinta">{pedido.email}</strong>.{" "}
             </>
           ) : null}
-          Preparamos tu reloj en el taller y te escribimos con el número de seguimiento en cuanto salga.
+          Preparamos tu reloj y te escribimos con el número de seguimiento en cuanto salga.
         </p>
-        <ol className="mt-10 space-y-4 border-l-2 border-acento pl-6 text-[15px]">
+        <ol className="mt-10 space-y-4 border-l border-tinta/20 pl-6 text-[15px]">
           <li><strong>Hoy.</strong> <span className="text-suave">Recibimos el pedido y el pago.</span></li>
           <li><strong>1–2 días.</strong> <span className="text-suave">Lo montamos, probamos y lo enviamos asegurado.</span></li>
           <li><strong>1–2 días más.</strong> <span className="text-suave">Lo tienes en casa.</span></li>
@@ -47,7 +70,7 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
         <a href={`/${countryCode}`} className="btn-oscuro mt-8">Volver a la tienda</a>
       </div>
       {pedido && (
-        <aside className="bg-superficie p-6">
+        <aside className="self-start rounded-md bg-superficie p-6">
           <h2 className="text-3xl">Resumen</h2>
           <ul className="mt-6 space-y-5">
             {pedido.items?.map((it) => <li key={it.id}><LineaCesta item={it} moneda={moneda} /></li>)}
@@ -56,6 +79,11 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
             <span>Total</span>
             <span>{convertToLocale({ amount: pedido.total ?? 0, currencyCode: moneda })}</span>
           </div>
+          {factura && (
+            <a href={factura.url} target="_blank" rel="noopener" className="enlace-flecha mt-5">
+              Descargar factura {factura.numero} (PDF)
+            </a>
+          )}
         </aside>
       )}
     </div>

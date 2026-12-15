@@ -3,7 +3,7 @@ import type { StoreCart } from "@medusajs/types";
 import { atom, computed } from "nanostores";
 
 const CART_FIELDS =
-  "*items,+items.metadata,*items.variant,*shipping_address,*billing_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions";
+  "*items,+items.metadata,+metadata,*items.variant,*shipping_address,*billing_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions";
 
 // Cart state atom
 export const $cart = atom<StoreCart | null>(null);
@@ -296,6 +296,10 @@ export async function completeCart() {
     const result = await sdk.store.cart.complete(cart.id);
 
     if (result.type === "order") {
+      // Para enlazar la factura en la página de "pedido confirmado".
+      try {
+        sessionStorage.setItem("pedido_id", result.order.id);
+      } catch {}
       clearCartId();
       $cart.set(null);
     }
@@ -330,13 +334,19 @@ export async function updateCartAddress(data: {
   email: string;
   shipping_address: CartAddress;
   billing_address?: CartAddress;
+  /** Datos para factura completa (NIF), o null si no la quiere. */
+  facturacion?: { nif: string; nombre: string } | null;
 }): Promise<void> {
   const cart = $cart.get();
   if (!cart) {
     throw new Error("Cart not initialized");
   }
 
-  const { cart: updatedCart } = await sdk.store.cart.update(cart.id, data, {
+  const { facturacion, ...resto } = data;
+  const body: Record<string, unknown> = { ...resto };
+  if (facturacion !== undefined) body.metadata = { ...(cart.metadata ?? {}), facturacion: facturacion ?? "" };
+
+  const { cart: updatedCart } = await sdk.store.cart.update(cart.id, body as any, {
     fields: CART_FIELDS,
   });
 

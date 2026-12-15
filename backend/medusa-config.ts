@@ -14,6 +14,7 @@ const IS_PROD = process.env.NODE_ENV === "production"
 const modules: Record<string, any>[] = [
   // Lista de espera: avisos de reposición y novedades.
   { resolve: "./src/modules/lista-espera" },
+  { resolve: "./src/modules/facturacion" },
 ]
 
 if (process.env.STRIPE_API_KEY) {

@@ -23,6 +23,9 @@ export interface CheckoutFormValues {
   billingSameAsShipping: boolean;
   shipping: AddressValues;
   billing: AddressValues;
+  quiereFactura: boolean;
+  facturaNombre: string;
+  facturaNif: string;
 }
 
 interface Props {

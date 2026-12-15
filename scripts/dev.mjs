@@ -3,9 +3,22 @@
  * Uso: npm run dev   ·   Ctrl+C para parar todo.
  */
 import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import { backend, baseDeDatos, ejecutar, storefront } from "./comun.mjs";
 
 process.env.MEDUSA_DISABLE_TELEMETRY = "true";
+
+// Si el código trae dependencias nuevas (package-lock.json más reciente que lo instalado), las instala.
+for (const dir of [backend, storefront]) {
+  const lock = path.join(dir, "package-lock.json");
+  const instalado = path.join(dir, "node_modules", ".package-lock.json");
+  if (fs.existsSync(lock) && (!fs.existsSync(instalado) || fs.statSync(lock).mtimeMs > fs.statSync(instalado).mtimeMs)) {
+    console.log(`Instalando dependencias nuevas en ${path.basename(dir)}…`);
+    await ejecutar("npm install --no-audit --no-fund", dir);
+  }
+}
+
 await baseDeDatos();
 // Aplica las migraciones pendientes (por ejemplo, tras actualizar el código). Si no hay, tarda un momento.
 await ejecutar("npx medusa db:migrate", backend);

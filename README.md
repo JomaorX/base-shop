@@ -26,6 +26,7 @@ tienda/
 - Emails al cliente cuando hace el pedido y cuando lo envías, y aviso a ti de cada pedido nuevo (con Resend).
 - Panel de Medusa para pedidos, envíos, devoluciones, stock, clientes y descuentos. Se puede poner en español desde tu perfil.
 - **Lista de espera**: si una variante se agota, la ficha ofrece "avísame cuando vuelva", y la portada tiene un bloque para apuntarse a la próxima serie, con el consentimiento de la RGPD. En el panel, en **Lista de espera** (y en la ficha de cada producto), ves quién se ha apuntado y a qué. Desde ahí puedes copiar los emails o mandarles el aviso con un botón.
+- **Facturas**: cada pedido genera su factura al momento. Es simplificada (serie `S`) o completa (serie `F`) si el cliente marca en el pago "Necesito factura con NIF". El cliente la descarga en PDF desde el email de confirmación y desde la página de pedido confirmado. Las facturas no se pueden modificar ni borrar (lo impide la propia base de datos) y llevan una huella encadenada. Para corregir, se emiten **rectificativas** (serie `R`): desde la ficha del pedido en el panel (total o parcial) y automáticamente si cancelas un pedido. En el panel, en **Facturas**, ves el resumen del trimestre y descargas el listado en Excel para tu gestoría.
 - **Series numeradas**: si un producto tiene `serie: { total: 50 }` en sus metadatos, cada unidad vendida recibe su número (`007/050`). Se guarda en el pedido y sale en el email de confirmación.
 - **SEO básico**: `sitemap.xml`, `robots.txt`, página 404 propia, datos estructurados de producto e imagen para compartir en redes. Pon tu dominio en `PUBLIC_SITE_URL`.
 - **Medición de anuncios**: si pones `PUBLIC_META_PIXEL_ID` o `PUBLIC_TIKTOK_PIXEL_ID`, aparece un banner de cookies (rechazar es tan fácil como aceptar). Si el visitante acepta, se registran la visita a la ficha, el añadir a la cesta, el inicio de compra, la compra con su importe y las altas en la lista de espera. Son los datos que luego metes en la calculadora de ventas.
@@ -71,6 +72,22 @@ Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve par
 3. **Despliegue:** despliega la web con `PUBLIC_TIENDA=<nueva>` y su clave pública. Será un Worker aparte en Cloudflare, con su dominio.
 
 Todas las tiendas comparten un mismo panel, almacén y sistema de pedidos.
+
+## Facturas
+
+Antes de vender, pon tus datos fiscales en `backend/.env` (y en el servidor cuando la publiques):
+
+```
+FACTURA_TITULAR=Nombre y apellidos
+FACTURA_NIF=12345678Z
+FACTURA_DIRECCION=Calle, número, CP Ciudad (Provincia)
+```
+
+Mientras falten, el panel muestra un aviso y las facturas salen con datos provisionales.
+
+- **Numeración:** `S2027-00001` (simplificadas), `F2027-00001` (completas), `R2027-00001` (rectificativas). Cada serie empieza de nuevo cada año y nunca deja huecos.
+- **Para la gestoría:** panel → **Facturas** → elige las fechas → **Descargar para la gestoría**. Es el libro de facturas emitidas en un archivo que abre Excel.
+- **Verifactu:** el Real Decreto-ley 43/2026 lo ha aplazado al 6 de octubre de 2028. Cuando toque, se conecta un programa homologado (Quaderno, Holded, B2Brouter…) en `backend/src/lib/facturar.ts`, que es por donde pasan todas las facturas.
 
 ## Pagos con Stripe (y Bizum)
 
