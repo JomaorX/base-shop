@@ -59,6 +59,10 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
   const { result: [canal] } = await createSalesChannelsWorkflow(container).run({
     input: { salesChannelsData: [{ name: def.nombre, description: def.descripcion }] },
   })
+  // Marca de la tienda para los emails.
+  await container.resolve(Modules.SALES_CHANNEL).updateSalesChannels(canal.id, {
+    metadata: { tienda: def.slug, ...(def.marca ? { marca: def.marca } : {}) },
+  })
 
   const { result: [clave] } = await createApiKeysWorkflow(container).run({
     input: { api_keys: [{ title: def.nombre, type: "publishable", created_by: "" }] },

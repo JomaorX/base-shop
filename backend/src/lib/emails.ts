@@ -1,0 +1,145 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { escapar, euros } from "./email"
+import { enlaceFactura } from "./facturar"
+import { bloqueInfo, emailHtml, marcaDe, tablaArticulos, tablaTotales, urlAbsoluta } from "./plantilla-email"
+
+/**
+ * Los emails que manda la tienda. Cada función devuelve asunto y HTML, para
+ * enviarlo o para verlo en el panel (Configuración → Emails).
+ */
+
+export type Email = { para?: string | null; asunto: string; html: string }
+
+/** Foto de la variante comprada (la de su esfera/color), o la principal del producto. */
+async function fotos(container: MedusaContainer, productIds: string[]) {
+  if (!productIds.length) return new Map<string, any>()
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "product", fields: ["id", "thumbnail", "metadata", "images.*"], filters: { id: [...new Set(productIds)] } })
+  return new Map(data.map((p: any) => [p.id, p]))
+}
+const fotoDe = (p: any, variante?: string | null) => {
+  if (!p) return null
+  const idx = variante ? p.metadata?.imagenes_variante?.[variante] : undefined
+  const imgs = [...(p.images ?? [])].sort((a: any, b: any) => (a.rank ?? 0) - (b.rank ?? 0))
+  return urlAbsoluta((idx !== undefined ? imgs[idx]?.url : undefined) ?? p.thumbnail ?? imgs[0]?.url)
+}
+const extras = (meta: Record<string, unknown> | null | undefined, numero?: string) =>
+  [
+    ...Object.entries(meta ?? {}).map(([k, v]) => `${escapar(k)}: “${escapar(v)}”`),
+    numero ? `Unidad nº ${escapar(numero)}` : "",
+  ]
+    .filter(Boolean)
+    .join("<br>")
+
+export async function emailPedidoConfirmado(container: MedusaContainer, orderId: string, factura?: { id: string; numero: string } | null): Promise<Email> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: [p] } = await query.graph({
+    entity: "order",
+    fields: ["id", "display_id", "email", "metadata", "sales_channel_id", "total", "tax_total", "shipping_total", "discount_total", "original_item_total", "items.*", "shipping_address.*", "shipping_methods.name"],
+    filters: { id: orderId },
+  })
+  if (!p) throw new Error("Pedido no encontrado")
+  const m = await marcaDe(container, p.sales_channel_id)
+  const prods = await fotos(container, ((p.items ?? []) as any[]).map((i) => i.product_id))
+  const numeros = ((p.metadata as any)?.numeros ?? {}) as Record<string, string>
+  const dir: any = p.shipping_address
+
+  const articulos = tablaArticulos(
+    m,
+    ((p.items ?? []) as any[]).map((it) => ({
+      foto: fotoDe(prods.get(it.product_id), it.variant_title),
+      nombre: it.product_title ?? it.title,
+      detalle: [escapar(it.variant_title ?? ""), extras(it.metadata, numeros[it.id])].filter(Boolean).join("<br>"),
+      cantidad: Number(it.quantity),
+      importe: Number(it.unit_price) * Number(it.quantity),
+    }))
+  )
+  const totales: [string, string, boolean?][] = [
+    ["Subtotal", euros(Number((p as any).original_item_total ?? 0))],
+    ...(Number((p as any).discount_total) > 0 ? [["Descuento", `−${euros(Number((p as any).discount_total))}`] as [string, string]] : []),
+    ["Envío", Number(p.shipping_total) ? euros(Number(p.shipping_total)) : "Gratis"],
+    ["Total", euros(Number(p.total)), true],
+    ["IVA incluido", euros(Number(p.tax_total))],
+  ]
+  const html = emailHtml(m, {
+    previa: `Hemos recibido tu pedido nº ${p.display_id}. Te avisamos cuando salga.`,
+    titulo: "Gracias por tu pedido",
+    intro: `Hemos recibido tu pedido <strong style="color:${m.colores.tinta}">nº ${p.display_id}</strong>. Lo preparamos y te escribimos con el número de seguimiento en cuanto salga.`,
+    bloques: [
+      articulos,
+      tablaTotales(m, totales),
+      bloqueInfo(m, "Envío a", [`${escapar(dir?.first_name)} ${escapar(dir?.last_name)}`, escapar(dir?.address_1), `${escapar(dir?.postal_code)} ${escapar(dir?.city)}`, escapar((p.shipping_methods as any[])?.[0]?.name)].filter(Boolean).join("<br>")),
+      ...(factura ? [bloqueInfo(m, "Factura", `<a href="${enlaceFactura(factura.id)}" style="color:${m.colores.tinta};">Descargar la factura ${escapar(factura.numero)} (PDF)</a>`)] : []),
+    ],
+    nota: "¿Alguna duda con tu pedido? Responde a este email y te contestamos.",
+  })
+  return { para: p.email, asunto: `Pedido nº ${p.display_id} confirmado · ${m.nombre}`, html }
+}
+
+export async function emailPedidoEnviado(container: MedusaContainer, fulfillmentId: string): Promise<Email> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: [envio] } = await query.graph({
+    entity: "fulfillment",
+    fields: ["id", "metadata", "labels.*", "order.id", "order.display_id", "order.email", "order.sales_channel_id", "order.shipping_address.*", "items.*"],
+    filters: { id: fulfillmentId },
+  })
+  const p = (envio as any)?.order
+  if (!p) throw new Error("Envío no encontrado")
+  const m = await marcaDe(container, p.sales_channel_id)
+  const transportista = (envio as any).metadata?.transportista as string | undefined
+  const etiquetas = ((envio as any).labels ?? []) as any[]
+  const seguimiento = etiquetas
+    .map((l) => (l.tracking_url ? `<a href="${escapar(l.tracking_url)}" style="color:${m.colores.tinta};">${escapar(l.tracking_number)}</a>` : escapar(l.tracking_number)))
+    .filter(Boolean)
+    .join("<br>")
+  const url = etiquetas.find((l) => l.tracking_url)?.tracking_url
+  const dir = p.shipping_address
+
+  const html = emailHtml(m, {
+    previa: `Tu pedido nº ${p.display_id} ya va de camino.`,
+    titulo: "Tu pedido va de camino",
+    intro: `Hemos enviado tu pedido <strong style="color:${m.colores.tinta}">nº ${p.display_id}</strong>${transportista ? ` con ${escapar(transportista)}` : ""}. Suele llegar en 1–2 días laborables.`,
+    bloques: [
+      ...(seguimiento ? [bloqueInfo(m, "Número de seguimiento", seguimiento)] : []),
+      bloqueInfo(m, "Dirección de entrega", [`${escapar(dir?.first_name)} ${escapar(dir?.last_name)}`, escapar(dir?.address_1), `${escapar(dir?.postal_code)} ${escapar(dir?.city)}`].join("<br>")),
+    ],
+    boton: url ? { texto: "Seguir el envío", url } : undefined,
+    nota: "Si no vas a estar en casa, desde el enlace de seguimiento puedes cambiar la entrega.",
+  })
+  return { para: p.email, asunto: `Tu pedido nº ${p.display_id} va de camino · ${m.nombre}`, html }
+}
+
+export async function emailCestaAbandonada(container: MedusaContainer, cartId: string): Promise<Email> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: [cart] } = await query.graph({
+    entity: "cart",
+    fields: ["id", "email", "sales_channel_id", "items.*"],
+    filters: { id: cartId },
+  })
+  if (!cart) throw new Error("Cesta no encontrada")
+  const m = await marcaDe(container, (cart as any).sales_channel_id)
+  const items = ((cart as any).items ?? []) as any[]
+  const prods = await fotos(container, items.map((i) => i.product_id))
+  const url = `${m.web}/${m.pais}/recuperar?cesta=${encodeURIComponent(cart.id)}`
+  const html = emailHtml(m, {
+    previa: "Te guardamos la cesta por si quieres terminar el pedido.",
+    titulo: "Te has dejado algo en la cesta",
+    intro: "Te la guardamos tal cual la dejaste, por si quieres terminar el pedido. Si tienes alguna duda, responde a este email y te ayudamos.",
+    bloques: [
+      tablaArticulos(
+        m,
+        items.map((it) => ({
+          foto: fotoDe(prods.get(it.product_id), it.variant_title),
+          nombre: it.product_title ?? it.title,
+          detalle: escapar(it.variant_title ?? ""),
+          cantidad: Number(it.quantity),
+          importe: Number(it.unit_price) * Number(it.quantity),
+        }))
+      ),
+    ],
+    boton: { texto: "Volver a mi cesta", url },
+    nota: "Solo te enviamos este recordatorio una vez. Envío gratis y 30 días para devolverlo.",
+  })
+  return { para: (cart as any).email, asunto: `Tu cesta te espera · ${m.nombre}`, html }
+}

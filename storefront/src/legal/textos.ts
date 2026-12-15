@@ -66,6 +66,12 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
           ],
         },
         {
+          h: "Recordatorio de cesta",
+          p: [
+            "Si escribes tu email en el pago y no terminas el pedido, te enviamos un único recordatorio con tu cesta. La base legal es nuestro interés legítimo en ayudarte a completar una compra que habías empezado. Puedes oponerte respondiendo a ese email.",
+          ],
+        },
+        {
           h: "Lista de espera",
           p: [
             "Si nos dejas tu email para que te avisemos de un producto o de una nueva serie, lo usamos solo para eso. La base legal es tu consentimiento, que puedes retirar cuando quieras respondiendo a cualquiera de nuestros emails.",

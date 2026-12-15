@@ -29,6 +29,12 @@ const yunque: DefinicionTienda = {
   slug: "yunque",
   nombre: "Yunque Relojes",
   descripcion: "Relojes automáticos de diseño clásico, montados y revisados a mano.",
+  marca: {
+    web: process.env.TIENDA_WEB_URL || "http://localhost:8000",
+    pais: "es",
+    lema: "Relojes automáticos de diseño clásico",
+    colores: { tinta: "#141A22", fondo: "#F7F5F1", superficie: "#FFFFFF", suave: "#5F646B" },
+  },
   gamas: [
     { nombre: "Clásico", descripcion: "El reloj de todos los días. Limpio, versátil y fácil de llevar.", fondo: "#E9E6E0" },
     { nombre: "Buceo", descripcion: "Bisel giratorio y 200 metros. Para el agua y para la oficina.", fondo: "#DCE3E9" },

@@ -368,7 +368,9 @@ export const ShippingAddressStep = ({
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Email</span>
             <input type="email" autoComplete="email" {...register("email")} className={`campo ${errors.email ? "campo-error" : ""}`} />
-            <span className="error block">{errors.email?.message ?? ""}</span>
+            <span className={`mt-1 block min-h-4 text-xs ${errors.email ? "text-red-700" : "text-suave"}`}>
+              {errors.email?.message ?? "Para la confirmación. Si no terminas el pedido, te recordamos la cesta una sola vez."}
+            </span>
           </label>
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Teléfono</span>

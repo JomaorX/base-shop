@@ -1,0 +1,31 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getRegionParams } from "@lib/params/region-params";
+export const getStaticPaths = getRegionParams;
+const { countryCode } = Astro.params;
+---
+
+<!-- Enlace del email "Te has dejado algo en la cesta": recupera esa cesta y lleva al pago. -->
+<Layout title="Recuperando tu cesta" noindex>
+  <div class="envoltorio py-24 text-center" data-recuperar data-pais={countryCode}>
+    <h1 class="text-5xl">Recuperando tu cesta…</h1>
+    <p class="mt-4 text-suave">Un momento.</p>
+  </div>
+</Layout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const el = document.querySelector<HTMLElement>("[data-recuperar]");
+    if (!el) return;
+    const id = new URLSearchParams(location.search).get("cesta");
+    const pais = el.dataset.pais;
+    if (id && /^cart_[A-Z0-9]+$/i.test(id)) {
+      try {
+        localStorage.setItem("cart_id", id);
+      } catch {}
+      location.replace(`/${pais}/checkout`);
+    } else {
+      location.replace(`/${pais}`);
+    }
+  });
+</script>

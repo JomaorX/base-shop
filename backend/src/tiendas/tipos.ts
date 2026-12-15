@@ -46,10 +46,22 @@ export type GamaTienda = {
   fondo: string
 }
 
+/** Marca de la tienda para los emails (la web tiene su propia configuración). */
+export type MarcaTienda = {
+  /** Dirección pública de la web, sin barra final. En local: http://localhost:8000 */
+  web: string
+  /** Prefijo de idioma/país de la web (como en /es/...). */
+  pais?: string
+  colores?: { tinta?: string; fondo?: string; superficie?: string; suave?: string }
+  /** Frase bajo el logotipo en los emails. */
+  lema?: string
+}
+
 export type DefinicionTienda = {
   slug: string
   nombre: string
   descripcion?: string
+  marca?: MarcaTienda
   gamas?: GamaTienda[]
   productos: ProductoTienda[]
 }
