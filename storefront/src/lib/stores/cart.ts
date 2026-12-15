@@ -3,7 +3,7 @@ import type { StoreCart } from "@medusajs/types";
 import { atom, computed } from "nanostores";
 
 const CART_FIELDS =
-  "*items,+items.metadata,+metadata,*items.variant,*shipping_address,*billing_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions";
+  "*items,+items.metadata,+metadata,*promotions,+original_item_total,+discount_total,*items.variant,*shipping_address,*billing_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions";
 
 // Cart state atom
 export const $cart = atom<StoreCart | null>(null);
@@ -148,6 +148,7 @@ export async function addToCart(
     );
 
     $cart.set(updatedCart);
+    await aplicarCodigoPendiente();
     // Open sidebar after adding item
     $isCartSidebarOpen.set(true);
   } catch (error) {
@@ -281,6 +282,64 @@ export async function initPaymentSession(providerId: string): Promise<void> {
   });
 
   $cart.set(updatedCart);
+}
+
+/** Aplica un código de descuento. Lanza un error con un mensaje en español si no es válido. */
+export async function aplicarCodigo(codigo: string): Promise<void> {
+  const cart = $cart.get();
+  if (!cart) throw new Error("Cesta no iniciada");
+  const limpio = codigo.trim().toUpperCase();
+  if (!limpio) return;
+  try {
+    const { cart: actualizado } = await sdk.store.cart.update(
+      cart.id,
+      { promo_codes: [...((cart as any).promotions ?? []).map((p: any) => p.code).filter(Boolean), limpio] } as any,
+      { fields: CART_FIELDS },
+    );
+    $cart.set(actualizado);
+    if (!(actualizado as any).promotions?.some((p: any) => p.code?.toUpperCase() === limpio)) {
+      throw new Error("Ese código no se puede usar con esta cesta");
+    }
+  } catch (e: any) {
+    if (/invalid|no se puede/i.test(String(e?.message))) throw new Error(e.message.startsWith("Ese") ? e.message : "Ese código no existe o ha caducado");
+    throw new Error("No se pudo aplicar el código. Inténtalo de nuevo.");
+  }
+}
+
+const CLAVE_CODIGO = "codigo_descuento";
+
+/** Guarda un código que llega en un enlace (?codigo=XXX) para aplicarlo cuando haya cesta. */
+export function recordarCodigo(codigo: string) {
+  try {
+    localStorage.setItem(CLAVE_CODIGO, codigo.trim().toUpperCase());
+  } catch {}
+}
+
+/** Aplica, sin molestar si falla, el código que llegó en un enlace. */
+export async function aplicarCodigoPendiente() {
+  let codigo: string | null = null;
+  try {
+    codigo = localStorage.getItem(CLAVE_CODIGO);
+  } catch {}
+  const cart = $cart.get();
+  if (!codigo || !cart?.items?.length) return;
+  try {
+    localStorage.removeItem(CLAVE_CODIGO);
+  } catch {}
+  if ((cart as any).promotions?.some((p: any) => p.code === codigo)) return;
+  await aplicarCodigo(codigo).catch(() => {});
+}
+
+/** Quita un código de descuento de la cesta. */
+export async function quitarCodigo(codigo: string): Promise<void> {
+  const cart = $cart.get();
+  if (!cart) return;
+  const { cart: actualizado } = await sdk.client.fetch<{ cart: StoreCart }>(`/store/carts/${cart.id}/promotions`, {
+    method: "DELETE",
+    body: { promo_codes: [codigo] },
+    query: { fields: CART_FIELDS },
+  });
+  $cart.set(actualizado);
 }
 
 /**

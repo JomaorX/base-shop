@@ -51,7 +51,7 @@ export async function emitirFacturaPedido(container: MedusaContainer, orderId: s
     fields: [
       "id", "display_id", "email", "metadata", "currency_code", "sales_channel_id",
       "total", "tax_total",
-      "items.*", "items.tax_lines.*",
+      "items.*", "items.tax_lines.*", "items.adjustments.*",
       "shipping_methods.*", "shipping_methods.tax_lines.*",
       "billing_address.*", "shipping_address.*",
     ],
@@ -63,11 +63,13 @@ export async function emitirFacturaPedido(container: MedusaContainer, orderId: s
   const lineas: Linea[] = [
     ...((p.items ?? []) as any[]).map((it) => {
       const extras = Object.entries(it.metadata ?? {}).map(([k, v]) => `${k}: "${v}"`).join(" · ")
+      // Precio sin descuento; los descuentos van en su propia línea.
+      const bruto = Number(it.original_total ?? it.total)
       return {
         concepto: nombreLinea(it) + (extras ? ` (${extras})` : ""),
         cantidad: Number(it.quantity),
-        precio: redondear(Number(it.total) / Number(it.quantity)),
-        total: redondear(Number(it.total)),
+        precio: redondear(bruto / Number(it.quantity)),
+        total: redondear(bruto),
         iva: Number(it.tax_lines?.[0]?.rate ?? tipoIva),
       }
     }),
@@ -75,6 +77,13 @@ export async function emitirFacturaPedido(container: MedusaContainer, orderId: s
       .filter((m) => Number(m.total) > 0)
       .map((m) => ({ concepto: `Envío: ${m.name}`, cantidad: 1, precio: redondear(Number(m.total)), total: redondear(Number(m.total)), iva: Number(m.tax_lines?.[0]?.rate ?? tipoIva) })),
   ]
+  // Descuentos (códigos promocionales), IVA incluido.
+  const items = (p.items ?? []) as any[]
+  const descuento = redondear(items.reduce((s, it) => s + Number(it.original_total ?? it.total) - Number(it.total), 0))
+  if (descuento > 0) {
+    const codigos = [...new Set(items.flatMap((it) => (it.adjustments ?? []).map((a: any) => a.code)).filter(Boolean))]
+    lineas.push({ concepto: `Descuento${codigos.length ? ` (${codigos.join(", ")})` : ""}`, cantidad: 1, precio: -descuento, total: -descuento, iva: tipoIva })
+  }
   const total = redondear(Number(p.total))
   const cuota = redondear(Number(p.tax_total))
 

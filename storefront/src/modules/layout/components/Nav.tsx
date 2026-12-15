@@ -1,4 +1,4 @@
-import { $cartItemCount, $regionId, initCart, toggleCartSidebar } from "@lib/stores/cart";
+import { $cartItemCount, $regionId, aplicarCodigoPendiente, initCart, recordarCodigo, toggleCartSidebar } from "@lib/stores/cart";
 import { useStore } from "@nanostores/react";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
@@ -44,9 +44,12 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
   const c = `/${countryCode}`;
 
   useEffect(() => {
+    // Enlaces con código de descuento (por ejemplo, desde Instagram): ?codigo=BIENVENIDA10
+    const codigo = new URLSearchParams(location.search).get("codigo");
+    if (codigo) recordarCodigo(codigo);
     if (regionId) {
       $regionId.set(regionId);
-      initCart();
+      initCart().then(() => aplicarCodigoPendiente());
     }
   }, [regionId]);
 

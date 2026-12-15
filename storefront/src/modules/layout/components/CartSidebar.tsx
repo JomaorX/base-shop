@@ -109,6 +109,12 @@ export const CartSidebar = ({ countryCode }: { countryCode: string }) => {
 
         {items.length > 0 && (
           <div className="space-y-3 border-t border-linea px-6 py-6">
+            {((cart as any)?.discount_total ?? 0) > 0 && (
+              <div className="flex justify-between text-[15px]">
+                <span className="text-suave">Descuento ({((cart as any).promotions ?? []).map((p: any) => p.code).join(", ")})</span>
+                <span className="tabular-nums text-ok">−{convertToLocale({ amount: (cart as any).discount_total, currencyCode: moneda })}</span>
+              </div>
+            )}
             <div className="flex justify-between text-[15px]">
               <span>Subtotal</span>
               <span className="font-medium tabular-nums">{convertToLocale({ amount: cart?.item_total ?? 0, currencyCode: moneda })}</span>

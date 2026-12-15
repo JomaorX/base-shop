@@ -4,7 +4,10 @@ from playwright.async_api import async_playwright
 
 B = "http://localhost:8000/es"
 S = "/home/claude/tienda/tools/shots/"
-NIF = sys.argv[1] if len(sys.argv) > 1 else None
+args = sys.argv[1:]
+NIF = next((a for a in args if not a.startswith("--")), None)
+CODIGO_ENLACE = "--codigo-enlace" in args
+CODIGO_CAMPO = "--codigo-campo" in args
 
 async def main():
     async with async_playwright() as p:
@@ -12,6 +15,8 @@ async def main():
         pg = await b.new_page(viewport={"width": 1366, "height": 900})
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
+        if CODIGO_ENLACE:
+            await pg.goto(f"{B}/?codigo=bienvenida10", wait_until="networkidle")
         await pg.goto(f"{B}/producto/clasico-39/?esfera=Gris%20pizarra", wait_until="networkidle")
         await pg.wait_for_timeout(1500)
         await pg.check("input[type=checkbox]")
@@ -20,6 +25,19 @@ async def main():
         await pg.wait_for_selector("text=Tramitar pedido", timeout=10000)
         await pg.click("text=Tramitar pedido")
         await pg.wait_for_selector("text=1. Envío", timeout=15000)
+        if CODIGO_CAMPO:
+            await pg.click("text=¿Tienes un código de descuento?")
+            await pg.fill("input[aria-label='Código de descuento']", "NOVALE")
+            await pg.click("button:has-text('Aplicar')")
+            await pg.wait_for_selector("[role=alert]", timeout=8000)
+            print("código malo:", await pg.inner_text("[role=alert]"))
+            await pg.fill("input[aria-label='Código de descuento']", "bienvenida10")
+            await pg.click("button:has-text('Aplicar')")
+        if CODIGO_ENLACE or CODIGO_CAMPO:
+            await pg.wait_for_selector("text=Descuento (BIENVENIDA10)", timeout=8000)
+            total = await pg.inner_text("aside")
+            print("resumen:", " | ".join(l for l in total.splitlines() if any(k in l for k in ["Subtotal", "Descuento", "Total", "€"]))[-160:])
+            await pg.screenshot(path=S + "e2e-codigo.png")
         f = lambda n: f"input[name='{n}']"
         await pg.fill(f("shipping.firstName"), "Ana")
         await pg.fill(f("shipping.lastName"), "García López")
