@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { escapar, euros } from "./email"
 import { enlaceFactura } from "./facturar"
+import { tokenResena } from "./resenas"
 import { bloqueInfo, emailHtml, marcaDe, tablaArticulos, tablaTotales, urlAbsoluta } from "./plantilla-email"
 
 /**
@@ -142,4 +143,40 @@ export async function emailCestaAbandonada(container: MedusaContainer, cartId: s
     nota: "Solo te enviamos este recordatorio una vez. Envío gratis y 30 días para devolverlo.",
   })
   return { para: (cart as any).email, asunto: `Tu cesta te espera · ${m.nombre}`, html }
+}
+
+export async function emailPideResena(container: MedusaContainer, orderId: string): Promise<Email> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: [p] } = await query.graph({
+    entity: "order",
+    fields: ["id", "display_id", "email", "sales_channel_id", "items.*", "shipping_address.first_name"],
+    filters: { id: orderId },
+  })
+  if (!p) throw new Error("Pedido no encontrado")
+  const m = await marcaDe(container, p.sales_channel_id)
+  const items = ((p.items ?? []) as any[]).filter((it, i, arr) => arr.findIndex((x) => x.product_id === it.product_id) === i)
+  const prods = await fotos(container, items.map((i) => i.product_id))
+  const base = `${m.web}/${m.pais}/opinar?o=${encodeURIComponent(p.id)}&t=${tokenResena(p.id)}`
+  const c = m.colores
+  // Cinco estrellas por producto: cada una lleva al formulario con esa nota ya marcada.
+  const estrellas = (productId: string) =>
+    [1, 2, 3, 4, 5]
+      .map((n) => `<a href="${base}&p=${encodeURIComponent(productId)}&n=${n}" style="font-size:28px;line-height:1;color:${c.tinta};text-decoration:none;padding:0 2px;">&#9734;</a>`)
+      .join("")
+  const bloques = items.map(
+    (it) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${c.fondo};"><tr>
+  <td width="72" style="padding:14px 14px 14px 0;">${fotoDe(prods.get(it.product_id), it.variant_title) ? `<img src="${escapar(fotoDe(prods.get(it.product_id), it.variant_title))}" width="72" height="72" alt="" style="display:block;border-radius:4px;background:${c.fondo};">` : ""}</td>
+  <td style="padding:14px 0;font-family:Georgia,serif;font-size:18px;color:${c.tinta};">${escapar(it.product_title ?? it.title)}<br><span style="font-family:Arial,sans-serif;font-size:13px;color:${c.suave};">${escapar(it.variant_title ?? "")}</span><br>${estrellas(it.product_id)}</td>
+</tr></table>`
+  )
+  const nombre = (p.shipping_address as any)?.first_name
+  const html = emailHtml(m, {
+    previa: "Cuéntanos qué te ha parecido. Son dos minutos.",
+    titulo: nombre ? `${escapar(nombre)}, ¿qué te ha parecido?` : "¿Qué te ha parecido?",
+    intro: "Tu opinión ayuda a otras personas a decidirse y a nosotros a mejorar. Toca las estrellas para empezar.",
+    bloques,
+    boton: { texto: "Escribir mi opinión", url: base },
+    nota: "Solo pueden opinar quienes han comprado, y publicamos todas las opiniones, buenas y malas.",
+  })
+  return { para: p.email, asunto: `¿Qué te ha parecido tu pedido? · ${m.nombre}`, html }
 }

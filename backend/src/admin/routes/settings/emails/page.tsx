@@ -6,6 +6,7 @@ const TIPOS = [
   { id: "pedido", nombre: "Pedido confirmado" },
   { id: "enviado", nombre: "Pedido enviado" },
   { id: "cesta", nombre: "Cesta abandonada" },
+  { id: "resena", nombre: "Pedir opinión" },
 ]
 
 /** Vista previa de los emails que reciben los clientes, con datos reales de la tienda. */

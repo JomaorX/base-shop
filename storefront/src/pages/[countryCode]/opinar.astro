@@ -1,0 +1,12 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getRegionParams } from "@lib/params/region-params";
+import { FormOpinar } from "@modules/resenas/FormOpinar";
+export const getStaticPaths = getRegionParams;
+---
+
+<Layout title="Tu opinión" noindex>
+  <div class="envoltorio py-16 lg:py-24">
+    <FormOpinar client:load />
+  </div>
+</Layout>

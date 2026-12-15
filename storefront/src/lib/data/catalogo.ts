@@ -2,6 +2,16 @@ import type { HttpTypes } from "@medusajs/types";
 import { listProducts } from "./products";
 import { convertToLocale } from "@lib/utils/money";
 import { tienda } from "@tiendas";
+import { sdk } from "@lib/sdk";
+
+export type Opiniones = { media: number; total: number };
+let resumenCache: Promise<Record<string, Opiniones>> | null = null;
+/** Media de opiniones por producto (al compilar; la ficha las carga en directo). */
+export const opinionesDe = () =>
+  (resumenCache ??= sdk.client
+    .fetch<{ resumen: Record<string, Opiniones> }>("/store/resenas/resumen")
+    .then((r) => r.resumen)
+    .catch(() => ({}) as Record<string, Opiniones>));
 
 /** Una gama (colección de Medusa) con lo necesario para pintarla. */
 export type Gama = {
@@ -34,6 +44,7 @@ export type TarjetaEsfera = {
   precio?: string;
   stock: number;
   etiqueta?: string;
+  opiniones?: Opiniones;
   /** Otras esferas del mismo reloj, para los puntos de color. */
   colores: { esfera: string; color?: string }[];
 };
@@ -68,7 +79,7 @@ const precio = (v: any) =>
     ? precioCorto(v.calculated_price.calculated_amount, v.calculated_price.currency_code ?? "eur")
     : undefined;
 
-export const tarjetasEsfera = (productos: HttpTypes.StoreProduct[], countryCode: string): TarjetaEsfera[] =>
+export const tarjetasEsfera = (productos: HttpTypes.StoreProduct[], countryCode: string, opiniones: Record<string, Opiniones> = {}): TarjetaEsfera[] =>
   productos.flatMap((p) => {
     const meta = (p.metadata ?? {}) as Meta;
     const imgs = p.images ?? [];
@@ -97,6 +108,7 @@ export const tarjetasEsfera = (productos: HttpTypes.StoreProduct[], countryCode:
         precio: precio(v),
         stock: Math.max(0, v.inventory_quantity ?? 0),
         etiqueta: meta.etiqueta,
+        opiniones: opiniones[p.id!],
         colores,
       };
     });

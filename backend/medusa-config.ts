@@ -15,6 +15,7 @@ const modules: Record<string, any>[] = [
   // Lista de espera: avisos de reposición y novedades.
   { resolve: "./src/modules/lista-espera" },
   { resolve: "./src/modules/facturacion" },
+  { resolve: "./src/modules/resenas" },
 ]
 
 if (process.env.STRIPE_API_KEY) {

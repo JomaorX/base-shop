@@ -72,6 +72,12 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
           ],
         },
         {
+          h: "Opiniones",
+          p: [
+            "Unos días después de recibir tu pedido te pedimos una vez tu opinión. Si la escribes, la publicamos con tu nombre y la inicial de tu apellido; tu email no se muestra. Puedes pedirnos que la borremos cuando quieras.",
+          ],
+        },
+        {
           h: "Lista de espera",
           p: [
             "Si nos dejas tu email para que te avisemos de un producto o de una nueva serie, lo usamos solo para eso. La base legal es tu consentimiento, que puedes retirar cuando quieras respondiendo a cualquiera de nuestros emails.",

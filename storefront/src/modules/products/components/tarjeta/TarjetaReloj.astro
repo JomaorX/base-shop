@@ -54,7 +54,12 @@ const foto = { width: 900, height: 900, widths: [360, 540, 720, 900], sizes, for
     {t.precio && <p class="shrink-0 text-[15px] font-medium tabular-nums">{t.precio}</p>}
   </div>
   <div class="mt-1 flex items-center justify-between gap-3">
-    <p class="text-[14px] text-suave">{t.esfera}</p>
+    <p class="text-[14px] text-suave">
+      {t.esfera}
+      {t.opiniones && t.opiniones.total > 0 && (
+        <span class="ml-2 whitespace-nowrap text-tinta" aria-label={`${t.opiniones.media} de 5 en ${t.opiniones.total} opiniones`}>★ {t.opiniones.media.toLocaleString("es-ES")} <span class="text-suave">({t.opiniones.total})</span></span>
+      )}
+    </p>
     {
       t.colores.length > 1 && (
         <ul class="flex gap-1.5" aria-label={`${t.colores.length} esferas`}>

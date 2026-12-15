@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { emailCestaAbandonada, emailPedidoConfirmado, emailPedidoEnviado } from "../../../../lib/emails"
+import { emailCestaAbandonada, emailPedidoConfirmado, emailPedidoEnviado, emailPideResena } from "../../../../lib/emails"
 
 /** Vista previa de un email con los datos del último pedido, envío o cesta. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
@@ -29,6 +29,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         const id = (data as any[]).find((c) => c.items?.length)?.id
         if (!id) return res.status(404).send("No hay cestas sin terminar.")
         email = await emailCestaAbandonada(req.scope, id)
+        break
+      }
+      case "resena": {
+        const id = await ultimo("order")
+        if (!id) return res.status(404).send("Aún no hay pedidos.")
+        email = await emailPideResena(req.scope, id)
         break
       }
       default:

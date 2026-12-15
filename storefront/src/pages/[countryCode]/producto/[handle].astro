@@ -5,7 +5,9 @@ import { retrieveProductByHandle } from "@lib/data/products";
 import { getRegion } from "@lib/data/regions";
 import { getProductParams } from "@lib/params/product-params";
 import { getProductPrice } from "@lib/utils/get-product-price";
-import { productosDe, tarjetasEsfera, slugGama, precioCorto } from "@lib/data/catalogo";
+import { opinionesDe, productosDe, tarjetasEsfera, slugGama, precioCorto } from "@lib/data/catalogo";
+import { ResenasProducto } from "@modules/resenas/ResenasProducto";
+import { Estrellas } from "@modules/resenas/Estrellas";
 import Confianza from "@modules/common/Confianza.astro";
 import ImageCarouselWrapper from "@modules/products/components/product-details/image-carousel/ImageCarouselWrapper.astro";
 import { ProductActions } from "@modules/products/components/product-details/ProductActions";
@@ -22,8 +24,10 @@ if (!region) return Astro.redirect(c);
 
 const product = await retrieveProductByHandle(handle!, region.id);
 const todos = await productosDe(region.id);
+const opiniones = await opinionesDe();
+const misOpiniones = opiniones[product.id];
 // Otras gamas: una tarjeta (la primera esfera) por cada otro reloj.
-const otros = tarjetasEsfera(todos.filter((p) => p.id !== product.id), countryCode!)
+const otros = tarjetasEsfera(todos.filter((p) => p.id !== product.id), countryCode!, opiniones)
   .filter((t, i, arr) => arr.findIndex((x) => x.handle === t.handle) === i)
   .slice(0, 4);
 
@@ -63,6 +67,9 @@ const jsonLd = {
   image: product.images?.map((i) => i.url),
   brand: { "@type": "Brand", name: tienda.nombre },
   category: gama,
+  ...(misOpiniones?.total
+    ? { aggregateRating: { "@type": "AggregateRating", ratingValue: misOpiniones.media, reviewCount: misOpiniones.total, bestRating: 5, worstRating: 1 } }
+    : {}),
   offers: (product.variants ?? []).map((v: any) => ({
     "@type": "Offer",
     sku: v.sku,
@@ -102,6 +109,16 @@ const jsonLd = {
       </div>
       <h1 class="mt-3 text-[clamp(52px,5.6vw,80px)] leading-[0.95]">{product.title}</h1>
       {product.subtitle && <p class="mt-3 text-[16px] text-suave">{product.subtitle}</p>}
+      {
+        misOpiniones && misOpiniones.total > 0 && (
+          <a href="#opiniones" class="mt-3 inline-flex items-center gap-2 text-[14px]">
+            <Estrellas valor={misOpiniones.media} />
+            <span class="underline decoration-tinta/30 underline-offset-4">
+              {misOpiniones.media.toLocaleString("es-ES")} · {misOpiniones.total} {misOpiniones.total === 1 ? "opinión" : "opiniones"}
+            </span>
+          </a>
+        )
+      }
 
       <div class="mt-6 flex items-baseline gap-3">
         <p class="text-[26px] font-medium tabular-nums">
@@ -208,6 +225,8 @@ const jsonLd = {
       </section>
     )
   }
+
+  <ResenasProducto client:idle productId={product.id} nombreTienda={tienda.nombre} />
 
   {
     otros.length > 0 && (

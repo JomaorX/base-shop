@@ -2,7 +2,7 @@
 import Layout from "@layouts/Layout.astro";
 import { getRegion } from "@lib/data/regions";
 import { getRegionParams } from "@lib/params/region-params";
-import { gamasDe, productosDe, tarjetasEsfera } from "@lib/data/catalogo";
+import { gamasDe, opinionesDe, productosDe, tarjetasEsfera } from "@lib/data/catalogo";
 import TarjetaReloj from "@modules/products/components/tarjeta/TarjetaReloj.astro";
 import FiltroGamas from "@modules/products/components/tarjeta/FiltroGamas.astro";
 import Confianza from "@modules/common/Confianza.astro";
@@ -14,7 +14,7 @@ const { countryCode } = Astro.params;
 const region = await getRegion(countryCode!);
 const productos = region ? await productosDe(region.id) : [];
 const gamas = gamasDe(productos);
-const tarjetas = tarjetasEsfera(productos, countryCode!);
+const tarjetas = tarjetasEsfera(productos, countryCode!, await opinionesDe());
 ---
 
 <Layout title="Relojes" description={`Todos los relojes de ${tienda.nombre}. ${tienda.descripcion}`}>
