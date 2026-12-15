@@ -53,12 +53,22 @@ function clearCartId(): void {
 /**
  * Initialize cart - check localStorage for existing cart or create new one
  */
+// Cada cambio de la cesta sube la versión. Así una carga lenta de la cesta
+// (iniciada antes de añadir un producto o aplicar un código) no pisa una
+// versión más nueva cuando por fin responde.
+let version = 0;
+$cart.listen(() => {
+  version++;
+});
+let iniciando: Promise<void> | null = null;
+
 export async function initCart(): Promise<void> {
-  try {
-    await initCartInner();
-  } finally {
+  // Si ya se está cargando la cesta, esperamos a esa misma carga.
+  iniciando ??= initCartInner().finally(() => {
+    iniciando = null;
     $cartReady.set(true);
-  }
+  });
+  return iniciando;
 }
 
 async function initCartInner(): Promise<void> {
@@ -79,6 +89,7 @@ async function initCartInner(): Promise<void> {
     }
 
     const existingCartId = getCartId();
+    const v = version;
 
     if (existingCartId) {
       // Try to retrieve existing cart
@@ -86,7 +97,7 @@ async function initCartInner(): Promise<void> {
         const { cart } = await sdk.store.cart.retrieve(existingCartId, {
           fields: CART_FIELDS,
         });
-        $cart.set(cart);
+        if (version === v) $cart.set(cart);
         return;
       } catch (error) {
         // Cart doesn't exist or is invalid, create new one
@@ -108,8 +119,10 @@ async function initCartInner(): Promise<void> {
       },
     );
 
-    $cart.set(cart);
-    saveCartId(cart.id);
+    if (version === v) {
+      $cart.set(cart);
+      saveCartId(cart.id);
+    }
   } catch (error) {
     console.error("Failed to initialize cart:", error);
   }

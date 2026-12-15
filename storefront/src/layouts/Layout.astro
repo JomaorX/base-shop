@@ -100,7 +100,14 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content={t.fondo} />
-    <script is:inline>document.documentElement.classList.add("js")</script>
+    <script is:inline>
+      document.documentElement.classList.add("js");
+      // Código de descuento en el enlace (?codigo=XXX): se guarda al momento para aplicarlo a la cesta.
+      try {
+        var c = new URLSearchParams(location.search).get("codigo");
+        if (c) localStorage.setItem("codigo_descuento", c.trim().toUpperCase());
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {backend && <link rel="preconnect" href={backend} crossorigin />}
     {

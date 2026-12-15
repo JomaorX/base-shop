@@ -51,6 +51,23 @@ Si cambias el catálogo de ejemplo (`backend/src/tiendas/yunque.ts`) y quieres e
 
 Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve para probar el recorrido entero. Para probar Stripe en modo test, añade `STRIPE_API_KEY` en `backend/.env` y `PUBLIC_STRIPE_KEY` en `storefront/.env`, y ejecuta `npm run reiniciar`.
 
+## Pruebas automáticas
+
+Hay 24 pruebas que usan la tienda como una persona. Hacen compras normales, con código de descuento y con NIF. Comprueban el bloqueo a Canarias, las facturas y rectificativas, el envío con seguimiento, las opiniones, los emails, la navegación en móvil y el SEO. Pásalas antes de publicar cualquier cambio.
+
+Con la tienda arrancada (`npm run dev` o `arrancar.bat`), en otra terminal:
+
+```bash
+npm run probar:instalar   # solo la primera vez: descarga el navegador de pruebas
+npm run probar            # pasa todas las pruebas (unos 40 segundos)
+npm run probar -- --ui    # con una ventana para verlas paso a paso
+npm run probar:informe    # informe detallado de la última vez
+```
+
+Las pruebas crean pedidos, facturas y opiniones de prueba en tu base de datos local. Para dejarla limpia, `npm run reiniciar`.
+
+Al subir el código a GitHub, `.github/workflows/pruebas.yml` hace lo mismo en cada cambio, pero **en modo producción**: backend compilado, Redis y base de datos nueva. Así se comprueba que la versión que publicarías funciona de principio a fin.
+
 ## Cambiar la marca o crear otra tienda
 
 **Para la marca**, todo está en `storefront/src/tiendas/yunque.ts`:

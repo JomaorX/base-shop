@@ -5,16 +5,16 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { backend, baseDeDatos, ejecutar, storefront } from "./comun.mjs";
+import { backend, baseDeDatos, ejecutar, raiz, storefront } from "./comun.mjs";
 
 process.env.MEDUSA_DISABLE_TELEMETRY = "true";
 
 // Si el código trae dependencias nuevas (package-lock.json más reciente que lo instalado), las instala.
-for (const dir of [backend, storefront]) {
+for (const dir of [raiz, backend, storefront]) {
   const lock = path.join(dir, "package-lock.json");
   const instalado = path.join(dir, "node_modules", ".package-lock.json");
   if (fs.existsSync(lock) && (!fs.existsSync(instalado) || fs.statSync(lock).mtimeMs > fs.statSync(instalado).mtimeMs)) {
-    console.log(`Instalando dependencias nuevas en ${path.basename(dir)}…`);
+    console.log(`Instalando dependencias nuevas en ${dir === raiz ? "la raíz" : path.basename(dir)}…`);
     await ejecutar("npm install --no-audit --no-fund", dir);
   }
 }

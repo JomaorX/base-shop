@@ -5,9 +5,15 @@
   "scripts": {
     "preparar": "node scripts/preparar.mjs",
     "dev": "node scripts/dev.mjs",
-    "reiniciar": "node scripts/reiniciar.mjs"
+    "reiniciar": "node scripts/reiniciar.mjs",
+    "probar": "playwright test",
+    "probar:instalar": "playwright install chromium",
+    "probar:informe": "playwright show-report pruebas/informe"
   },
   "engines": {
     "node": ">=22.23.4 <25"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

@@ -1,0 +1,85 @@
+# Pruebas automáticas en GitHub (cuando subas el código a un repositorio).
+# Monta la tienda como en producción (backend compilado + Redis + base de
+# datos nueva), compila la web y ejecuta todas las pruebas de compra.
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: tienda }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      NODE_ENV: production
+      MEDUSA_DISABLE_TELEMETRY: "true"
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/tienda
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: secreto-de-pruebas
+      COOKIE_SECRET: secreto-de-pruebas
+      STORE_CORS: http://localhost:8000
+      ADMIN_CORS: http://localhost:9000
+      AUTH_CORS: http://localhost:9000,http://localhost:8000
+      MEDUSA_BACKEND_URL: http://localhost:9000
+      TIENDA_WEB_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Dependencias
+        run: |
+          npm ci
+          npm ci --prefix backend
+          npm ci --prefix storefront
+
+      - name: Comprobar tipos
+        run: |
+          (cd backend && npx tsc --noEmit -p .)
+          (cd storefront && npx astro check)
+
+      - name: Compilar y arrancar el backend (modo producción)
+        working-directory: backend
+        run: |
+          npx medusa build
+          cp -r demo .medusa/server/demo
+          cd .medusa/server
+          npm ci --omit=dev
+          npx medusa db:migrate
+          npx medusa user -e admin@ejemplo.com -p cambiar-esto
+          nohup npx medusa start > ../../medusa.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:9000/health && break; sleep 2; done
+
+      - name: Compilar la web
+        working-directory: storefront
+        run: |
+          CLAVE=$(node -p "require('../backend/.medusa/server/.claves-tiendas.json').yunque.clave_publica")
+          printf "PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000\nPUBLIC_MEDUSA_PUBLISHABLE_KEY=%s\nPUBLIC_TIENDA=yunque\nDEFAULT_REGION=es\nPUBLIC_SITE_URL=http://localhost:8000\n" "$CLAVE" > .env
+          NODE_ENV= npx astro build
+          nohup npx --yes serve -l 8000 .cloudflare/output/v1/workers/default/assets > ../serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/es/ > /dev/null && break; sleep 1; done
+
+      - name: Pruebas de compra
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Guardar informe si algo falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-pruebas
+          path: |
+            pruebas/informe
+            test-results
+            backend/medusa.log

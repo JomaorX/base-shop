@@ -1,0 +1,29 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * Pruebas automáticas de la tienda: compran, facturan, envían y opinan como
+ * lo haría una persona. Necesitan la tienda arrancada (npm run dev).
+ *   npm run probar            → todas, sin ver el navegador
+ *   npm run probar -- --ui    → con una ventana para verlas paso a paso
+ */
+export default defineConfig({
+  testDir: "./pruebas",
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [["list"], ["html", { open: "never", outputFolder: "pruebas/informe" }]],
+  use: {
+    baseURL: process.env.TIENDA_URL || "http://localhost:8000",
+    locale: "es-ES",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    // En este ordenador de pruebas hay Chrome instalado; si no, usa el Chromium de Playwright.
+    ...(process.env.PW_CHROME ? { channel: "chrome" } : {}),
+  },
+  projects: [
+    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
+    { name: "movil", use: { ...devices["Pixel 7"] }, testMatch: /navegacion/ },
+  ],
+});

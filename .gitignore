@@ -1,3 +1,5 @@
 node_modules/
 .env
 tools/shots/
+pruebas/informe/
+test-results/
