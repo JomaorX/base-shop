@@ -1,4 +1,4 @@
-# Tienda base (Medusa + Astro)
+# base-shop · tienda base (Medusa + Astro)
 
 Una base para montar tiendas online propias: **un solo backend** con su panel de administración para todas tus tiendas, y **una web por tienda**, cada una con su marca. La primera tienda de ejemplo es **Yunque**, de relojes automáticos.
 

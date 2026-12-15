@@ -1,6 +1,10 @@
 # Base de datos para desarrollo. Usa el puerto 5433 para no chocar con otro
 # PostgreSQL que tengas instalado. La abres en DBeaver con:
 #   host localhost · puerto 5433 · base tienda · usuario postgres · contraseña postgres
+# Nombre fijo del proyecto de Docker: así la base de datos (el volumen) es la misma
+# aunque la carpeta del proyecto cambie de nombre. Era "tienda-base": no lo cambies o empezarás con la base vacía.
+name: tienda-base
+
 services:
   postgres:
     image: postgres:16-alpine
