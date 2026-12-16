@@ -10,12 +10,14 @@ import { backend, baseDeDatos, ejecutar, raiz, storefront } from "./comun.mjs";
 process.env.MEDUSA_DISABLE_TELEMETRY = "true";
 
 // Si el código trae dependencias nuevas (package-lock.json más reciente que lo instalado), las instala.
+// "npm ci" instala exactamente lo del package-lock.json sin reescribirlo (npm install en Windows
+// le quita las entradas de Linux y Mac, y eso rompería las pruebas de GitHub).
 for (const dir of [raiz, backend, storefront]) {
   const lock = path.join(dir, "package-lock.json");
   const instalado = path.join(dir, "node_modules", ".package-lock.json");
   if (fs.existsSync(lock) && (!fs.existsSync(instalado) || fs.statSync(lock).mtimeMs > fs.statSync(instalado).mtimeMs)) {
     console.log(`Instalando dependencias nuevas en ${dir === raiz ? "la raíz" : path.basename(dir)}…`);
-    await ejecutar("npm install --no-audit --no-fund", dir);
+    await ejecutar("npm ci --no-audit --no-fund", dir);
   }
 }
 

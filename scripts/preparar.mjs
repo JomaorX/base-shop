@@ -42,8 +42,8 @@ try {
   } else console.log("   backend/.env ya existía, no lo toco");
 
   console.log("\n3/5 · Dependencias (tarda unos minutos la primera vez)");
-  await ejecutar("npm install", backend);
-  await ejecutar("npm install", storefront);
+  await ejecutar("npm ci --no-audit --no-fund", backend);
+  await ejecutar("npm ci --no-audit --no-fund", storefront);
 
   console.log("\n4/5 · Tablas, España, IVA, envíos y la tienda de ejemplo");
   await ejecutar("npx medusa db:migrate", backend);
