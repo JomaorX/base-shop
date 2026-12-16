@@ -90,6 +90,9 @@ module.exports = defineConfig({
     databaseUrl: process.env.DATABASE_URL,
     redisUrl: IS_PROD ? REDIS_URL : undefined,
     workerMode: (process.env.MEDUSA_WORKER_MODE as "shared" | "worker" | "server") || "shared",
+    // En producción la cookie de sesión del panel solo viaja por HTTPS. Las pruebas de GitHub
+    // arrancan el backend en modo producción pero en http://localhost: allí (y solo allí) se relaja.
+    cookieOptions: process.env.COOKIE_SOLO_HTTPS === "false" ? { secure: false, sameSite: "lax" } : undefined,
     http: {
       storeCors: process.env.STORE_CORS!,
       adminCors: process.env.ADMIN_CORS!,

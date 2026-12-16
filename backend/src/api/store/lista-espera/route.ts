@@ -29,10 +29,10 @@ export async function POST(req: MedusaStoreRequest, res: MedusaResponse) {
       fields: ["title", "variants.id", "variants.title", "sales_channels.id"],
       filters: { id: product_id },
     })
-    if (!p || !p.sales_channels?.some((s) => s?.id === canal)) {
+    if (!p || !p.sales_channels?.some((s: { id?: string | null } | null) => s?.id === canal)) {
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "Producto no encontrado.")
     }
-    const v = p.variants?.find((x) => x?.id === variant_id)
+    const v = p.variants?.find((x: { id?: string | null } | null) => x?.id === variant_id)
     interes = v ? `${p.title} · ${v.title}` : p.title
   }
 

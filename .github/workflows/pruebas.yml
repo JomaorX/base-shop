@@ -32,16 +32,19 @@ jobs:
       AUTH_CORS: http://localhost:9000,http://localhost:8000
       MEDUSA_BACKEND_URL: http://localhost:9000
       TIENDA_WEB_URL: http://localhost:8000
+      COOKIE_SOLO_HTTPS: "false"   # el backend de pruebas va por http://localhost, sin HTTPS
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
+      # Con NODE_ENV=production, npm ci se salta las dependencias de desarrollo
+      # (tipos, Playwright, astro check): hay que pedirlas.
       - name: Dependencias
         run: |
-          npm ci
-          npm ci --prefix backend
-          npm ci --prefix storefront
+          npm ci --include=dev
+          npm ci --include=dev --prefix backend
+          npm ci --include=dev --prefix storefront
 
       - name: Comprobar tipos
         run: |
