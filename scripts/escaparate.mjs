@@ -3,6 +3,7 @@
 //
 //   npm run escaparate                       (la primera vez te pedirá entrar en Cloudflare)
 //   npm run escaparate -- --url https://demo-yunque.TU-SUBDOMINIO.workers.dev
+//   npm run escaparate -- hilo               (otra tienda: sale en demo-hilo.…workers.dev)
 //
 // Necesita la tienda arrancada (npm run dev) en otra terminal: al compilar, la web lee los
 // productos y las fotos del backend y los deja dentro de la propia web.
@@ -12,6 +13,18 @@ import { ejecutar, storefront } from "./comun.mjs";
 
 const i = process.argv.indexOf("--url");
 const url = i > -1 ? process.argv[i + 1] : process.env.ESCAPARATE_URL || "";
+
+// Tienda a publicar: la primera palabra que no sea una opción (por defecto, la del .env).
+const tienda = process.argv.slice(2).find((a, n, l) => !a.startsWith("--") && l[n - 1] !== "--url");
+let clave = "";
+if (tienda) {
+  const claves = JSON.parse(fs.readFileSync(path.join(storefront, "..", "backend", ".claves-tiendas.json"), "utf8"));
+  clave = claves[tienda]?.clave_publica;
+  if (!clave) {
+    console.error(`\n✗ No conozco la tienda "${tienda}". Las que hay: ${Object.keys(claves).join(", ")}\n`);
+    process.exit(1);
+  }
+}
 
 const backend = "http://localhost:9000";
 const vivo = await fetch(`${backend}/health`).then((r) => r.ok, () => false);
@@ -25,9 +38,9 @@ const local = path.join(storefront, ".env.local");
 const copia = fs.existsSync(local) ? fs.readFileSync(local, "utf8") : null;
 fs.writeFileSync(
   local,
-  [`PUBLIC_ESCAPARATE=true`, url && `PUBLIC_SITE_URL=${url}`, `PUBLIC_STRIPE_KEY=`, `PUBLIC_META_PIXEL_ID=`, `PUBLIC_TIKTOK_PIXEL_ID=`].filter(Boolean).join("\n") + "\n",
+  [`PUBLIC_ESCAPARATE=true`, tienda && `PUBLIC_TIENDA=${tienda}`, clave && `PUBLIC_MEDUSA_PUBLISHABLE_KEY=${clave}`, url && `PUBLIC_SITE_URL=${url}`, `PUBLIC_STRIPE_KEY=`, `PUBLIC_META_PIXEL_ID=`, `PUBLIC_TIKTOK_PIXEL_ID=`].filter(Boolean).join("\n") + "\n",
 );
-const env = { PUBLIC_ESCAPARATE: "true" };
+const env = { PUBLIC_ESCAPARATE: "true", ...(tienda ? { PUBLIC_TIENDA: tienda, PUBLIC_MEDUSA_PUBLISHABLE_KEY: clave } : {}) };
 try {
   // La primera vez abre el navegador para entrar en tu cuenta de Cloudflare.
   await ejecutar("npx cf auth whoami", storefront).catch(() => ejecutar("npx cf auth login", storefront));

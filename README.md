@@ -239,7 +239,7 @@ En modo escaparate:
 - el botón de comprar está desactivado y no se publican el pago, la cuenta ni el seguimiento de pedidos;
 - Google no lo indexa.
 
-Es un Worker aparte (`demo-…`), así que no pisa la tienda real. Para actualizarlo, vuelve a ejecutar `npm run escaparate`.
+Para publicar otra tienda: `npm run escaparate -- hilo` (sale en `demo-hilo.…workers.dev`). Cada una es un Worker aparte (`demo-…`), así que no se pisan entre ellas ni con la tienda real. Para actualizarlo, vuelve a ejecutar `npm run escaparate`.
 
 ## Lista para la puesta en marcha
 
