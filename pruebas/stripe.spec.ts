@@ -58,6 +58,17 @@ async function tarjeta(page: Page, numero: string) {
   if (await pais.count()) await pais.selectOption("ES");
 }
 
+/** Espera la página de "pedido confirmado"; si no llega, cuenta qué pone la página de pago. */
+async function esperarConfirmacion(page: Page) {
+  try {
+    await esperarConfirmacion(page);
+  } catch {
+    const pago = await page.locator("section", { hasText: "3. Pago" }).innerText().catch(() => "(no se ve la sección de pago)");
+    const marcos = page.frames().map((f) => `${f.name() || "(sin nombre)"} ${f.url().slice(0, 80)}`);
+    throw new Error(`No se llegó a la confirmación. URL: ${page.url()}\nSección de pago: ${pago}\nMarcos:\n  ${marcos.join("\n  ")}`);
+  }
+}
+
 const pagarBoton = (page: Page) => page.getByRole("button", { name: /Pagar y confirmar/ });
 
 async function pagosDe(request: Parameters<typeof tokenAdmin>[0], id: string) {
@@ -87,7 +98,7 @@ test.describe("Pagos con Stripe (modo prueba)", () => {
     await hastaElPago(page, email);
     await tarjeta(page, TARJETA_OK);
     await pagarBoton(page).click();
-    await page.waitForURL(`**/${PAIS}/pedido/confirmado**`, { timeout: 60_000 });
+    await esperarConfirmacion(page);
     pedido = {
       id: (await page.evaluate(() => sessionStorage.getItem("pedido_id")))!,
       numero: (await page.evaluate(() => sessionStorage.getItem("pedido_numero")))!,
@@ -109,7 +120,7 @@ test.describe("Pagos con Stripe (modo prueba)", () => {
     // Ventana de prueba del banco: Stripe la abre en un iframe con otro iframe dentro.
     const reto = page.frameLocator('iframe[src*="three-ds-2-challenge"], iframe[src*="authorize"]').first().frameLocator("iframe#challengeFrame");
     await reto.getByRole("button", { name: /complete|completar/i }).click({ timeout: 45_000 });
-    await page.waitForURL(`**/${PAIS}/pedido/confirmado**`, { timeout: 60_000 });
+    await esperarConfirmacion(page);
     const id = (await page.evaluate(() => sessionStorage.getItem("pedido_id")))!;
     const { pagos } = await pagosDe(request, id);
     expect(pagos[0].captured_at).toBeTruthy();
@@ -143,7 +154,7 @@ test.describe("Pagos con Stripe (modo prueba)", () => {
     await hastaElPago(page, email);
     await tarjeta(page, TARJETA_OK);
     await pagarBoton(page).click();
-    await page.waitForURL(`**/${PAIS}/pedido/confirmado**`, { timeout: 60_000 });
+    await esperarConfirmacion(page);
     const id = (await page.evaluate(() => sessionStorage.getItem("pedido_id")))!;
     const numero = (await page.evaluate(() => sessionStorage.getItem("pedido_numero")))!;
     await page.goto(`/${PAIS}/mi-pedido?numero=${numero}&email=${encodeURIComponent(email)}`);
