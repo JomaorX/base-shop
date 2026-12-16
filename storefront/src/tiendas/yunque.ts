@@ -1,4 +1,10 @@
 import type { ConfigTienda } from "./tipos";
+import portada from "../assets/portada-trio.webp";
+import og from "../assets/og-portada.jpg";
+import bisel from "../assets/detalle-bisel.webp";
+import esfera from "../assets/detalle-esfera.webp";
+
+const corto = (v?: string) => v?.split(/[(·,]/)[0].trim();
 
 /**
  * Configuración de la tienda de ejemplo. Todo lo que es de marca (nombre,
@@ -7,6 +13,57 @@ import type { ConfigTienda } from "./tipos";
  */
 const yunque: ConfigTienda = {
   slug: "yunque",
+  catalogo: {
+    ruta: "relojes",
+    titulo: "Relojes",
+    singular: "reloj",
+    plural: "relojes",
+    variante: { singular: "esfera", plural: "esferas" },
+    opcionPrincipal: "Esfera",
+    parametro: "esfera",
+  },
+  imagenes: {
+    portada,
+    portadaAlt: "Tres relojes de la colección: Buceo verde, Clásico azul y Vestir salmón",
+    og,
+    destacado: bisel,
+    detalle: esfera,
+    detalleAlt: "Esfera con acabado rayos de sol, índices aplicados y ventana de fecha",
+  },
+  ficha: {
+    chips: (spec) => [
+      spec["Diámetro"] && `Ø ${corto(spec["Diámetro"])}`,
+      spec["Movimiento"] && (/autom/i.test(spec["Movimiento"]) ? "Automático" : corto(spec["Movimiento"])),
+      spec["Cristal"] && /zafiro/i.test(spec["Cristal"]) ? "Zafiro" : undefined,
+      spec["Resistencia al agua"] && corto(spec["Resistencia al agua"]),
+    ],
+    ayudaFicha: (spec) =>
+      `¿Dudas con la talla? Un reloj de ${corto(spec["Diámetro"]) ?? "39 mm"} con ${corto(spec["Entre asas"]) ?? "46 mm"} entre asas sienta bien en muñecas de 15 a 19 cm.`,
+    devolucion: "Tienes 30 días para devolverlo gratis si no está grabado.",
+    cuidados: {
+      titulo: "Garantía y cuidados",
+      parrafos: [
+        "3 años de garantía sobre el movimiento y la caja. Si algo falla, escríbenos y lo revisamos.",
+        "Un automático agradece una revisión cada 4–5 años. Evita imanes fuertes y no uses la corona bajo el agua.",
+      ],
+    },
+  },
+  textosPortada: {
+    menu: "Cuatro gamas, un mismo carácter.",
+    gamas: "Del reloj de todos los días al de las ocasiones. Todos automáticos, todos con cristal de zafiro.",
+    cifrasDestacado: (spec) => [
+      ["Diámetro", corto(spec["Diámetro"])],
+      ["Agua", corto(spec["Resistencia al agua"])],
+      ["Bisel", spec["Bisel"]?.match(/\d+ clics/)?.[0]],
+    ],
+  },
+  garantia: {
+    anios: 3,
+    cubre: "Cubre defectos de fabricación del movimiento y del montaje.",
+    noCubre: "No cubre golpes, entrada de agua por la corona sin cerrar, el desgaste normal de la correa ni manipulaciones de terceros.",
+    reparacion: "Lo revisamos en nuestro taller.",
+  },
+  preparamos: "Preparamos tu reloj y te escribimos con el número de seguimiento en cuanto salga.",
   nombre: "Yunque",
   nombreLegal: "Yunque Relojes",
   lema: "Relojes automáticos de diseño clásico",

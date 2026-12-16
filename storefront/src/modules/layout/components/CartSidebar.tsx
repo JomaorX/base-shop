@@ -5,7 +5,7 @@ import { useStore } from "@nanostores/react";
 import { useEffect, useRef, useState } from "react";
 import { useMontado } from "@lib/hooks/useMontado";
 
-export const CartSidebar = ({ countryCode }: { countryCode: string }) => {
+export const CartSidebar = ({ countryCode, catalogo }: { countryCode: string; catalogo: { ruta: string; plural: string } }) => {
   const montado = useMontado();
   const cartStore = useStore($cart);
   const abiertoStore = useStore($isCartSidebarOpen);
@@ -71,8 +71,8 @@ export const CartSidebar = ({ countryCode }: { countryCode: string }) => {
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
               <p className="text-suave">Tu cesta está vacía.</p>
-              <a href={`/${countryCode}/relojes`} onClick={closeCartSidebar} className="btn-oscuro">
-                Ver los relojes
+              <a href={`/${countryCode}/${catalogo.ruta}`} onClick={closeCartSidebar} className="btn-oscuro">
+                Ver los {catalogo.plural}
               </a>
             </div>
           ) : (

@@ -1,6 +1,7 @@
 import type { StoreCartLineItem } from "@medusajs/types";
 import { convertToLocale } from "@lib/utils/money";
 import { fotoDeLinea } from "@lib/utils/fotos-cesta";
+import { textoVariante } from "@lib/utils/catalogo-cliente";
 
 /** Una línea de la cesta: foto, nombre, variante, grabado y precio. */
 export const LineaCesta = ({
@@ -13,7 +14,7 @@ export const LineaCesta = ({
   acciones?: React.ReactNode;
 }) => {
   const variante = item.variant?.title || item.variant_title;
-  // La foto de la esfera elegida y el fondo de su gama; si no están, la miniatura del producto.
+  // La foto de la variante elegida y el fondo de su gama; si no están, la miniatura del producto.
   const datos = fotoDeLinea(item.product_id, variante);
   const foto = datos.foto || item.thumbnail;
   const fondo = datos.fondo;
@@ -32,7 +33,7 @@ export const LineaCesta = ({
             {convertToLocale({ amount: (item.unit_price ?? 0) * (item.quantity ?? 1), currencyCode: moneda })}
           </p>
         </div>
-        {variante && <p className="text-sm text-suave">Esfera {variante.toLowerCase()}</p>}
+        {variante && <p className="text-sm text-suave">{textoVariante(variante)}</p>}
         {extras.map(([k, v]) => (
           <p key={k} className="text-sm text-suave">
             {k}: <span className="font-medium text-tinta">“{String(v)}”</span>

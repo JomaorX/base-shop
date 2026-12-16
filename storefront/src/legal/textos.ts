@@ -43,7 +43,7 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
           h: "Derecho de desistimiento",
           p: [
             "Tienes 14 días naturales desde que recibes el producto para desistir de la compra sin dar explicaciones, como marca la ley. Nosotros ampliamos ese plazo a 30 días.",
-            "No se pueden devolver los productos personalizados a petición tuya, como un reloj grabado, salvo que tengan un defecto.",
+            "No se pueden devolver los productos personalizados a petición tuya (por ejemplo, con un grabado o un texto), salvo que tengan un defecto.",
             `Para devolver un pedido, escríbenos a ${l.email}. Te reembolsaremos en un máximo de 14 días desde que recibamos el producto, por el mismo método de pago.`,
           ],
         },
@@ -125,10 +125,10 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
         {
           h: "Devoluciones",
           p: [
-            "Tienes 30 días desde que lo recibes para devolverlo gratis. Debe estar sin usar y con su caja.",
-            "Los relojes grabados no admiten devolución, salvo defecto.",
+            "Tienes 30 días desde que lo recibes para devolverlo gratis. Debe estar sin usar y con su embalaje y etiquetas.",
+            "Los productos personalizados no admiten devolución, salvo defecto.",
             "Pídela desde «Seguir mi pedido» (con el número de pedido y tu email) o desde tu cuenta. Te contestamos con las instrucciones de envío.",
-            "Cuando recibimos el reloj y comprobamos que está bien, te devolvemos el dinero en el mismo medio de pago, como máximo en 14 días.",
+            "Cuando recibimos el producto y comprobamos que está bien, te devolvemos el dinero en el mismo medio de pago, como máximo en 14 días.",
             `Si tu pedido aún no ha salido, puedes cancelarlo desde la misma página. ¿Dudas? Escríbenos a ${l.email}.`,
           ],
         },
@@ -139,9 +139,9 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
       secciones: [
         {
           p: [
-            "Todos nuestros relojes tienen 3 años de garantía. Cubre defectos de fabricación del movimiento y del montaje.",
-            "No cubre golpes, entrada de agua por la corona sin cerrar, el desgaste normal de la correa ni manipulaciones de terceros.",
-            `Si tu reloj falla, escríbenos a ${l.email}. Lo revisamos en nuestro taller.`,
+            `Todos nuestros ${t.catalogo.plural} tienen ${t.garantia.anios} años de garantía. ${t.garantia.cubre}`,
+            t.garantia.noCubre,
+            `Si algo falla, escríbenos a ${l.email}. ${t.garantia.reparacion}`,
           ],
         },
       ],

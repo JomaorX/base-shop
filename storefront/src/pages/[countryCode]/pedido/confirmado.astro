@@ -8,5 +8,5 @@ const { countryCode } = Astro.params;
 ---
 
 <Layout title="Pedido confirmado" noindex>
-  <PedidoConfirmado client:load countryCode={countryCode!} email={tienda.contacto.email} />
+  <PedidoConfirmado client:load countryCode={countryCode!} email={tienda.contacto.email} preparamos={tienda.preparamos} />
 </Layout>

@@ -1,3 +1,4 @@
+import { catalogoCliente } from "@lib/utils/catalogo-cliente";
 import { $cart, $cartReady } from "@lib/stores/cart";
 import { useMontado } from "@lib/hooks/useMontado";
 import { useStore } from "@nanostores/react";
@@ -88,9 +89,9 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
     return (
       <div className="envoltorio py-24 text-center">
         <h1 className="text-5xl">Tu cesta está vacía</h1>
-        <p className="mt-3 text-suave">Añade un reloj para tramitar el pedido.</p>
-        <a href={`/${countryCode}/relojes`} className="btn-oscuro mt-8">
-          Ver los relojes
+        <p className="mt-3 text-suave">Añade algo para tramitar el pedido.</p>
+        <a href={`/${countryCode}/${catalogoCliente().ruta}`} className="btn-oscuro mt-8">
+          Ver los {catalogoCliente().plural}
         </a>
       </div>
     );

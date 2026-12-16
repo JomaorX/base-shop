@@ -25,7 +25,11 @@ interface Props {
   variants: Variant[];
   productId: string;
   regionId: string;
-  personalizacion?: { etiqueta: string; max: number };
+  personalizacion?: { etiqueta: string; max: number; aviso?: string };
+  /** Opción que distingue la foto y la tarjeta (Esfera, Color). Si no se dice, la primera. */
+  opcionPrincipal?: string;
+  /** Parámetro de la URL con el valor elegido de esa opción (?esfera=Azul, ?color=Negro). */
+  parametro?: string;
   /** Valor de la opción → posición de su foto en la galería. */
   imagenesVariante?: Record<string, number>;
   /** Valor de la opción → color de muestra (círculos). */
@@ -75,7 +79,12 @@ export const ProductActions = ({
   preparacion = [1, 2],
   transito = [1, 2],
   countryCode,
+  opcionPrincipal,
+  parametro = "variante",
 }: Props) => {
+  const principal = options.find((o) => o.title === opcionPrincipal) ?? options[0];
+  // Con varias opciones (color y talla), la talla la elige el cliente: no la damos por hecha.
+  const variasOpciones = options.length > 1;
   const montado = useMontado();
   const [variants, setVariants] = useState<Variant[]>(inicial);
   const [cargando, setCargando] = useState(true);
@@ -86,7 +95,8 @@ export const ProductActions = ({
     const primera = imagenesVariante
       ? conStock.find((x) => x.options?.some((o) => o.value !== undefined && imagenesVariante[o.value] === 0))
       : undefined;
-    return valoresDe(primera ?? conStock[0] ?? inicial[0]);
+    const v = valoresDe(primera ?? conStock[0] ?? inicial[0]);
+    return variasOpciones && principal ? { [principal.id]: v[principal.id] } : v;
   });
   const [grabar, setGrabar] = useState(false);
   const [grabado, setGrabado] = useState("");
@@ -95,12 +105,17 @@ export const ProductActions = ({
   const [barra, setBarra] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
 
-  // ?esfera=Azul en la URL elige esa variante (enlaces desde las tarjetas).
+  // ?esfera=Azul (o ?color=Negro) en la URL elige ese valor (enlaces desde las tarjetas).
   useEffect(() => {
-    const pedida = new URLSearchParams(location.search).get("esfera");
-    if (!pedida) return;
-    const v = inicial.find((x) => x.options?.some((o) => o.value?.toLowerCase() === pedida.toLowerCase()));
-    if (v) setSeleccion(valoresDe(v));
+    const pedida = new URLSearchParams(location.search).get(parametro);
+    if (!pedida || !principal) return;
+    const valor = principal.values?.find((x) => x.value.toLowerCase() === pedida.toLowerCase());
+    if (!valor) return;
+    if (variasOpciones) setSeleccion((s) => ({ ...s, [principal.id]: valor.id }));
+    else {
+      const v = inicial.find((x) => x.options?.some((o) => o.id === valor.id));
+      if (v) setSeleccion(valoresDe(v));
+    }
   }, []);
 
   // El stock de la página estática puede estar desfasado: lo refrescamos al cargar.
@@ -124,7 +139,7 @@ export const ProductActions = ({
     () => variants.find((v) => v.options?.every((o) => seleccion[o.option_id!] === o.id)),
     [variants, seleccion],
   );
-  const valorElegido = variante?.options?.[0]?.value;
+  const valorElegido = principal?.values?.find((v) => v.id === seleccion[principal.id])?.value;
 
   // Visita de ficha, para medir los anuncios.
   useEffect(() => {
@@ -139,9 +154,9 @@ export const ProductActions = ({
       const idx = valores.map((v) => (v ? imagenesVariante[v] : undefined)).find((x) => x !== undefined);
       if (idx !== undefined) window.dispatchEvent(new CustomEvent("galeria:mostrar", { detail: idx }));
     }
-    if (montado && valores[0]) {
+    if (montado && valorElegido) {
       const url = new URL(location.href);
-      url.searchParams.set("esfera", valores[0]);
+      url.searchParams.set(parametro, valorElegido);
       history.replaceState(history.state, "", url);
     }
   }, [seleccion, imagenesVariante, options]);
@@ -185,7 +200,7 @@ export const ProductActions = ({
   const textoBoton = anadiendo
     ? "Añadiendo…"
     : !variante
-      ? "Elige una opción"
+      ? `Elige ${(options.find((o) => !seleccion[o.id])?.title ?? "una opción").toLowerCase()}`
       : !hayStock && !cargando
         ? "Agotado"
         : "Añadir a la cesta";
@@ -266,7 +281,7 @@ export const ProductActions = ({
                 aria-describedby="grabado-ayuda"
               />
               <p id="grabado-ayuda" className="mt-2 flex justify-between gap-4 text-[13px] text-suave">
-                <span>Un reloj grabado no admite devolución, salvo defecto.</span>
+                <span>{personalizacion?.aviso ?? "Un producto personalizado no admite devolución, salvo defecto."}</span>
                 <span className="tabular-nums">
                   {grabado.length}/{max}
                 </span>
@@ -301,7 +316,7 @@ export const ProductActions = ({
         </div>
         {variante && !hayStock && !cargando && !ESCAPARATE && (
           <div className="mt-3 rounded-md border border-linea bg-superficie p-5">
-            <p className="mb-3 font-medium">Esta esfera está agotada. ¿Te avisamos cuando vuelva?</p>
+            <p className="mb-3 font-medium">Esta opción está agotada. ¿Te avisamos cuando vuelva?</p>
             <FormListaEspera key={variante.id} countryCode={countryCode} productId={productId} variantId={variante.id} />
           </div>
         )}

@@ -5,13 +5,13 @@ import { retrieveProductByHandle } from "@lib/data/products";
 import { getRegion } from "@lib/data/regions";
 import { getProductParams } from "@lib/params/product-params";
 import { getProductPrice } from "@lib/utils/get-product-price";
-import { opinionesDe, productosDe, tarjetasEsfera, slugGama, precioCorto } from "@lib/data/catalogo";
+import { opinionesDe, productosDe, tarjetasDe, slugGama, precioCorto } from "@lib/data/catalogo";
 import { ResenasProducto } from "@modules/resenas/ResenasProducto";
 import { Estrellas } from "@modules/resenas/Estrellas";
 import Confianza from "@modules/common/Confianza.astro";
 import ImageCarouselWrapper from "@modules/products/components/product-details/image-carousel/ImageCarouselWrapper.astro";
 import { ProductActions } from "@modules/products/components/product-details/ProductActions";
-import TarjetaReloj from "@modules/products/components/tarjeta/TarjetaReloj.astro";
+import TarjetaProducto from "@modules/products/components/tarjeta/TarjetaProducto.astro";
 import { tienda } from "@tiendas";
 import { leerSpecs } from "@lib/utils/specs";
 
@@ -26,8 +26,8 @@ const product = await retrieveProductByHandle(handle!, region.id);
 const todos = await productosDe(region.id);
 const opiniones = await opinionesDe();
 const misOpiniones = opiniones[product.id];
-// Otras gamas: una tarjeta (la primera esfera) por cada otro reloj.
-const otros = tarjetasEsfera(todos.filter((p) => p.id !== product.id), countryCode!, opiniones)
+// Otras gamas: una tarjeta (la primera variante) por cada otro producto.
+const otros = tarjetasDe(todos.filter((p) => p.id !== product.id), countryCode!, opiniones)
   .filter((t, i, arr) => arr.findIndex((x) => x.handle === t.handle) === i)
   .slice(0, 4);
 
@@ -35,21 +35,16 @@ const meta = (product.metadata ?? {}) as {
   specs?: unknown;
   imagenes_variante?: Record<string, number>;
   colores_variante?: Record<string, string>;
-  personalizacion?: { etiqueta: string; max: number };
+  personalizacion?: { etiqueta: string; max: number; aviso?: string };
   edicion?: string;
   etiqueta?: string;
 };
 const fondo = ((product.collection?.metadata as any)?.fondo as string | undefined) ?? tienda.tema.foto;
 const specs = leerSpecs(meta.specs);
 const spec = Object.fromEntries(specs);
-const corto = (v?: string) => v?.split(/[(·,]/)[0].trim();
-// Datos rápidos bajo el precio, al estilo de las mejores fichas.
-const chips = [
-  spec["Diámetro"] && `Ø ${corto(spec["Diámetro"])}`,
-  spec["Movimiento"] && (/autom/i.test(spec["Movimiento"]) ? "Automático" : corto(spec["Movimiento"])),
-  spec["Cristal"] && /zafiro/i.test(spec["Cristal"]) ? "Zafiro" : undefined,
-  spec["Resistencia al agua"] && corto(spec["Resistencia al agua"]),
-].filter(Boolean) as string[];
+// Datos rápidos bajo el precio, al estilo de las mejores fichas (cada tienda dice cuáles).
+const chips = (tienda.ficha.chips?.(spec) ?? []).filter(Boolean) as string[];
+const { ruta, titulo: tituloCatalogo, plural } = tienda.catalogo;
 
 const { cheapestPrice } = getProductPrice({ productVariants: product.variants as any });
 const precios = new Set((product.variants ?? []).map((v: any) => v.calculated_price?.calculated_amount));
@@ -84,12 +79,12 @@ const jsonLd = {
 
 <Layout title={product.title!} description={product.description ?? undefined} image={product.images?.[0]?.url} type="product" jsonLd={jsonLd}>
   <nav class="envoltorio pt-6 text-[13px] text-suave" aria-label="Migas de pan">
-    <a href={`${c}/relojes`} class="hover:text-tinta">Relojes</a>
+    <a href={`${c}/${ruta}`} class="hover:text-tinta">{tituloCatalogo}</a>
     {
       gama && (
         <>
           <span class="mx-2">/</span>
-          <a href={`${c}/relojes?gama=${slugGama(gama)}`} class="hover:text-tinta">{gama}</a>
+          <a href={`${c}/${ruta}?gama=${slugGama(gama)}`} class="hover:text-tinta">{gama}</a>
         </>
       )
     }
@@ -149,6 +144,8 @@ const jsonLd = {
           productId={product.id}
           regionId={region.id}
           personalizacion={meta.personalizacion}
+          opcionPrincipal={(meta as any).opcion_principal ?? tienda.catalogo.opcionPrincipal}
+          parametro={tienda.catalogo.parametro}
           imagenesVariante={meta.imagenes_variante}
           coloresVariante={meta.colores_variante}
           miniaturas={miniaturas}
@@ -184,17 +181,16 @@ const jsonLd = {
           <div class="-mt-1 space-y-2 pb-6 text-[15.5px] leading-relaxed text-tinta/75">
             <p>Lo preparamos en {tienda.envios.preparacion.join("–")} días laborables y llega en {tienda.envios.transito.join("–")} días más, asegurado y con seguimiento.</p>
             <p>{tienda.envios.textoExclusion}</p>
-            <p>Tienes 30 días para devolverlo gratis si no está grabado. <a class="underline underline-offset-4" href={`${c}/legal/envios-y-devoluciones`}>Más información</a></p>
+            <p>{tienda.ficha.devolucion} <a class="underline underline-offset-4" href={`${c}/legal/envios-y-devoluciones`}>Más información</a></p>
           </div>
         </details>
         <details class="group">
           <summary class="flex cursor-pointer list-none items-center justify-between py-5 text-[16px] font-medium">
-            Garantía y cuidados
+            {tienda.ficha.cuidados.titulo}
             <span class="relative h-3.5 w-3.5" aria-hidden="true"><span class="absolute top-1/2 h-px w-3.5 bg-tinta" /><span class="absolute top-1/2 h-px w-3.5 rotate-90 bg-tinta transition-transform group-open:rotate-0" /></span>
           </summary>
           <div class="-mt-1 space-y-2 pb-6 text-[15.5px] leading-relaxed text-tinta/75">
-            <p>3 años de garantía sobre el movimiento y la caja. Si algo falla, escríbenos y lo revisamos.</p>
-            <p>Un automático agradece una revisión cada 4–5 años. Evita imanes fuertes y no uses la corona bajo el agua.</p>
+            {tienda.ficha.cuidados.parrafos.map((t) => <p>{t}</p>)}
           </div>
         </details>
       </div>
@@ -209,9 +205,7 @@ const jsonLd = {
           <div>
             <p class="etiqueta text-suave">{product.title}</p>
             <h2 class="mt-3 text-[clamp(38px,4.6vw,60px)]">Ficha técnica</h2>
-            <p class="mt-5 max-w-[38ch] text-[15.5px] leading-relaxed text-suave">
-              ¿Dudas con la talla? Un reloj de {corto(spec["Diámetro"]) ?? "39 mm"} con {corto(spec["Entre asas"]) ?? "46 mm"} entre asas sienta bien en muñecas de 15 a 19 cm.
-            </p>
+            {tienda.ficha.ayudaFicha?.(spec) && <p class="mt-5 max-w-[38ch] text-[15.5px] leading-relaxed text-suave">{tienda.ficha.ayudaFicha(spec)}</p>}
           </div>
           <dl class="grid gap-x-10 sm:grid-cols-2">
             {specs.map(([k, v]) => (
@@ -233,12 +227,12 @@ const jsonLd = {
       <section class="envoltorio py-20 lg:py-24">
         <div class="mb-10 flex flex-wrap items-end justify-between gap-4">
           <h2 class="text-[clamp(36px,4.2vw,56px)]">Descubre otras gamas</h2>
-          <a href={`${c}/relojes`} class="enlace-flecha">Ver todos los relojes</a>
+          <a href={`${c}/${ruta}`} class="enlace-flecha">Ver todos los {plural}</a>
         </div>
         <ul class="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4">
           {otros.map((t) => (
             <li>
-              <TarjetaReloj t={t} />
+              <TarjetaProducto t={t} />
             </li>
           ))}
         </ul>

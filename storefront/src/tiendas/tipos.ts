@@ -1,5 +1,58 @@
+import type { ImageMetadata } from "astro";
+
+/** Especificaciones del producto (la "Ficha técnica"), por nombre. */
+export type Specs = Record<string, string | undefined>;
+
 export type ConfigTienda = {
   slug: string;
+  /** Qué vende la tienda: las palabras que usa la web y la dirección del catálogo. */
+  catalogo: {
+    /** Dirección del catálogo: "relojes" → /es/relojes */
+    ruta: string;
+    /** Título del catálogo y del menú: "Relojes". */
+    titulo: string;
+    singular: string;
+    plural: string;
+    /** Lo que distingue cada tarjeta del catálogo (la opción principal del producto): esfera, color… */
+    variante: { singular: string; plural: string };
+    /** Nombre de la opción principal en Medusa ("Esfera", "Color"). Si no se pone, la primera. */
+    opcionPrincipal?: string;
+    /** Parámetro de la URL para elegir esa variante: ?esfera=Azul */
+    parametro: string;
+  };
+  /** Fotos de la portada y de los bloques (en src/assets). */
+  imagenes: {
+    portada: ImageMetadata;
+    portadaAlt: string;
+    /** Para compartir en redes (1200×630). */
+    og: ImageMetadata;
+    destacado?: ImageMetadata;
+    detalle?: ImageMetadata;
+    detalleAlt?: string;
+  };
+  /** Textos de la ficha de producto. */
+  ficha: {
+    /** Datos rápidos bajo el precio, sacados de las especificaciones. */
+    chips?: (spec: Specs) => (string | undefined)[];
+    /** Frase junto a la ficha técnica (por ejemplo, ayuda con la talla). */
+    ayudaFicha?: (spec: Specs) => string | undefined;
+    devolucion: string;
+    cuidados: { titulo: string; parrafos: string[] };
+    /** Tabla de tallas (ropa, calzado…). */
+    guiaTallas?: { titulo: string; texto?: string; cabecera: string[]; filas: string[][] };
+  };
+  /** Textos de la portada que dependen del producto. */
+  textosPortada?: {
+    gamas?: string;
+    /** Frase del menú desplegable de gamas. */
+    menu?: string;
+    /** Cifras del producto destacado, sacadas de sus especificaciones. */
+    cifrasDestacado?: (spec: Specs) => [string, string | undefined][];
+  };
+  /** Garantía (textos legales). */
+  garantia: { anios: number; cubre: string; noCubre: string; reparacion: string };
+  /** Frase de la página de "Gracias por tu compra". */
+  preparamos: string;
   nombre: string;
   nombreLegal: string;
   lema: string;

@@ -10,8 +10,7 @@ import "@styles/fuentes.css";
 import "@styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import { getImage } from "astro:assets";
-import { gamasDe, productosDe } from "@lib/data/catalogo";
-import portada from "../assets/og-portada.jpg";
+import { gamasDe, productosDe, valorPrincipal } from "@lib/data/catalogo";
 
 interface Props {
   title?: string;
@@ -35,7 +34,10 @@ const {
 // Imagen para redes sociales: la de la página o, si no hay, la de portada.
 // En el escaparate no hay backend: la imagen para compartir (WhatsApp, redes) se copia a la web al compilar.
 const imagenOgOrigen = ESCAPARATE && image && /^https?:/.test(image) ? (await getImage({ src: image, width: 1200, height: 1200, format: "jpeg", quality: 80 })).src : image;
-const imagenOg = new URL(imagenOgOrigen ?? portada.src, Astro.site ?? Astro.url.origin).href;
+const imagenOg = new URL(imagenOgOrigen ?? tienda.imagenes.og.src, Astro.site ?? Astro.url.origin).href;
+// Lo que necesita el menú (sin funciones ni fotos, que van al navegador).
+const { ruta, titulo, plural, variante } = tienda.catalogo;
+const catalogo = { ruta, titulo, plural, variante };
 
 const pageTitle = title ? `${title} · ${tienda.nombre}` : `${tienda.nombre} · ${tienda.lema}`;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
@@ -60,14 +62,14 @@ const gamas = region
 const t = tienda.tema;
 const t0 = t;
 
-// Fotos de cada esfera para la cesta (la API de la cesta no trae los datos del producto).
+// Fotos de cada variante para la cesta (la API de la cesta no trae los datos del producto).
 const fotosCesta: Record<string, { fondo: string; fotos: Record<string, string> }> = {};
 if (region) {
   for (const p of await productosDe(region.id)) {
     const meta = (p.metadata ?? {}) as { imagenes_variante?: Record<string, number> };
     const fotos: Record<string, string> = {};
     for (const v of (p.variants ?? []) as any[]) {
-      const valor = v.options?.[0]?.value ?? v.title;
+      const valor = valorPrincipal(p, v);
       const url = p.images?.[meta.imagenes_variante?.[valor] ?? -1]?.url ?? p.thumbnail;
       if (url) fotos[v.title ?? valor] = (await getImage({ src: url, width: 192, height: 192, format: "webp", quality: 72 })).src;
     }
@@ -167,14 +169,15 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
         </div>
       )
     }
-    <Nav client:load countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} />
+    <Nav client:load countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} />
     <main id="contenido" class="flex-1">
       <slot />
     </main>
     <Footer countryCode={countryCode} />
-    <CartSidebar client:load countryCode={countryCode} />
+    <CartSidebar client:load countryCode={countryCode} catalogo={catalogo} />
     <Cookies />
     <script type="application/json" id="fotos-cesta" set:html={JSON.stringify(fotosCesta)} />
+    <script type="application/json" id="catalogo-tienda" set:html={JSON.stringify(catalogo)} />
     <script>
       // Aparición suave de los bloques marcados con .aparece al entrar en pantalla.
       const activar = () => {

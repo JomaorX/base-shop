@@ -3,8 +3,8 @@ import { Image } from "astro:assets";
 import Layout from "@layouts/Layout.astro";
 import { getRegion } from "@lib/data/regions";
 import { getRegionParams } from "@lib/params/region-params";
-import { gamasDe, opinionesDe, productosDe, tarjetasEsfera } from "@lib/data/catalogo";
-import TarjetaReloj from "@modules/products/components/tarjeta/TarjetaReloj.astro";
+import { gamasDe, opinionesDe, productosDe, tarjetasDe } from "@lib/data/catalogo";
+import TarjetaProducto from "@modules/products/components/tarjeta/TarjetaProducto.astro";
 import FiltroGamas from "@modules/products/components/tarjeta/FiltroGamas.astro";
 import Confianza from "@modules/common/Confianza.astro";
 import { FormListaEspera } from "@modules/common/FormListaEspera";
@@ -12,9 +12,6 @@ import { ESCAPARATE } from "@lib/escaparate";
 import { tienda } from "@tiendas";
 import { enfasis } from "@lib/utils/enfasis";
 import { leerSpecs } from "@lib/utils/specs";
-import trio from "../../assets/portada-trio.webp";
-import esfera from "../../assets/detalle-esfera.webp";
-import bisel from "../../assets/detalle-bisel.webp";
 
 export const getStaticPaths = getRegionParams;
 
@@ -23,17 +20,14 @@ const c = `/${countryCode}`;
 const region = await getRegion(countryCode!);
 const productos = region ? await productosDe(region.id) : [];
 const gamas = gamasDe(productos);
-const tarjetas = tarjetasEsfera(productos, countryCode!, await opinionesDe());
+const tarjetas = tarjetasDe(productos, countryCode!, await opinionesDe());
 const destacado = tienda.destacado && productos.find((p) => p.handle === tienda.destacado!.handle);
 const p = tienda.portada;
 // Tres cifras del producto destacado, sacadas de sus especificaciones.
 const specs = Object.fromEntries(leerSpecs(destacado ? destacado.metadata?.specs : undefined));
-const corto = (v?: string) => v?.split(/[(·,]/)[0].trim();
-const cifras = [
-  ["Diámetro", corto(specs["Diámetro"])],
-  ["Agua", corto(specs["Resistencia al agua"])],
-  ["Bisel", specs["Bisel"]?.match(/\d+ clics/)?.[0]],
-].filter((x): x is [string, string] => Boolean(x[1]));
+const cifras = (tienda.textosPortada?.cifrasDestacado?.(specs) ?? []).filter((x): x is [string, string] => Boolean(x[1]));
+const { ruta, plural, variante } = tienda.catalogo;
+const img = tienda.imagenes;
 ---
 
 <Layout>
@@ -45,7 +39,7 @@ const cifras = [
         <h1 class="mt-5 text-[clamp(50px,6.6vw,100px)] leading-[0.98]" set:html={enfasis(p.titulo)} />
         <p class="mt-6 max-w-[44ch] text-[17px] leading-relaxed text-tinta/75">{p.texto}</p>
         <div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
-          <a href={`${c}/relojes`} class="btn-acento">{p.boton}</a>
+          <a href={`${c}/${ruta}`} class="btn-acento">{p.boton}</a>
           {p.botonSecundario && <a href="#gamas" class="enlace-flecha">{p.botonSecundario}</a>}
         </div>
         {
@@ -63,8 +57,8 @@ const cifras = [
       </div>
       <div class="order-1 -mx-5 -mb-6 sm:-mx-8 lg:order-2 lg:-my-10 lg:-ml-10 lg:-mr-[max(2.5rem,calc((100vw-1360px)/2+2.5rem))]">
         <Image
-          src={trio}
-          alt="Tres relojes de la colección: Buceo verde, Clásico azul y Vestir salmón"
+          src={img.portada}
+          alt={img.portadaAlt}
           widths={[640, 960, 1280, 1600, 2000]}
           sizes="(max-width: 1024px) 100vw, 60vw"
           loading="eager"
@@ -84,14 +78,12 @@ const cifras = [
             <p class="etiqueta text-suave">Colección</p>
             <h2 class="mt-3 text-[clamp(38px,4.6vw,64px)]">Encuentra tu gama</h2>
           </div>
-          <p class="max-w-[42ch] text-[15.5px] leading-relaxed text-suave">
-            Del reloj de todos los días al de las ocasiones. Todos automáticos, todos con cristal de zafiro.
-          </p>
+          {tienda.textosPortada?.gamas && <p class="max-w-[42ch] text-[15.5px] leading-relaxed text-suave">{tienda.textosPortada.gamas}</p>}
         </div>
         <ul class="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
           {gamas.map((g, i) => (
             <li class="aparece" style={`transition-delay:${i * 80}ms`}>
-              <a href={`${c}/relojes?gama=${g.slug}`} class="group block">
+              <a href={`${c}/${ruta}?gama=${g.slug}`} class="group block">
                 <div class="relative aspect-[3/4] overflow-hidden rounded-[3px]" style={`background:${g.fondo}`}>
                   {g.imagen && (
                     <Image
@@ -112,7 +104,7 @@ const cifras = [
                 </div>
                 <div class="mt-4 flex items-baseline justify-between gap-3">
                   <h3 class="font-titulos text-[28px] leading-none sm:text-[32px]">{g.nombre}</h3>
-                  <span class="text-[13px] text-suave tabular-nums">{g.esferas} {g.esferas === 1 ? "esfera" : "esferas"}</span>
+                  <span class="text-[13px] text-suave tabular-nums">{g.variantes} {g.variantes === 1 ? variante.singular : variante.plural}</span>
                 </div>
                 <p class="mt-2 max-w-[34ch] text-[14px] leading-snug text-suave max-sm:hidden">{g.descripcion}</p>
                 {g.desde && <p class="mt-2 text-[14px] font-medium">Desde {g.desde}</p>}
@@ -124,41 +116,41 @@ const cifras = [
     )
   }
 
-  <!-- Todas las esferas -->
+  <!-- Todas las variantes (esferas, colores…) -->
   <section class="border-t border-linea py-20 lg:py-28">
     <div class="envoltorio">
       <div class="aparece flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p class="etiqueta text-suave">{tarjetas.length} esferas</p>
-          <h2 class="mt-3 text-[clamp(38px,4.6vw,64px)]">Elige tu esfera</h2>
+          <p class="etiqueta text-suave">{tarjetas.length} {variante.plural}</p>
+          <h2 class="mt-3 text-[clamp(38px,4.6vw,64px)]">Elige tu {variante.singular}</h2>
         </div>
         <div class="flex items-center gap-2 max-sm:hidden">
-          <button type="button" data-carrusel-paso="-1" data-carrusel="esferas" class="flex h-12 w-12 items-center justify-center rounded-full border border-tinta/20 transition-colors hover:border-tinta disabled:opacity-30" aria-label="Anteriores">
+          <button type="button" data-carrusel-paso="-1" data-carrusel="variantes" class="flex h-12 w-12 items-center justify-center rounded-full border border-tinta/20 transition-colors hover:border-tinta disabled:opacity-30" aria-label="Anteriores">
             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
           </button>
-          <button type="button" data-carrusel-paso="1" data-carrusel="esferas" class="flex h-12 w-12 items-center justify-center rounded-full border border-tinta/20 transition-colors hover:border-tinta disabled:opacity-30" aria-label="Siguientes">
+          <button type="button" data-carrusel-paso="1" data-carrusel="variantes" class="flex h-12 w-12 items-center justify-center rounded-full border border-tinta/20 transition-colors hover:border-tinta disabled:opacity-30" aria-label="Siguientes">
             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </button>
         </div>
       </div>
       <div class="mt-8">
-        <FiltroGamas gamas={gamas} total={tarjetas.length} objetivo="esferas" />
+        <FiltroGamas gamas={gamas} total={tarjetas.length} objetivo="variantes" />
       </div>
     </div>
     <ul
-      id="esferas"
+      id="variantes"
       class="mt-8 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:scroll-px-8 sm:gap-6 sm:px-8 lg:scroll-px-[max(2.5rem,calc((100vw-1360px)/2+2.5rem))] lg:px-[max(2.5rem,calc((100vw-1360px)/2+2.5rem))]"
     >
       {
         tarjetas.map((t, i) => (
           <li data-item-gama={t.gamaSlug} class="w-[70vw] shrink-0 snap-start sm:w-[40vw] lg:w-[calc((min(100vw,1360px)-5rem-4.5rem)/4)]">
-            <TarjetaReloj t={t} priority={i < 2} sizes="(max-width: 640px) 70vw, (max-width: 1024px) 40vw, 25vw" />
+            <TarjetaProducto t={t} priority={i < 2} sizes="(max-width: 640px) 70vw, (max-width: 1024px) 40vw, 25vw" />
           </li>
         ))
       }
     </ul>
     <div class="envoltorio mt-8 flex justify-center">
-      <a href={`${c}/relojes`} class="btn-borde">Ver todos los relojes</a>
+      <a href={`${c}/${ruta}`} class="btn-borde">Ver todos los {plural}</a>
     </div>
   </section>
 
@@ -176,10 +168,10 @@ const cifras = [
 
   <!-- Destacado -->
   {
-    tienda.destacado && destacado && (
+    tienda.destacado && destacado && img.destacado && (
       <section class="grid lg:grid-cols-2">
         <div class="relative aspect-square overflow-hidden lg:aspect-auto">
-          <Image src={bisel} alt={`${tienda.destacado.titulo} en detalle`} widths={[600, 900, 1200]} sizes="(max-width: 1024px) 100vw, 50vw" class="h-full w-full object-cover" />
+          <Image src={img.destacado} alt={`${tienda.destacado.titulo} en detalle`} widths={[600, 900, 1200]} sizes="(max-width: 1024px) 100vw, 50vw" class="h-full w-full object-cover" />
         </div>
         <div class="flex flex-col justify-center bg-oscuro px-5 py-16 text-oscuro-tinta sm:px-12 lg:px-[min(7vw,110px)] lg:py-24">
           <p class="aparece etiqueta text-oscuro-tinta/60">{tienda.destacado.etiqueta}</p>
@@ -205,10 +197,10 @@ const cifras = [
 
   <!-- En detalle -->
   {
-    tienda.detalle && (
+    tienda.detalle && img.detalle && (
       <section class="envoltorio grid items-center gap-12 py-20 lg:grid-cols-[1.05fr_1fr] lg:gap-20 lg:py-28">
         <div class="aparece overflow-hidden rounded-[3px]">
-          <Image src={esfera} alt="Esfera con acabado rayos de sol, índices aplicados y ventana de fecha" widths={[600, 900, 1200]} sizes="(max-width: 1024px) 100vw, 50vw" class="h-full w-full object-cover" />
+          <Image src={img.detalle} alt={img.detalleAlt ?? ""} widths={[600, 900, 1200]} sizes="(max-width: 1024px) 100vw, 50vw" class="h-full w-full object-cover" />
         </div>
         <div>
           <p class="aparece etiqueta text-suave">En detalle</p>
@@ -314,7 +306,7 @@ const cifras = [
 </Layout>
 
 <script>
-  // Flechas del carrusel de esferas.
+  // Flechas del carrusel de variantes.
   const iniciar = () => {
     document.querySelectorAll<HTMLButtonElement>("[data-carrusel-paso]").forEach((b) => {
       if (b.dataset.listo) return;

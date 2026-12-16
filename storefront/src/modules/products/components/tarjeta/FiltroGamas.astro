@@ -20,7 +20,7 @@ const { gamas, total, enUrl = false, objetivo } = Astro.props;
     {
       gamas.map((g) => (
         <button type="button" data-filtro={g.slug} aria-pressed="false" class="filtro">
-          {g.nombre} <span class="cuenta">{g.esferas}</span>
+          {g.nombre} <span class="cuenta">{g.variantes}</span>
         </button>
       ))
     }

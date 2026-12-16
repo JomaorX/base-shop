@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   const urls: { loc: string; mod?: string; prio: string }[] = [];
   for (const c of paises) {
-    urls.push({ loc: `${base}/${c}/`, prio: "1.0" }, { loc: `${base}/${c}/relojes/`, prio: "0.9" });
+    urls.push({ loc: `${base}/${c}/`, prio: "1.0" }, { loc: `${base}/${c}/${tienda.catalogo.ruta}/`, prio: "0.9" });
     for (const p of products) urls.push({ loc: `${base}/${c}/producto/${p.handle}/`, mod: p.updated_at?.slice(0, 10), prio: "0.8" });
     for (const slug of Object.keys(paginasLegales(tienda))) urls.push({ loc: `${base}/${c}/legal/${slug}/`, prio: "0.2" });
   }

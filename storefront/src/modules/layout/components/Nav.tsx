@@ -11,7 +11,7 @@ type GamaMenu = {
   slug: string;
   descripcion: string;
   fondo: string;
-  esferas: number;
+  variantes: number;
   desde?: string;
   imagen?: string;
 };
@@ -21,6 +21,10 @@ interface NavProps {
   regionId: string | null;
   nombre: string;
   gamas?: GamaMenu[];
+  /** Palabras del catálogo de la tienda (relojes/esferas, camisetas/colores…). */
+  catalogo: { ruta: string; titulo: string; plural: string; variante: { singular: string; plural: string } };
+  /** Frase del desplegable de gamas. */
+  lemaGamas?: string;
 }
 
 /** Logotipo de texto: el nombre en mayúsculas espaciadas, como en la esfera. */
@@ -34,7 +38,7 @@ const Flecha = ({ className = "h-4 w-4" }: { className?: string }) => (
   </svg>
 );
 
-export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => {
+export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaGamas }: NavProps) => {
   const montado = useMontado();
   const total = useStore($cartItemCount);
   const count = montado ? total : 0;
@@ -119,8 +123,8 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
             </svg>
           </button>
           <nav className="hidden items-center gap-8 lg:flex" aria-label="Principal">
-            <a href={`${c}/relojes`} className={enlace} onMouseEnter={cerrarPanel}>
-              Relojes
+            <a href={`${c}/${catalogo.ruta}`} className={enlace} onMouseEnter={cerrarPanel}>
+              {catalogo.titulo}
             </a>
             {gamas.length > 0 && (
               <button
@@ -198,16 +202,16 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
             <div className="flex flex-col justify-between border-r border-linea pr-10">
               <div>
                 <p className="etiqueta text-suave">Colección</p>
-                <p className="mt-3 font-titulos text-[34px] leading-[1.05]">Cuatro gamas, un mismo carácter.</p>
+                <p className="mt-3 font-titulos text-[34px] leading-[1.05]">{lemaGamas ?? "Nuestras gamas"}</p>
               </div>
-              <a href={`${c}/relojes`} className="enlace-flecha mt-6" tabIndex={panel ? 0 : -1}>
-                Ver todos los relojes <Flecha />
+              <a href={`${c}/${catalogo.ruta}`} className="enlace-flecha mt-6" tabIndex={panel ? 0 : -1}>
+                Ver todos los {catalogo.plural} <Flecha />
               </a>
             </div>
             <ul className="grid grid-cols-4 gap-5">
               {gamas.map((g) => (
                 <li key={g.id}>
-                  <a href={`${c}/relojes?gama=${g.slug}`} className="group block" tabIndex={panel ? 0 : -1}>
+                  <a href={`${c}/${catalogo.ruta}?gama=${g.slug}`} className="group block" tabIndex={panel ? 0 : -1}>
                     <div className="aspect-[4/3] overflow-hidden rounded-[3px]" style={{ background: g.fondo }}>
                       {g.imagen && (
                         <img src={g.imagen} alt="" className="h-full w-full scale-[1.32] object-contain transition-transform duration-500 group-hover:scale-[1.4]" loading="lazy" />
@@ -215,7 +219,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
                     </div>
                     <p className="mt-3 font-titulos text-[24px] leading-none">{g.nombre}</p>
                     <p className="mt-1.5 text-[13.5px] text-suave">
-                      {g.esferas} {g.esferas === 1 ? "esfera" : "esferas"}
+                      {g.variantes} {g.variantes === 1 ? catalogo.variante.singular : catalogo.variante.plural}
                       {g.desde && ` · desde ${g.desde}`}
                     </p>
                   </a>
@@ -253,7 +257,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
           <ul className="mt-3 grid grid-cols-2 gap-3">
             {gamas.map((g) => (
               <li key={g.id}>
-                <a href={`${c}/relojes?gama=${g.slug}`} onClick={() => setMenu(false)} className="block" tabIndex={menu ? 0 : -1}>
+                <a href={`${c}/${catalogo.ruta}?gama=${g.slug}`} onClick={() => setMenu(false)} className="block" tabIndex={menu ? 0 : -1}>
                   <div className="aspect-square overflow-hidden rounded-[3px]" style={{ background: g.fondo }}>
                     {g.imagen && <img src={g.imagen} alt="" className="h-full w-full scale-[1.25] object-contain" loading="lazy" />}
                   </div>
@@ -265,7 +269,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
           </ul>
           <ul className="mt-8 divide-y divide-linea border-y border-linea">
             {[
-              { href: `${c}/relojes`, texto: "Todos los relojes" },
+              { href: `${c}/${catalogo.ruta}`, texto: `Todos los ${catalogo.plural}` },
               ...(ESCAPARATE ? [] : [{ href: `${c}/cuenta`, texto: "Mi cuenta" }, { href: `${c}/mi-pedido`, texto: "Seguir mi pedido" }]),
               { href: `${c}#nosotros`, texto: "Nosotros" },
               { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },

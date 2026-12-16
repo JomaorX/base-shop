@@ -1,9 +1,11 @@
 ---
 import { Image } from "astro:assets";
-import type { TarjetaEsfera } from "@lib/data/catalogo";
+import type { Tarjeta } from "@lib/data/catalogo";
+import { tienda } from "@tiendas";
+const { variante } = tienda.catalogo;
 
 interface Props {
-  t: TarjetaEsfera;
+  t: Tarjeta;
   priority?: boolean;
   /** Tamaño en la rejilla, para elegir bien la resolución de la foto. */
   sizes?: string;
@@ -19,7 +21,7 @@ const foto = { width: 900, height: 900, widths: [360, 540, 720, 900], sizes, for
       t.imagen && (
         <Image
           src={t.imagen}
-          alt={`${t.titulo}, esfera ${t.esfera.toLowerCase()}`}
+          alt={`${t.titulo}, ${variante.singular} ${t.valor.toLowerCase()}`}
           {...foto}
           loading={priority ? "eager" : "lazy"}
           fetchpriority={priority ? "high" : "auto"}
@@ -55,22 +57,22 @@ const foto = { width: 900, height: 900, widths: [360, 540, 720, 900], sizes, for
   </div>
   <div class="mt-1 flex items-center justify-between gap-3">
     <p class="text-[14px] text-suave">
-      {t.esfera}
+      {t.valor}
       {t.opiniones && t.opiniones.total > 0 && (
         <span class="ml-2 whitespace-nowrap text-tinta" aria-label={`${t.opiniones.media} de 5 en ${t.opiniones.total} opiniones`}>★ {t.opiniones.media.toLocaleString("es-ES")} <span class="text-suave">({t.opiniones.total})</span></span>
       )}
     </p>
     {
       t.colores.length > 1 && (
-        <ul class="flex gap-1.5" aria-label={`${t.colores.length} esferas`}>
+        <ul class="flex gap-1.5" aria-label={`${t.colores.length} ${variante.plural}`}>
           {t.colores.map((c) => (
             <li
               class:list={[
                 "h-3.5 w-3.5 rounded-full border border-black/10",
-                c.esfera === t.esfera && "ring-1 ring-tinta ring-offset-2 ring-offset-fondo",
+                c.valor === t.valor && "ring-1 ring-tinta ring-offset-2 ring-offset-fondo",
               ]}
               style={c.color ? `background:${c.color}` : undefined}
-              title={c.esfera}
+              title={c.valor}
             />
           ))}
         </ul>

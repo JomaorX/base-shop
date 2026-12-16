@@ -6,8 +6,8 @@ test.describe("Navegación", () => {
     const errores = vigilarErrores(page);
     await page.goto(`/${PAIS}`);
     await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator("#esferas [data-tarjeta]").first()).toBeVisible();
-    expect(await page.locator("#esferas [data-tarjeta]").count()).toBeGreaterThan(0);
+    await expect(page.locator("#variantes [data-tarjeta]").first()).toBeVisible();
+    expect(await page.locator("#variantes [data-tarjeta]").count()).toBeGreaterThan(0);
     expect(errores).toEqual([]);
   });
 

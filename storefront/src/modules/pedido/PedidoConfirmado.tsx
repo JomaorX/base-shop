@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { medir } from "@lib/medir";
 import { sdk } from "@lib/sdk";
 
-export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; email: string }) => {
+export const PedidoConfirmado = ({ countryCode, email, preparamos }: { countryCode: string; email: string; preparamos: string }) => {
   const [pedido, setPedido] = useState<StoreCart | null>(null);
   useEffect(() => {
     try {
@@ -66,11 +66,11 @@ export const PedidoConfirmado = ({ countryCode, email }: { countryCode: string; 
               Te hemos enviado la confirmación a <strong className="text-tinta">{pedido.email}</strong>.{" "}
             </>
           ) : null}
-          Preparamos tu reloj y te escribimos con el número de seguimiento en cuanto salga.
+          {preparamos}
         </p>
         <ol className="mt-10 space-y-4 border-l border-tinta/20 pl-6 text-[15px]">
           <li><strong>Hoy.</strong> <span className="text-suave">Recibimos el pedido y el pago.</span></li>
-          <li><strong>1–2 días.</strong> <span className="text-suave">Lo montamos, probamos y lo enviamos asegurado.</span></li>
+          <li><strong>1–2 días.</strong> <span className="text-suave">Lo preparamos con cuidado y lo enviamos asegurado.</span></li>
           <li><strong>1–2 días más.</strong> <span className="text-suave">Lo tienes en casa.</span></li>
         </ol>
         <p className="mt-10 text-[15px] text-suave">

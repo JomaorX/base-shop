@@ -22,19 +22,21 @@ export type Gama = {
   descripcion: string;
   fondo: string;
   productos: number;
-  esferas: number;
+  /** Tarjetas de la gama (una por valor de la opción principal: esfera, color…). */
+  variantes: number;
   desde?: string;
   imagen?: string;
 };
 
-/** Una tarjeta por cada esfera (variante) de cada reloj. */
-export type TarjetaEsfera = {
+/** Una tarjeta por cada valor de la opción principal (esfera, color…) de cada producto. */
+export type Tarjeta = {
   clave: string;
   handle: string;
   url: string;
   titulo: string;
   subtitulo?: string | null;
-  esfera: string;
+  /** Valor de la opción principal: "Azul marino", "Negro"… */
+  valor: string;
   color?: string;
   gama?: string;
   gamaSlug?: string;
@@ -45,14 +47,15 @@ export type TarjetaEsfera = {
   stock: number;
   etiqueta?: string;
   opiniones?: Opiniones;
-  /** Otras esferas del mismo reloj, para los puntos de color. */
-  colores: { esfera: string; color?: string }[];
+  /** Los otros valores del mismo producto, para los puntos de color. */
+  colores: { valor: string; color?: string }[];
 };
 
 export const slugGama = (nombre: string) =>
   nombre.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
 
 type Meta = {
+  opcion_principal?: string;
   imagenes_variante?: Record<string, number>;
   colores_variante?: Record<string, string>;
   etiqueta?: string;
@@ -79,34 +82,53 @@ const precio = (v: any) =>
     ? precioCorto(v.calculated_price.calculated_amount, v.calculated_price.currency_code ?? "eur")
     : undefined;
 
-export const tarjetasEsfera = (productos: HttpTypes.StoreProduct[], countryCode: string, opiniones: Record<string, Opiniones> = {}): TarjetaEsfera[] =>
+/**
+ * Valor de la opción principal de una variante (la esfera de un reloj, el color de una camiseta).
+ * La opción principal es la que dice el producto (metadata.opcion_principal) o la tienda; si no, la primera.
+ */
+export const valorPrincipal = (p: HttpTypes.StoreProduct, v: any): string => {
+  const nombre = ((p.metadata ?? {}) as Meta).opcion_principal ?? tienda.catalogo.opcionPrincipal;
+  const opcion = nombre ? p.options?.find((o) => o.title === nombre) : undefined;
+  const o = (v.options ?? []).find((x: any) => (opcion ? x.option_id === opcion.id : true));
+  return o?.value ?? v.title ?? "";
+};
+
+/** Dirección de la ficha con la variante elegida: /es/producto/clasico-39?esfera=Azul */
+export const urlProducto = (countryCode: string, handle: string, valor?: string) =>
+  `/${countryCode}/producto/${handle}` + (valor ? `?${tienda.catalogo.parametro}=${encodeURIComponent(valor)}` : "");
+
+export const tarjetasDe = (productos: HttpTypes.StoreProduct[], countryCode: string, opiniones: Record<string, Opiniones> = {}): Tarjeta[] =>
   productos.flatMap((p) => {
     const meta = (p.metadata ?? {}) as Meta;
     const imgs = p.images ?? [];
     const usadas = new Set(Object.values(meta.imagenes_variante ?? {}));
-    // La foto de «hover»: la primera que no sea de ninguna esfera (la trasera).
+    // La foto de «hover»: la primera que no sea de ninguna variante (la trasera, el detalle…).
     const extra = imgs.find((_, i) => !usadas.has(i))?.url;
-    const valor = (v: any) => v.options?.[0]?.value ?? v.title ?? "";
-    const variantes = (p.variants ?? []) as any[];
-    const colores = variantes.map((v) => ({ esfera: valor(v), color: meta.colores_variante?.[valor(v)] }));
-    return variantes.map((v) => {
-      const esfera = valor(v);
-      const idx = meta.imagenes_variante?.[esfera];
+    // Agrupamos por la opción principal: una tarjeta por color aunque haya varias tallas.
+    const grupos = new Map<string, any[]>();
+    for (const v of (p.variants ?? []) as any[]) {
+      const k = valorPrincipal(p, v);
+      grupos.set(k, [...(grupos.get(k) ?? []), v]);
+    }
+    const colores = [...grupos.keys()].map((valor) => ({ valor, color: meta.colores_variante?.[valor] }));
+    return [...grupos.entries()].map(([valor, vs]) => {
+      const idx = meta.imagenes_variante?.[valor];
+      const masBarata = vs.reduce((a, b) => ((b.calculated_price?.calculated_amount ?? Infinity) < (a.calculated_price?.calculated_amount ?? Infinity) ? b : a));
       return {
-        clave: `${p.handle}-${v.id}`,
+        clave: `${p.handle}-${valor}`,
         handle: p.handle!,
-        url: `/${countryCode}/producto/${p.handle}?esfera=${encodeURIComponent(esfera)}`,
+        url: urlProducto(countryCode, p.handle!, valor),
         titulo: p.title!,
         subtitulo: p.subtitle,
-        esfera,
-        color: meta.colores_variante?.[esfera],
+        valor,
+        color: meta.colores_variante?.[valor],
         gama: p.collection?.title,
         gamaSlug: p.collection?.title ? slugGama(p.collection.title) : undefined,
         fondo: fondoDe(p),
         imagen: (idx !== undefined ? imgs[idx]?.url : undefined) ?? p.thumbnail ?? imgs[0]?.url,
         hover: extra,
-        precio: precio(v),
-        stock: Math.max(0, v.inventory_quantity ?? 0),
+        precio: precio(masBarata),
+        stock: vs.reduce((t, v) => t + Math.max(0, v.inventory_quantity ?? 0), 0),
         etiqueta: meta.etiqueta,
         opiniones: opiniones[p.id!],
         colores,
@@ -128,13 +150,13 @@ export const gamasDe = (productos: HttpTypes.StoreProduct[]): Gama[] => {
         descripcion: ((c.metadata as any)?.descripcion as string) ?? "",
         fondo: fondoDe(p),
         productos: 0,
-        esferas: 0,
+        variantes: 0,
         imagen: p.thumbnail ?? p.images?.[0]?.url,
         orden: Number((c.metadata as any)?.orden ?? 99),
         min: Infinity,
       };
     g.productos++;
-    g.esferas += p.variants?.length ?? 0;
+    g.variantes += new Set(((p.variants ?? []) as any[]).map((v) => valorPrincipal(p, v))).size;
     for (const v of (p.variants ?? []) as any[]) {
       const a = v.calculated_price?.calculated_amount;
       if (a != null && a < g.min) {
