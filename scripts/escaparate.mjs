@@ -7,6 +7,7 @@
 //
 // Necesita la tienda arrancada (npm run dev) en otra terminal: al compilar, la web lee los
 // productos y las fotos del backend y los deja dentro de la propia web.
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { ejecutar, storefront } from "./comun.mjs";
@@ -43,7 +44,15 @@ fs.writeFileSync(
 const env = { PUBLIC_ESCAPARATE: "true", ...(tienda ? { PUBLIC_TIENDA: tienda, PUBLIC_MEDUSA_PUBLISHABLE_KEY: clave } : {}) };
 try {
   // La primera vez abre el navegador para entrar en tu cuenta de Cloudflare.
-  await ejecutar("npx cf auth whoami", storefront).catch(() => ejecutar("npx cf auth login", storefront));
+  // (cf auth whoami no falla si no has entrado: hay que mirar lo que dice.)
+  const dentro = (() => {
+    try {
+      return !/not authenticated/i.test(execSync("npx cf auth whoami", { cwd: storefront, encoding: "utf8", stdio: "pipe" }));
+    } catch {
+      return false;
+    }
+  })();
+  if (!dentro) await ejecutar("npx cf auth login", storefront);
   await ejecutar("npx astro build", storefront, env);
   await ejecutar("npx cf deploy --prebuilt", storefront, env);
   console.log(
