@@ -209,13 +209,42 @@ Las variables (`PUBLIC_*`) se leen al construir, desde `.env` o desde tu sistema
 
 **Importante:** las fichas de producto se generan al construir la web, así que son muy rápidas. Si cambias un precio, un texto o una foto en el panel, **vuelve a desplegar la web**. El stock no necesita redespliegue: se comprueba en directo al abrir la ficha y al pagar.
 
-## Lo que falta antes de vender
+## Lista para la puesta en marcha
 
-- **Tus datos fiscales** en `FACTURA_TITULAR`, `FACTURA_NIF` y `FACTURA_DIRECCION` (ver Facturas). Verifactu no hace falta hasta el 6 de octubre de 2028.
-- **Copias de seguridad** en el servidor: `COPIAS_CLAVE` y un bucket privado de R2 (ver Copias de seguridad).
-- **Fotos reales** de los prototipos, en lugar de las ilustraciones.
-- **Datos legales** en `storefront/src/tiendas/yunque.ts` y textos revisados por tu gestor (`storefront/src/legal/textos.ts`).
-- **Etiquetas de envío.** Se puede conectar Packlink o Sendcloud. Ahora marcas el envío a mano en el panel con su número de seguimiento.
+Lo que hay que hacer, en orden, antes de cobrar el primer pedido real.
+
+**Antes de nada**
+- [ ] Alta de autónomo (antes de la primera venta) y hablar con la gestoría.
+- [ ] Marca y dominio. Crear el repo de la marca desde esta plantilla (ver "Cambiar la marca o crear otra tienda").
+- [ ] Datos fiscales en `FACTURA_TITULAR`, `FACTURA_NIF` y `FACTURA_DIRECCION`. Verifactu no hace falta hasta el 6 de octubre de 2028.
+- [ ] Datos legales en `storefront/src/tiendas/<marca>.ts` y textos de `storefront/src/legal/textos.ts` revisados por la gestoría.
+- [ ] Fotos reales de producto en lugar de las ilustraciones.
+
+**Servidor y web**
+- [ ] Backend en un servidor siempre encendido con HTTPS (VPS con Docker o Medusa Cloud) y el panel con contraseña segura.
+- [ ] Web en Cloudflare con su dominio (ver "Despliegue").
+- [ ] Imágenes en R2 (ver "Imágenes en Cloudflare R2").
+- [ ] Emails con Resend: `RESEND_API_KEY`, remitente del dominio verificado y `EMAIL_AVISOS`.
+- [ ] Copias de seguridad: `COPIAS_DIARIAS=true`, `COPIAS_CLAVE` guardada fuera del servidor y un bucket privado de R2 (`COPIAS_S3_BUCKET`). Probar "Comprobar que se restaura" en el panel.
+- [ ] Devoluciones: `DEVOLUCIONES_DIRECCION` y `DIAS_DEVOLUCION`.
+
+**Stripe**
+- [ ] Activar la cuenta con NIF, cuenta bancaria e identidad. Mejor una cuenta nueva para la marca y dejar la de pruebas como está.
+- [ ] Solicitar **Bizum** (necesita aprobación).
+- [ ] Métodos de pago: dejar solo los que quieras (tarjeta, Apple Pay, Google Pay, Bizum y quizá Klarna). Decidir si se activa Link.
+- [ ] Claves `sk_live_` y `pk_live_` en el servidor y en la web. Nunca en el repositorio.
+- [ ] **Webhook** en Stripe → Desarrolladores → Webhooks: `https://TU-BACKEND/hooks/payment/stripe_stripe` con los eventos `payment_intent.*`, y su secreto en `STRIPE_WEBHOOK_SECRET`. Sin él, si un cliente aprueba un Bizum o un 3D Secure y cierra la web antes de volver, se le cobra pero el pedido no se crea.
+- [ ] Registrar el dominio en **Dominios del método de pago** para que salgan Apple Pay y Google Pay. Probarlos desde un iPhone y un Android.
+- [ ] Dejar solo Stripe en la región (`npx medusa exec ./src/scripts/activar-stripe.ts -- solo`) para que no aparezca el pago de prueba.
+
+**Prueba real final**
+- [ ] Comprar con tu propia tarjeta un pedido pequeño y comprobar que llegan el email y la factura.
+- [ ] Devolverlo desde la web y el panel y comprobar que el reembolso llega a la tarjeta y que sale la rectificativa. Stripe normalmente no devuelve su comisión.
+- [ ] Probar Bizum real y una cancelación.
+- [ ] Ejecutar las pruebas en GitHub (Actions) y que estén en verde.
+
+**Más adelante**
+- [ ] Etiquetas de envío con Packlink o Sendcloud. Ahora el envío se marca a mano en el panel con su número de seguimiento.
 
 ## Créditos
 
