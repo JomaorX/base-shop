@@ -33,6 +33,10 @@ jobs:
       MEDUSA_BACKEND_URL: http://localhost:9000
       TIENDA_WEB_URL: http://localhost:8000
       COOKIE_SOLO_HTTPS: "false"   # el backend de pruebas va por http://localhost, sin HTTPS
+      # Pagos con Stripe en modo prueba: solo si pones estos secretos en el repositorio
+      # (Settings → Secrets and variables → Actions). Sin ellos, esas pruebas se saltan.
+      STRIPE_API_KEY: ${{ secrets.STRIPE_SECRET_KEY_TEST }}
+      PUBLIC_STRIPE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY_TEST }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,7 +63,9 @@ jobs:
           cp -r copias .medusa/server/copias
           cd .medusa/server
           npm ci --omit=dev
-          npx medusa db:migrate
+          # Base de datos con el pago de prueba y, si hay clave, Stripe también (para probar los dos).
+          STRIPE_API_KEY= npx medusa db:migrate
+          if [ -n "$STRIPE_API_KEY" ]; then npx medusa exec ./src/scripts/activar-stripe.js; fi
           npx medusa user -e admin@ejemplo.com -p cambiar-esto
           nohup npx medusa start > ../../medusa.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:9000/health && break; sleep 2; done
@@ -68,7 +74,7 @@ jobs:
         working-directory: storefront
         run: |
           CLAVE=$(node -p "require('../backend/.medusa/server/.claves-tiendas.json').yunque.clave_publica")
-          printf "PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000\nPUBLIC_MEDUSA_PUBLISHABLE_KEY=%s\nPUBLIC_TIENDA=yunque\nDEFAULT_REGION=es\nPUBLIC_SITE_URL=http://localhost:8000\n" "$CLAVE" > .env
+          printf "PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000\nPUBLIC_MEDUSA_PUBLISHABLE_KEY=%s\nPUBLIC_TIENDA=yunque\nDEFAULT_REGION=es\nPUBLIC_SITE_URL=http://localhost:8000\nPUBLIC_STRIPE_KEY=%s\n" "$CLAVE" "$PUBLIC_STRIPE_KEY" > .env
           NODE_ENV= npx astro build
           nohup npx --yes serve -l 8000 .cloudflare/output/v1/workers/default/assets > ../serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:8000/es/ > /dev/null && break; sleep 1; done

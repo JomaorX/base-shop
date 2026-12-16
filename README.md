@@ -166,6 +166,18 @@ Si contratas la base de datos gestionada (Neon, Supabase…), ellos también hac
 
 Los métodos que redirigen al banco, como Bizum, vuelven a `/es/checkout/completar`, que termina el pedido.
 
+### Probar Stripe en modo prueba (sin cobrar nada)
+
+1. En stripe.com crea la cuenta. No hace falta activarla para el modo prueba. En **Desarrolladores → Claves de API**, con el interruptor **Modo de prueba** puesto, copia las dos claves. Tienen que empezar por `pk_test_` y `sk_test_`, **nunca** `pk_live_` ni `sk_live_`.
+2. Pon `STRIPE_API_KEY=sk_test_…` en `backend/.env` y `PUBLIC_STRIPE_KEY=pk_test_…` en `storefront/.env`.
+3. Cierra y vuelve a abrir `arrancar.bat`. Al ver la clave, activa Stripe en la región España, junto al pago de prueba. A mano sería `npx medusa exec ./src/scripts/activar-stripe.ts` desde `backend`.
+4. Compra en la web eligiendo **Tarjeta, Apple Pay, Google Pay o Bizum** con la tarjeta `4242 4242 4242 4242`, caducidad futura y cualquier CVC. Más tarjetas de prueba (rechazada, 3D Secure…) en https://docs.stripe.com/testing
+5. `npm run probar` ejecuta también `pruebas/stripe.spec.ts`. Comprueba tarjeta rechazada, pago, 3D Secure, devolución con reembolso a la tarjeta y cancelación con reembolso. Sin claves `_test_` esas pruebas se saltan.
+
+En GitHub, las mismas pruebas se ejecutan si añades los secretos `STRIPE_SECRET_KEY_TEST` y `STRIPE_PUBLISHABLE_KEY_TEST` en **Settings → Secrets and variables → Actions**.
+
+Para los métodos que confirman más tarde (Bizum) hacen falta los webhooks. En local se reciben con la [Stripe CLI](https://docs.stripe.com/stripe-cli): `stripe listen --forward-to localhost:9000/hooks/payment/stripe_stripe`. El secreto `whsec_…` que muestra va en `STRIPE_WEBHOOK_SECRET`.
+
 ## Imágenes en Cloudflare R2
 
 1. Crea un bucket en R2 con acceso público, o ponle un dominio propio como `img.tudominio.es`.

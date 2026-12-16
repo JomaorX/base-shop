@@ -34,6 +34,13 @@ await baseDeDatos();
 // Aplica las migraciones pendientes (por ejemplo, tras actualizar el código). Si no hay, tarda un momento.
 await ejecutar("npx medusa db:migrate", backend);
 
+// Si has puesto la clave de Stripe en backend/.env, lo activa como forma de pago (junto al pago de prueba).
+{
+  const env = fs.existsSync(path.join(backend, ".env")) ? fs.readFileSync(path.join(backend, ".env"), "utf8") : "";
+  if (/^\s*STRIPE_API_KEY\s*=\s*\S+/m.test(env))
+    await ejecutar("npx medusa exec ./src/scripts/activar-stripe.ts", backend).catch((e) => console.warn(`\n⚠ No se pudo activar Stripe: ${e.message}\n`));
+}
+
 const procesos = [];
 const lanzar = (nombre, color, cwd) => {
   const p = spawn("npm run dev", { cwd, shell: true, env: process.env });

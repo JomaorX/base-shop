@@ -6,6 +6,17 @@ import { expect, type Page, type APIRequestContext } from "@playwright/test";
 export const BACKEND = process.env.BACKEND_URL || "http://localhost:9000";
 export const PAIS = "es";
 
+/** Lee una variable del .env de la web (storefront/.env). */
+export function envWeb(clave: string): string | undefined {
+  if (process.env[clave]) return process.env[clave];
+  try {
+    const txt = fs.readFileSync(path.join(process.cwd(), "storefront", ".env"), "utf8");
+    return txt.match(new RegExp(`^${clave}=(.*)$`, "m"))?.[1]?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Lee una variable del .env del backend (para firmar enlaces como lo hace el servidor). */
 export function envBackend(clave: string): string | undefined {
   if (process.env[clave]) return process.env[clave];
@@ -70,6 +81,10 @@ export async function anadirPrimerProducto(page: Page) {
 export async function pagar(page: Page) {
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByRole("button", { name: "Continuar al pago" }).click();
+  // Si Stripe también está activado, hay que elegir el pago de prueba.
+  const prueba = page.getByRole("radio", { name: /Pago de prueba/ });
+  await expect(prueba.or(page.getByRole("button", { name: /Pagar y confirmar/ })).first()).toBeVisible();
+  if (await prueba.count()) await prueba.check();
   await expect(page.getByRole("button", { name: /Pagar y confirmar/ })).toBeEnabled();
   await page.getByRole("button", { name: /Pagar y confirmar/ }).click();
   await page.waitForURL(`**/${PAIS}/pedido/confirmado**`);
