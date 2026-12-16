@@ -61,7 +61,9 @@ async function tarjeta(page: Page, numero: string) {
 /** Espera la página de "pedido confirmado"; si no llega, cuenta qué pone la página de pago. */
 async function esperarConfirmacion(page: Page) {
   try {
-    await esperarConfirmacion(page);
+    // Comprobamos la dirección (no el evento de carga, que puede haber pasado ya).
+    await expect(page).toHaveURL(new RegExp(`/${PAIS}/pedido/confirmado`), { timeout: 60_000 });
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pedido_id")), { timeout: 15_000 }).toBeTruthy();
   } catch {
     const pago = await page.locator("section", { hasText: "3. Pago" }).innerText().catch(() => "(no se ve la sección de pago)");
     const marcos = page.frames().map((f) => `${f.name() || "(sin nombre)"} ${f.url().slice(0, 80)}`);
