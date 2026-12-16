@@ -96,7 +96,7 @@ function herramientas() {
     return {
       donde: `contenedor ${contenedor}`,
       volcar: (base, foto) => ["docker", ["exec", "-i", contenedor, "pg_dump", "-U", usuario, "-d", base, "-Fc", "--no-owner", "--no-privileges", ...(foto ? [`--snapshot=${foto}`] : [])]],
-      restaurar: (base) => ["docker", ["exec", "-i", contenedor, "pg_restore", "-U", usuario, "-d", base, "--no-owner", "--no-privileges", "--exit-on-error"]],
+      restaurar: (base) => ["docker", ["exec", "-i", contenedor, "pg_restore", "-U", usuario, "-d", base, "--no-owner", "--no-privileges"]],
     }
   }
   if (!existe("pg_dump"))
@@ -108,7 +108,7 @@ function herramientas() {
   return {
     donde: "pg_dump instalado",
     volcar: (base, foto) => ["pg_dump", [`--dbname=${urlBase(base)}`, "-Fc", "--no-owner", "--no-privileges", ...(foto ? [`--snapshot=${foto}`] : [])]],
-    restaurar: (base) => ["pg_restore", [`--dbname=${urlBase(base)}`, "--no-owner", "--no-privileges", "--exit-on-error"]],
+    restaurar: (base) => ["pg_restore", [`--dbname=${urlBase(base)}`, "--no-owner", "--no-privileges"]],
   }
 }
 
@@ -123,12 +123,13 @@ function ejecutar([cmd, args], { entrada, salida } = {}) {
     if (salida) tuberias.push(pipeline(p.stdout, fs.createWriteStream(salida)))
     p.on("error", mal)
     p.on("close", async (codigo) => {
-      try {
-        await Promise.all(tuberias)
-      } catch (e) {
-        return mal(e)
-      }
-      codigo === 0 ? ok() : mal(new Fallo(`${path.basename(cmd)} ha fallado (código ${codigo}):\n${errores.trim().slice(-1500)}`))
+      // Si el programa falla, lo que importa es su error (no que dejara de leer lo que le mandábamos).
+      const fallo = await Promise.all(tuberias).then(() => null, (e) => e)
+      if (codigo === 0 && fallo) return mal(fallo)
+      if (codigo === 0) return ok()
+      const e = new Fallo(`${path.basename(cmd)} ha fallado (código ${codigo}):\n${errores.trim().slice(-1500)}`)
+      e.errores = errores
+      mal(e)
     })
   })
 }
@@ -507,7 +508,18 @@ export async function restaurar(cual, { en, reemplazar = false } = {}) {
       await hacer()
     }
     await crearBase(destino)
-    await ejecutar(herramientas().restaurar(destino), { entrada: volcado })
+    try {
+      await ejecutar(herramientas().restaurar(destino), { entrada: volcado })
+    } catch (e) {
+      // Un pg_restore más nuevo que la base de datos manda ajustes que esta no conoce
+      // (p. ej. "transaction_timeout" de PostgreSQL 17 contra una 16). No afectan a los datos:
+      // se ignoran, y la comparación de abajo comprueba que no falta nada.
+      const graves = String(e?.errores ?? "")
+        .split("\n")
+        .filter((l) => /error:/i.test(l) && !/unrecognized configuration parameter|errors ignored on restore/i.test(l))
+      if (!e?.errores || graves.length) throw e
+      log("  (pg_restore avisó de ajustes que esta versión de PostgreSQL no conoce: no afectan a los datos)")
+    }
   } finally {
     if (temporal) fs.rmSync(temporal, { force: true })
   }
