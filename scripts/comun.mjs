@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,5 +17,10 @@ export const ejecutar = (cmd, cwd = raiz, env = {}) =>
 
 export const baseDeDatos = async () => {
   if (process.env.SIN_DOCKER) return;
+  // Si Docker Desktop no está abierto, avisamos claro en vez de soltar el error de Docker.
+  if (spawnSync("docker", ["info"], { stdio: "ignore", shell: true }).status !== 0) {
+    console.error("\n✗ Docker no está en marcha. Abre Docker Desktop, espera a que ponga «Engine running» y vuelve a ejecutar: npm run dev\n");
+    process.exit(1);
+  }
   await ejecutar("docker compose -f docker-compose.dev.yml up -d --wait");
 };
