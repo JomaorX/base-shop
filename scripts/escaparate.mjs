@@ -7,7 +7,7 @@
 //
 // Necesita la tienda arrancada (npm run dev) en otra terminal: al compilar, la web lee los
 // productos y las fotos del backend y los deja dentro de la propia web.
-import { execSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { ejecutar, storefront } from "./comun.mjs";
@@ -44,17 +44,16 @@ fs.writeFileSync(
 const env = { PUBLIC_ESCAPARATE: "true", ...(tienda ? { PUBLIC_TIENDA: tienda, PUBLIC_MEDUSA_PUBLISHABLE_KEY: clave } : {}) };
 try {
   // La primera vez abre el navegador para entrar en tu cuenta de Cloudflare.
-  // (cf auth whoami no falla si no has entrado: hay que mirar lo que dice.)
-  const dentro = (() => {
-    try {
-      return !/not authenticated/i.test(execSync("npx cf auth whoami", { cwd: storefront, encoding: "utf8", stdio: "pipe" }));
-    } catch {
-      return false;
-    }
-  })();
+  // «cf auth whoami» no falla si no has entrado, y el aviso sale por stderr: miramos las dos salidas.
+  const quien = spawnSync("npx cf auth whoami", { cwd: storefront, shell: true, encoding: "utf8" });
+  const dentro = quien.status === 0 && !/not authenticated|no authentication|log in/i.test(`${quien.stdout}\n${quien.stderr}`);
   if (!dentro) await ejecutar("npx cf auth login", storefront);
   await ejecutar("npx astro build", storefront, env);
-  await ejecutar("npx cf deploy --prebuilt", storefront, env);
+  await ejecutar("npx cf deploy --prebuilt", storefront, env).catch(async () => {
+    console.log("\nNo se pudo subir. Probamos a entrar en Cloudflare y repetimos…");
+    await ejecutar("npx cf auth login", storefront);
+    await ejecutar("npx cf deploy --prebuilt", storefront, env);
+  });
   console.log(
     `\n✓ Escaparate publicado. La dirección sale justo arriba (…workers.dev).` +
       (url ? "" : `\n  Para que las vistas previas al compartir (WhatsApp, redes) salgan bien, repite con:\n  npm run escaparate -- --url <esa dirección>`) +
