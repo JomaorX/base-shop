@@ -88,6 +88,10 @@ jobs:
         env: { COPIAS_CLAVE: clave-de-pruebas }
         run: node backend/copias/copias.mjs probar
 
+      - name: Registro del backend si algo falla
+        if: failure()
+        run: tail -n 150 backend/medusa.log || true
+
       - name: Guardar informe si algo falla
         if: failure()
         uses: actions/upload-artifact@v4

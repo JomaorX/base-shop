@@ -37,6 +37,7 @@ async function marco(page: Page, limite = 40_000): Promise<Frame> {
 }
 
 async function hastaElPago(page: Page, email: string) {
+  vigilar(page);
   await anadirPrimerProducto(page);
   await page.getByRole("link", { name: "Tramitar pedido" }).click();
   await rellenarEnvio(page, { email });
@@ -58,6 +59,19 @@ async function tarjeta(page: Page, numero: string) {
   if (await pais.count()) await pais.selectOption("ES");
 }
 
+/** Apunta las llamadas al backend y los mensajes de la consola, para el diagnóstico. */
+const registro = new WeakMap<Page, string[]>();
+function vigilar(page: Page) {
+  const r: string[] = [];
+  registro.set(page, r);
+  page.on("console", (m) => r.push(`consola ${m.type()}: ${m.text().slice(0, 200)}`));
+  page.on("pageerror", (e) => r.push(`error JS: ${e.message.slice(0, 200)}`));
+  page.on("response", (x) => {
+    if (/localhost:9000|stripe\.com\/v1/.test(x.url())) r.push(`${x.request().method()} ${x.url().replace(/\?.*/, "").slice(0, 110)} → ${x.status()}`);
+  });
+  page.on("requestfailed", (q) => r.push(`FALLA ${q.method()} ${q.url().slice(0, 110)}: ${q.failure()?.errorText}`));
+}
+
 /** Espera la página de "pedido confirmado"; si no llega, cuenta qué pone la página de pago. */
 async function esperarConfirmacion(page: Page) {
   try {
@@ -67,7 +81,8 @@ async function esperarConfirmacion(page: Page) {
   } catch {
     const pago = await page.locator("section", { hasText: "3. Pago" }).innerText().catch(() => "(no se ve la sección de pago)");
     const marcos = page.frames().map((f) => `${f.name() || "(sin nombre)"} ${f.url().slice(0, 80)}`);
-    throw new Error(`No se llegó a la confirmación. URL: ${page.url()}\nSección de pago: ${pago}\nMarcos:\n  ${marcos.join("\n  ")}`);
+    const r = (registro.get(page) ?? []).slice(-40);
+    throw new Error(`No se llegó a la confirmación. URL: ${page.url()}\nSección de pago: ${pago}\nMarcos:\n  ${marcos.join("\n  ")}\nÚltimo registro:\n  ${r.join("\n  ")}`);
   }
 }
 
