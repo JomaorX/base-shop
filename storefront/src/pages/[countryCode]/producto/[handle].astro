@@ -44,6 +44,8 @@ const specs = leerSpecs(meta.specs);
 const spec = Object.fromEntries(specs);
 // Datos rápidos bajo el precio, al estilo de las mejores fichas (cada tienda dice cuáles).
 const chips = (tienda.ficha.chips?.(spec) ?? []).filter(Boolean) as string[];
+// Guía de tallas: solo si el producto tiene opción de talla.
+const guia = tienda.ficha.guiaTallas && product.options?.some((o) => /talla/i.test(o.title ?? "")) ? tienda.ficha.guiaTallas : undefined;
 const { ruta, titulo: tituloCatalogo, plural } = tienda.catalogo;
 
 const { cheapestPrice } = getProductPrice({ productVariants: product.variants as any });
@@ -146,6 +148,7 @@ const jsonLd = {
           personalizacion={meta.personalizacion}
           opcionPrincipal={(meta as any).opcion_principal ?? tienda.catalogo.opcionPrincipal}
           parametro={tienda.catalogo.parametro}
+          enlaceGuia={guia ? "#guia-tallas" : undefined}
           imagenesVariante={meta.imagenes_variante}
           coloresVariante={meta.colores_variante}
           miniaturas={miniaturas}
@@ -207,14 +210,38 @@ const jsonLd = {
             <h2 class="mt-3 text-[clamp(38px,4.6vw,60px)]">Ficha técnica</h2>
             {tienda.ficha.ayudaFicha?.(spec) && <p class="mt-5 max-w-[38ch] text-[15.5px] leading-relaxed text-suave">{tienda.ficha.ayudaFicha(spec)}</p>}
           </div>
-          <dl class="grid gap-x-10 sm:grid-cols-2">
-            {specs.map(([k, v]) => (
-              <div class="flex justify-between gap-6 border-b border-linea py-4 text-[15px]">
-                <dt class="text-suave">{k}</dt>
-                <dd class="text-right font-medium">{v}</dd>
+          <div>
+            <dl class="grid gap-x-10 sm:grid-cols-2">
+              {specs.map(([k, v]) => (
+                <div class="flex justify-between gap-6 border-b border-linea py-4 text-[15px]">
+                  <dt class="text-suave">{k}</dt>
+                  <dd class="text-right font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {guia && (
+              <div id="guia-tallas" class="mt-14 scroll-mt-28">
+                <h3 class="text-[30px]">{guia.titulo}</h3>
+                {guia.texto && <p class="mt-2 text-[14.5px] text-suave">{guia.texto}</p>}
+                <div class="mt-5 overflow-x-auto">
+                  <table class="w-full min-w-[420px] text-left text-[15px] tabular-nums">
+                    <thead>
+                      <tr class="border-b border-tinta">
+                        {guia.cabecera.map((h) => <th scope="col" class="py-3 pr-4 font-medium">{h}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {guia.filas.map((f) => (
+                        <tr class="border-b border-linea">
+                          {f.map((x, i) => (i === 0 ? <th scope="row" class="py-3 pr-4 font-medium">{x}</th> : <td class="py-3 pr-4 text-tinta/80">{x}</td>))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            ))}
-          </dl>
+            )}
+          </div>
         </div>
       </section>
     )
@@ -227,7 +254,7 @@ const jsonLd = {
       <section class="envoltorio py-20 lg:py-24">
         <div class="mb-10 flex flex-wrap items-end justify-between gap-4">
           <h2 class="text-[clamp(36px,4.2vw,56px)]">Descubre otras gamas</h2>
-          <a href={`${c}/${ruta}`} class="enlace-flecha">Ver todos los {plural}</a>
+          <a href={`${c}/${ruta}`} class="enlace-flecha">Ver {tienda.catalogo.todos.toLowerCase()}</a>
         </div>
         <ul class="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4">
           {otros.map((t) => (

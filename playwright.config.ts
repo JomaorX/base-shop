@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
  * lo haría una persona. Necesitan la tienda arrancada (npm run dev).
  *   npm run probar            → todas, sin ver el navegador
  *   npm run probar -- --ui    → con una ventana para verlas paso a paso
+ * Las de la tienda Hilo necesitan su web: npm run dev -- hilo (si no está, se saltan).
  */
 export default defineConfig({
   testDir: "./pruebas",
@@ -23,7 +24,13 @@ export default defineConfig({
     ...(process.env.PW_CHROME ? { channel: "chrome" } : {}),
   },
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } }, testIgnore: /hilo/ },
     { name: "movil", use: { ...devices["Pixel 7"] }, testMatch: /navegacion/ },
+    // Segunda tienda de ejemplo (camisetas): npm run dev -- hilo la sirve en el puerto 8001.
+    {
+      name: "hilo",
+      testMatch: /hilo/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 }, baseURL: process.env.HILO_URL || "http://localhost:8001" },
+    },
   ],
 });

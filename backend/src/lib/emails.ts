@@ -21,7 +21,8 @@ async function fotos(container: MedusaContainer, productIds: string[]) {
 }
 const fotoDe = (p: any, variante?: string | null) => {
   if (!p) return null
-  const idx = variante ? p.metadata?.imagenes_variante?.[variante] : undefined
+  // Con varias opciones el título es "Negro / M": la foto va por la primera (el color).
+  const idx = variante ? p.metadata?.imagenes_variante?.[variante.split(" / ")[0]] : undefined
   const imgs = [...(p.images ?? [])].sort((a: any, b: any) => (a.rank ?? 0) - (b.rank ?? 0))
   return urlAbsoluta((idx !== undefined ? imgs[idx]?.url : undefined) ?? p.thumbnail ?? imgs[0]?.url)
 }

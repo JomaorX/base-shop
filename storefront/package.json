@@ -12,6 +12,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/react": "^7.1.10",
+    "@fontsource/bricolage-grotesque": "^5.3.2",
     "@fontsource/instrument-sans": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",

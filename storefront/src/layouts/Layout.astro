@@ -37,7 +37,7 @@ const imagenOgOrigen = ESCAPARATE && image && /^https?:/.test(image) ? (await ge
 const imagenOg = new URL(imagenOgOrigen ?? tienda.imagenes.og.src, Astro.site ?? Astro.url.origin).href;
 // Lo que necesita el menú (sin funciones ni fotos, que van al navegador).
 const { ruta, titulo, plural, variante } = tienda.catalogo;
-const catalogo = { ruta, titulo, plural, variante };
+const catalogo = { ruta, titulo, plural, variante, todos: tienda.catalogo.todos };
 
 const pageTitle = title ? `${title} · ${tienda.nombre}` : `${tienda.nombre} · ${tienda.lema}`;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
@@ -93,6 +93,8 @@ const vars = [
   `--t-acento-tinta:${t.acentoTinta}`,
   `--t-fuente-titulos:"${t.fuenteTitulos}"`,
   `--t-fuente-texto:"${t.fuenteTexto}"`,
+  `--t-peso-titulos:${t.pesoTitulos ?? 400}`,
+  `--t-espaciado-titulos:${t.espaciadoTitulos ?? "-0.012em"}`,
 ].join(";");
 
 const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;

@@ -18,6 +18,7 @@ const yunque: ConfigTienda = {
     titulo: "Relojes",
     singular: "reloj",
     plural: "relojes",
+    todos: "Todos los relojes",
     variante: { singular: "esfera", plural: "esferas" },
     opcionPrincipal: "Esfera",
     parametro: "esfera",

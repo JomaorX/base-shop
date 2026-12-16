@@ -42,8 +42,8 @@ await ejecutar("npx medusa db:migrate", backend);
 }
 
 const procesos = [];
-const lanzar = (nombre, color, cwd) => {
-  const p = spawn("npm run dev", { cwd, shell: true, env: process.env });
+const lanzar = (nombre, color, cwd, cmd = "npm run dev", env = {}) => {
+  const p = spawn(cmd, { cwd, shell: true, env: { ...process.env, ...env } });
   const pre = `\x1b[${color}m[${nombre}]\x1b[0m `;
   const escribir = (d) =>
     String(d)
@@ -60,7 +60,33 @@ lanzar("backend", "36", backend);
 // La web pide los productos al backend al arrancar: le damos unos segundos.
 setTimeout(() => lanzar("tienda ", "33", storefront), 8000);
 
-console.log("\nTienda: http://localhost:8000/es  ·  Panel: http://localhost:9000/app\n");
+// Otras tiendas: npm run dev -- hilo  → la web de Hilo en http://localhost:8001
+const otras = process.argv.slice(2).filter((a) => !a.startsWith("-"));
+const claves = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(backend, ".claves-tiendas.json"), "utf8"));
+  } catch {
+    return {};
+  }
+})();
+const enlaces = ["Tienda: http://localhost:8000/es"];
+otras.forEach((slug, i) => {
+  const clave = claves[slug]?.clave_publica;
+  if (!clave) return console.warn(`\n⚠ No conozco la tienda "${slug}" (no está en backend/.claves-tiendas.json).`);
+  const puerto = 8001 + i;
+  enlaces.push(`${slug}: http://localhost:${puerto}/es`);
+  setTimeout(
+    () =>
+      lanzar(slug.padEnd(7).slice(0, 7), "35", storefront, `npx astro dev --port ${puerto}`, {
+        PUBLIC_TIENDA: slug,
+        PUBLIC_MEDUSA_PUBLISHABLE_KEY: clave,
+        PUBLIC_SITE_URL: `http://localhost:${puerto}`,
+      }),
+    9000 + i * 1000,
+  );
+});
+
+console.log(`\n${enlaces.join("  ·  ")}  ·  Panel: http://localhost:9000/app\n`);
 
 const parar = () => {
   // Si Astro se arrancó en segundo plano (pasa al lanzarlo desde algunas herramientas), lo paramos también.

@@ -20,7 +20,7 @@ const gamas = gamasDe(productos);
 const tarjetas = tarjetasDe(productos, countryCode!, await opinionesDe());
 ---
 
-<Layout title={titulo} description={`Todos los ${plural} de ${tienda.nombre}. ${tienda.descripcion}`}>
+<Layout title={titulo} description={`${tienda.catalogo.todos} de ${tienda.nombre}. ${tienda.descripcion}`}>
   <section class="envoltorio pb-8 pt-12 lg:pt-16">
     <nav class="text-[13px] text-suave" aria-label="Migas de pan">
       <a href={`/${countryCode}`} class="hover:text-tinta">Inicio</a><span class="mx-2">/</span><span class="text-tinta">{titulo}</span>

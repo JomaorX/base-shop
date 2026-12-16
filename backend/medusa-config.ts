@@ -85,6 +85,13 @@ if (REDIS_URL && IS_PROD) {
   )
 }
 
+/**
+ * En tu ordenador cada tienda va en su puerto (Yunque en 8000, Hilo en 8001…): se añaden
+ * solas para no tener que tocar STORE_CORS. En producción solo vale lo que diga el .env.
+ */
+const conWebsLocales = (lista?: string) =>
+  IS_PROD ? lista! : [...new Set([...(lista ?? "").split(",").filter(Boolean), "http://localhost:8000", "http://localhost:8001", "http://localhost:8002"])].join(",")
+
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
@@ -94,9 +101,9 @@ module.exports = defineConfig({
     // arrancan el backend en modo producción pero en http://localhost: allí (y solo allí) se relaja.
     cookieOptions: process.env.COOKIE_SOLO_HTTPS === "false" ? { secure: false, sameSite: "lax" } : undefined,
     http: {
-      storeCors: process.env.STORE_CORS!,
+      storeCors: conWebsLocales(process.env.STORE_CORS),
       adminCors: process.env.ADMIN_CORS!,
-      authCors: process.env.AUTH_CORS!,
+      authCors: conWebsLocales(process.env.AUTH_CORS),
       jwtSecret: process.env.JWT_SECRET || "supersecret",
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
     },

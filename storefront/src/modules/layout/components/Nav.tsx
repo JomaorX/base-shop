@@ -22,7 +22,7 @@ interface NavProps {
   nombre: string;
   gamas?: GamaMenu[];
   /** Palabras del catálogo de la tienda (relojes/esferas, camisetas/colores…). */
-  catalogo: { ruta: string; titulo: string; plural: string; variante: { singular: string; plural: string } };
+  catalogo: { ruta: string; titulo: string; plural: string; todos: string; variante: { singular: string; plural: string } };
   /** Frase del desplegable de gamas. */
   lemaGamas?: string;
 }
@@ -205,7 +205,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
                 <p className="mt-3 font-titulos text-[34px] leading-[1.05]">{lemaGamas ?? "Nuestras gamas"}</p>
               </div>
               <a href={`${c}/${catalogo.ruta}`} className="enlace-flecha mt-6" tabIndex={panel ? 0 : -1}>
-                Ver todos los {catalogo.plural} <Flecha />
+                Ver {catalogo.todos.toLowerCase()} <Flecha />
               </a>
             </div>
             <ul className="grid grid-cols-4 gap-5">
@@ -269,7 +269,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
           </ul>
           <ul className="mt-8 divide-y divide-linea border-y border-linea">
             {[
-              { href: `${c}/${catalogo.ruta}`, texto: `Todos los ${catalogo.plural}` },
+              { href: `${c}/${catalogo.ruta}`, texto: catalogo.todos },
               ...(ESCAPARATE ? [] : [{ href: `${c}/cuenta`, texto: "Mi cuenta" }, { href: `${c}/mi-pedido`, texto: "Seguir mi pedido" }]),
               { href: `${c}#nosotros`, texto: "Nosotros" },
               { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },

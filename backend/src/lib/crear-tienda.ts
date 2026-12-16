@@ -15,7 +15,7 @@ import {
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows"
-import type { DefinicionTienda } from "../tiendas/tipos"
+import type { DefinicionTienda, ProductoTienda } from "../tiendas/tipos"
 
 const MIME: Record<string, string> = {
   ".webp": "image/webp",
@@ -38,6 +38,24 @@ async function subirImagen(container: MedusaContainer, ruta: string) {
     },
   ])
   return file.url
+}
+
+/**
+ * Variantes de un producto: una por valor de la opción principal o, si hay segunda opción
+ * (talla), una por cada combinación: "Negro / M", SKU CAM-NEGRO-M.
+ */
+export function combinaciones(p: ProductoTienda) {
+  return p.variantes.flatMap((v) =>
+    p.opcion2
+      ? p.opcion2.valores.map((t) => ({
+          titulo: `${v.valor} / ${t}`,
+          sku: `${v.sku}-${t.toUpperCase().replace(/[^A-Z0-9]+/g, "")}`,
+          opciones: { [p.opcion]: v.valor, [p.opcion2!.nombre]: t },
+          precio: v.precio,
+          stock: p.opcion2!.stock?.[t] ?? v.stock,
+        }))
+      : [{ titulo: v.valor, sku: v.sku, opciones: { [p.opcion]: v.valor }, precio: v.precio, stock: v.stock }]
+  )
 }
 
 /**
@@ -109,6 +127,7 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
       metadata: {
         tienda: def.slug,
         orden,
+        opcion_principal: p.opcion,
         ...(p.metadata ?? {}),
         // Qué foto enseñar al elegir cada variante, y su color de muestra.
         imagenes_variante: Object.fromEntries(
@@ -117,13 +136,16 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
         colores_variante: Object.fromEntries(p.variantes.filter((v) => v.color).map((v) => [v.valor, v.color])),
       },
       sales_channels: [{ id: canal.id }],
-      options: [{ title: p.opcion, values: p.variantes.map((v) => v.valor) }],
-      variants: p.variantes.map((v) => ({
-        title: v.valor,
-        sku: v.sku,
+      options: [
+        { title: p.opcion, values: p.variantes.map((v) => v.valor) },
+        ...(p.opcion2 ? [{ title: p.opcion2.nombre, values: p.opcion2.valores }] : []),
+      ],
+      variants: combinaciones(p).map((c) => ({
+        title: c.titulo,
+        sku: c.sku,
         manage_inventory: true,
-        options: { [p.opcion]: v.valor },
-        prices: [{ amount: v.precio, currency_code: "eur" }],
+        options: c.opciones,
+        prices: [{ amount: c.precio, currency_code: "eur" }],
       })),
     })
   }
@@ -133,7 +155,7 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
   })
 
   // Stock inicial
-  const skus = new Map(def.productos.flatMap((p) => p.variantes.map((v) => [v.sku, v.stock] as const)))
+  const skus = new Map(def.productos.flatMap((p) => combinaciones(p).map((c) => [c.sku, c.stock] as const)))
   const { data: items } = await query.graph({
     entity: "inventory_item",
     fields: ["id", "sku"],

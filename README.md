@@ -58,7 +58,7 @@ Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve par
 
 ## Pruebas automáticas
 
-Hay 24 pruebas que usan la tienda como una persona. Hacen compras normales, con código de descuento y con NIF. Comprueban el bloqueo a Canarias, las facturas y rectificativas, el envío con seguimiento, las opiniones, los emails, la navegación en móvil y el SEO. Pásalas antes de publicar cualquier cambio.
+Hay unas 50 pruebas que usan la tienda como una persona. Hacen compras normales, con código de descuento y con NIF. Comprueban el bloqueo a Canarias, las facturas y rectificativas, devoluciones, el envío con seguimiento, las opiniones, los emails, la navegación en móvil, el SEO, las copias de seguridad y los pagos con Stripe en modo prueba (si hay claves). Las de la segunda tienda (Hilo: color y talla, y que cada web vea solo sus productos) se pasan si está arrancada con `npm run dev -- hilo`; si no, se saltan. Pásalas antes de publicar cualquier cambio.
 
 Con la tienda arrancada (`npm run dev` o `arrancar.bat`), en otra terminal:
 
@@ -86,6 +86,18 @@ Al subir el código a GitHub, `.github/workflows/pruebas.yml` hace lo mismo en c
 
 **Las imágenes de la portada** (`storefront/src/assets/`) salen de `tools/componer_portada.py`, y las de producto de `tools/render_catalogo.py`. Cuando tengas fotos reales, cámbialas: las de producto mejor en PNG o WebP **con fondo transparente** y el reloj centrado, para que luzcan sobre el color de su gama.
 
+**Hay dos tiendas de ejemplo** sobre la misma base, para comprobar que vale para cualquier producto:
+
+| | Yunque | Hilo |
+|---|---|---|
+| Producto | relojes automáticos | camisetas de algodón orgánico |
+| Variantes | una opción (esfera) | dos opciones (color × talla) |
+| Catálogo | `/es/relojes` | `/es/camisetas` |
+| En tu ordenador | http://localhost:8000 | http://localhost:8001 (con `npm run dev -- hilo`) |
+| Configuración | `*/src/tiendas/yunque.ts` | `*/src/tiendas/hilo.ts` |
+
+Lo que cambia de una a otra está en su configuración de la web (`catalogo`: ruta y nombres; `imagenes`; `ficha`: chips, cuidados, devolución y **guía de tallas**; `garantia`; `tema`, con fuentes y grosor de los titulares). Con dos opciones, la principal (`opcionPrincipal`, por ejemplo «Color») hace las tarjetas del catálogo y la otra (la talla) se elige en la ficha. Hilo se crea sola al arrancar (`backend/src/migration-scripts/tienda-hilo.ts`); sus imágenes salen de `tools/render_camisetas.py`.
+
 **Para crear otra tienda** (otro producto u otra marca):
 
 1. **Productos:** copia `backend/src/tiendas/yunque.ts` como `backend/src/tiendas/<nueva>.ts`, cambia los productos y pon sus fotos en `backend/demo/`. Luego ejecuta:
@@ -94,7 +106,8 @@ Al subir el código a GitHub, `.github/workflows/pruebas.yml` hace lo mismo en c
    ```
    Esto crea su canal de venta, su clave pública, los productos y el stock. También puedes crear productos a mano desde el panel y asignarlos al canal.
 2. **Web:** copia `storefront/src/tiendas/yunque.ts` como `<nueva>.ts` y regístrala en `storefront/src/tiendas/index.ts`.
-3. **Despliegue:** despliega la web con `PUBLIC_TIENDA=<nueva>` y su clave pública. Será un Worker aparte en Cloudflare, con su dominio.
+3. **Probarla en tu ordenador:** `npm run dev -- <nueva>` la sirve en http://localhost:8001 (puedes poner varias: `npm run dev -- hilo <nueva>` → 8001, 8002…).
+4. **Despliegue:** despliega la web con `PUBLIC_TIENDA=<nueva>` y su clave pública. Será un Worker aparte en Cloudflare, con su dominio.
 
 Todas las tiendas comparten un mismo panel, almacén y sistema de pedidos.
 

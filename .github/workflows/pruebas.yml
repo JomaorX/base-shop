@@ -27,9 +27,9 @@ jobs:
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: secreto-de-pruebas
       COOKIE_SECRET: secreto-de-pruebas
-      STORE_CORS: http://localhost:8000
+      STORE_CORS: http://localhost:8000,http://localhost:8001
       ADMIN_CORS: http://localhost:9000
-      AUTH_CORS: http://localhost:9000,http://localhost:8000
+      AUTH_CORS: http://localhost:9000,http://localhost:8000,http://localhost:8001
       MEDUSA_BACKEND_URL: http://localhost:9000
       TIENDA_WEB_URL: http://localhost:8000
       COOKIE_SOLO_HTTPS: "false"   # el backend de pruebas va por http://localhost, sin HTTPS
@@ -76,8 +76,14 @@ jobs:
           CLAVE=$(node -p "require('../backend/.medusa/server/.claves-tiendas.json').yunque.clave_publica")
           printf "PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000\nPUBLIC_MEDUSA_PUBLISHABLE_KEY=%s\nPUBLIC_TIENDA=yunque\nDEFAULT_REGION=es\nPUBLIC_SITE_URL=http://localhost:8000\nPUBLIC_STRIPE_KEY=%s\n" "$CLAVE" "$PUBLIC_STRIPE_KEY" > .env
           NODE_ENV= npx astro build
-          nohup npx --yes serve -l 8000 .cloudflare/output/v1/workers/default/assets > ../serve.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf localhost:8000/es/ > /dev/null && break; sleep 1; done
+          cp -r .cloudflare/output/v1/workers/default/assets ../web-yunque
+          nohup npx --yes serve -l 8000 ../web-yunque > ../serve.log 2>&1 &
+          # Segunda tienda (Hilo, camisetas) con la misma base: lo que va en el entorno manda sobre el .env.
+          HILO=$(node -p "require('../backend/.medusa/server/.claves-tiendas.json').hilo.clave_publica")
+          NODE_ENV= PUBLIC_TIENDA=hilo PUBLIC_MEDUSA_PUBLISHABLE_KEY=$HILO PUBLIC_SITE_URL=http://localhost:8001 npx astro build
+          cp -r .cloudflare/output/v1/workers/default/assets ../web-hilo
+          nohup npx --yes serve -l 8001 ../web-hilo > ../serve-hilo.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/es/ > /dev/null && curl -sf localhost:8001/es/ > /dev/null && break; sleep 1; done
 
       - name: Pruebas de compra
         run: |

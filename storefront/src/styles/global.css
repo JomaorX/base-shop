@@ -40,9 +40,9 @@
   body { overflow-x: clip; }
   h1, h2, h3, .titulo {
     font-family: var(--font-titulos);
-    font-weight: 400;
+    font-weight: var(--t-peso-titulos, 400);
     line-height: 1.04;
-    letter-spacing: -0.012em;
+    letter-spacing: var(--t-espaciado-titulos, -0.012em);
     text-wrap: balance;
   }
   h1 em, h2 em, .titulo em { font-style: italic; }

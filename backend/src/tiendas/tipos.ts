@@ -10,7 +10,7 @@ export type ProductoTienda = {
   coleccion?: string
   /** Rutas de imágenes dentro de backend/demo (o URLs absolutas). */
   imagenes: string[]
-  /** Nombre de la opción (ej. "Esfera") y sus variantes. */
+  /** Nombre de la opción principal (ej. "Esfera", "Color") y sus variantes: cada una con su foto. */
   opcion: string
   variantes: {
     valor: string
@@ -22,6 +22,11 @@ export type ProductoTienda = {
     /** Color para el círculo de muestra en la web (ej. "#1E3456"). */
     color?: string
   }[]
+  /**
+   * Segunda opción (ej. "Talla": S, M, L…). Cada variante de arriba se combina con cada valor:
+   * Negro / S, Negro / M… El SKU lleva el valor al final (CAM-NEGRO-M) y el stock puede ir por talla.
+   */
+  opcion2?: { nombre: string; valores: string[]; stock?: Record<string, number> }
   /**
    * Datos extra que la tienda pinta en la ficha. `specs` se muestra como tabla
    * (en este orden); `personalizacion` activa el campo de grabado.

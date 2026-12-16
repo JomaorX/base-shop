@@ -22,7 +22,7 @@ const ListaEsperaPage = () => {
       <div className="px-6 py-4">
         <Heading level="h1">Lista de espera</Heading>
         <Text className="text-ui-fg-subtle mt-1">
-          Gente que quiere que la avises cuando vuelva un reloj o cuando saques novedades.
+          Gente que quiere que la avises cuando vuelva un producto o cuando saques novedades.
         </Text>
       </div>
       {resumen.length > 0 && (

@@ -13,6 +13,8 @@ export type ConfigTienda = {
     titulo: string;
     singular: string;
     plural: string;
+    /** "Todos los relojes", "Todas las camisetas": el género cambia según el producto. */
+    todos: string;
     /** Lo que distingue cada tarjeta del catálogo (la opción principal del producto): esfera, color… */
     variante: { singular: string; plural: string };
     /** Nombre de la opción principal en Medusa ("Esfera", "Color"). Si no se pone, la primera. */
@@ -77,6 +79,9 @@ export type ConfigTienda = {
     ok: string;
     fuenteTitulos: string;
     fuenteTexto: string;
+    /** Grosor y espaciado de los titulares (por defecto 400 y -0.012em; una sans suele ir mejor a 600 y más apretada). */
+    pesoTitulos?: number;
+    espaciadoTitulos?: string;
     /** Opcional: hoja de Google Fonts (mejor servirlas desde src/styles/fuentes.css). */
     googleFonts?: string;
   };

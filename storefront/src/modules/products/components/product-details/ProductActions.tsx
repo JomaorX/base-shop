@@ -30,6 +30,8 @@ interface Props {
   opcionPrincipal?: string;
   /** Parámetro de la URL con el valor elegido de esa opción (?esfera=Azul, ?color=Negro). */
   parametro?: string;
+  /** Enlace a la guía de tallas de la página, junto a la opción de talla. */
+  enlaceGuia?: string;
   /** Valor de la opción → posición de su foto en la galería. */
   imagenesVariante?: Record<string, number>;
   /** Valor de la opción → color de muestra (círculos). */
@@ -81,6 +83,7 @@ export const ProductActions = ({
   countryCode,
   opcionPrincipal,
   parametro = "variante",
+  enlaceGuia,
 }: Props) => {
   const principal = options.find((o) => o.title === opcionPrincipal) ?? options[0];
   // Con varias opciones (color y talla), la talla la elige el cliente: no la damos por hecha.
@@ -212,13 +215,18 @@ export const ProductActions = ({
 
   return (
     <div className="flex flex-col gap-7">
-      {options.map((option) => {
+      {[...options].sort((a, b) => (a.id === principal?.id ? -1 : b.id === principal?.id ? 1 : 0)).map((option) => {
         const elegido = option.values?.find((v) => v.id === seleccion[option.id]);
         const conColores = option.values?.every((v) => coloresVariante?.[v.value]);
         return (
           <fieldset key={option.id}>
             <legend className="mb-3.5 text-[14.5px]">
               <span className="text-suave">{option.title}:</span> <span className="font-medium">{elegido?.value ?? "elige una"}</span>
+              {enlaceGuia && /talla/i.test(option.title) && (
+                <a href={enlaceGuia} className="ml-3 text-[13.5px] underline underline-offset-4">
+                  Guía de tallas
+                </a>
+              )}
             </legend>
             <div className={clsx("flex flex-wrap", conColores ? "gap-2.5" : "gap-2")}>
               {option.values?.map((value) => {
@@ -339,11 +347,11 @@ export const ProductActions = ({
           <div className="min-w-0 flex-1">
             <p className="truncate font-titulos text-[20px] leading-tight">{titulo}</p>
             <p className="truncate text-[13px] text-suave">
-              {valorElegido} · {precio(variante)}
+              {[valorElegido, variante ? precio(variante) : null].filter(Boolean).join(" · ")}
             </p>
           </div>
           <button type="button" onClick={anadir} disabled={ESCAPARATE || !variante || !hayStock || anadiendo || cargando} className="btn-acento shrink-0 px-6" tabIndex={barra ? 0 : -1}>
-            {ESCAPARATE ? "Demo" : anadiendo ? "Añadiendo…" : !hayStock && !cargando ? "Agotado" : "Añadir"}
+            {ESCAPARATE ? "Demo" : !variante ? textoBoton : anadiendo ? "Añadiendo…" : !hayStock && !cargando ? "Agotado" : "Añadir"}
           </button>
         </div>
       </div>
