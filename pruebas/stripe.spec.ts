@@ -42,6 +42,8 @@ async function hastaElPago(page: Page, email: string) {
   await rellenarEnvio(page, { email });
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByRole("button", { name: "Continuar al pago" }).click();
+  // Esperar a que carguen las formas de pago; si también está el pago de prueba, elegir Stripe.
+  await expect(page.getByText(/Tarjeta, Apple Pay, Google Pay o Bizum/)).toBeVisible({ timeout: 20_000 });
   const stripe = page.getByRole("radio", { name: /Tarjeta, Apple Pay/ });
   if (await stripe.count()) await stripe.check();
   await marco(page);
