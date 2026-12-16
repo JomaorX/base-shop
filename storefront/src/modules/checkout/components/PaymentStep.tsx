@@ -116,6 +116,13 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
       )}
       {proveedores.length === 1 && <p className="mb-4 text-[15px] text-suave">{nombre(proveedores[0].id)}</p>}
 
+      {esStripe(elegido) && !import.meta.env.PUBLIC_STRIPE_KEY && (
+        <p role="alert" className="mb-4 text-sm text-red-700">
+          El pago con tarjeta no está disponible ahora mismo. Elige otra forma de pago o vuelve a intentarlo más tarde.
+          {import.meta.env.DEV && " (Falta PUBLIC_STRIPE_KEY en storefront/.env)"}
+        </p>
+      )}
+
       {esStripe(elegido) && sesionLista && (
         <div className="mb-6 border border-linea bg-superficie p-4">
           <PaymentElement options={{ layout: "tabs" }} />
@@ -125,7 +132,7 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
       {error && <p className="mb-4 text-sm text-red-700">{error}</p>}
 
       {/* Hasta que la sesión de pago esté lista no se puede pagar (si no, el pedido fallaría). */}
-      <button type="button" disabled={!elegido || !sesionLista || cargando || guardando || pagando} onClick={pagar} className="btn-acento w-full sm:w-auto">
+      <button type="button" disabled={!elegido || !sesionLista || cargando || guardando || pagando || (esStripe(elegido) && (!stripe || !elements))} onClick={pagar} className="btn-acento w-full sm:w-auto">
         {pagando ? "Procesando…" : !sesionLista && elegido ? "Preparando el pago…" : "Pagar y confirmar el pedido"}
       </button>
       <p className="mt-3 text-sm text-suave">Pago cifrado. No guardamos los datos de tu tarjeta.</p>
