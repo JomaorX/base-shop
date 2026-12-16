@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Frame, type Page } from "@playwright/test";
 import { BACKEND, PAIS, anadirPrimerProducto, envBackend, envWeb, rellenarEnvio, tokenAdmin } from "./ayuda";
 
 /**
@@ -18,8 +18,23 @@ const TARJETA_OK = "4242424242424242";
 const TARJETA_RECHAZADA = "4000000000000002";
 const TARJETA_3DS = "4000002760003184";
 
-/** El formulario de pago de Stripe va dentro de un iframe suyo. */
-const marco = (page: Page) => page.frameLocator('iframe[name^="__privateStripeFrame"][title]').first();
+/** El formulario de pago de Stripe va dentro de un iframe suyo: buscamos el que tiene el campo de tarjeta. */
+async function marco(page: Page, limite = 40_000): Promise<Frame> {
+  const fin = Date.now() + limite;
+  while (Date.now() < fin) {
+    for (const f of page.frames()) {
+      if (f === page.mainFrame()) continue;
+      if (await f.locator('input[name="number"]').count().catch(() => 0)) return f;
+    }
+    await page.waitForTimeout(500);
+  }
+  // No ha aparecido: contamos qué hay para poder arreglarlo desde el registro de GitHub.
+  const marcos = page.frames().map((f) => `${f.name() || "(sin nombre)"} ${f.url().slice(0, 90)}`);
+  const pago = await page.locator("section", { hasText: "3. Pago" }).innerText().catch(() => "(sin sección de pago)");
+  const campos = [];
+  for (const f of page.frames()) campos.push(...(await f.locator("input").evaluateAll((xs) => xs.map((x) => (x as HTMLInputElement).name).filter(Boolean)).catch(() => [])));
+  throw new Error(`No aparece el campo de tarjeta de Stripe.\nSección de pago: ${pago}\nMarcos:\n  ${marcos.join("\n  ")}\nCampos: ${campos.join(", ")}`);
+}
 
 async function hastaElPago(page: Page, email: string) {
   await anadirPrimerProducto(page);
@@ -29,11 +44,11 @@ async function hastaElPago(page: Page, email: string) {
   await page.getByRole("button", { name: "Continuar al pago" }).click();
   const stripe = page.getByRole("radio", { name: /Tarjeta, Apple Pay/ });
   if (await stripe.count()) await stripe.check();
-  await expect(marco(page).locator('input[name="number"]')).toBeVisible({ timeout: 30_000 });
+  await marco(page);
 }
 
 async function tarjeta(page: Page, numero: string) {
-  const f = marco(page);
+  const f = await marco(page);
   await f.locator('input[name="number"]').fill(numero);
   await f.locator('input[name="expiry"]').fill("12 / 34");
   await f.locator('input[name="cvc"]').fill("123");
