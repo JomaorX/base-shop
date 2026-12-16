@@ -1,3 +1,4 @@
+import { ESCAPARATE } from "@lib/escaparate";
 import { sdk } from "@lib/sdk";
 import { useEffect, useState } from "react";
 import { Estrellas } from "./Estrellas";
@@ -13,6 +14,7 @@ export const ResenasProducto = ({ productId, nombreTienda }: { productId: string
   const [datos, setDatos] = useState<Datos | null>(null);
   const [todas, setTodas] = useState(false);
   useEffect(() => {
+    if (ESCAPARATE) return;
     sdk.client.fetch<Datos>("/store/resenas", { query: { product_id: productId } }).then(setDatos).catch(() => {});
   }, [productId]);
   if (!datos || datos.resumen.total === 0) return null;

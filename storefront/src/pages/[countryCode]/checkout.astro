@@ -1,11 +1,11 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { listRegions } from "@lib/data/regions";
-import { getRegionParams } from "@lib/params/region-params";
+import { getRegionParamsTienda } from "@lib/params/region-params";
 import type { RegionCountry } from "@modules/checkout/components/AddressFields";
 import { CheckoutPage } from "@modules/checkout/components/CheckoutPage";
 
-export const getStaticPaths = getRegionParams;
+export const getStaticPaths = getRegionParamsTienda;
 
 const { countryCode } = Astro.params;
 

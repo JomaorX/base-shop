@@ -5,6 +5,7 @@ import { convertToLocale } from "@lib/utils/money";
 import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormListaEspera } from "@modules/common/FormListaEspera";
+import { ESCAPARATE } from "@lib/escaparate";
 import { medir } from "@lib/medir";
 import { useMontado } from "@lib/hooks/useMontado";
 
@@ -105,6 +106,10 @@ export const ProductActions = ({
   // El stock de la página estática puede estar desfasado: lo refrescamos al cargar.
   useEffect(() => {
     let cancel = false;
+    if (ESCAPARATE) {
+      setCargando(false);
+      return;
+    }
     sdk.store.product
       .retrieve(productId, { region_id: regionId, fields: "+variants.inventory_quantity,*variants.options,*variants.calculated_price" })
       .then(({ product }) => !cancel && product?.variants && setVariants(product.variants as Variant[]))
@@ -272,8 +277,8 @@ export const ProductActions = ({
       )}
 
       <div>
-        <button ref={boton} type="button" onClick={anadir} disabled={!variante || !hayStock || anadiendo || cargando} className="btn-acento min-h-14 w-full justify-between px-7 text-[15.5px]">
-          <span>{textoBoton}</span>
+        <button ref={boton} type="button" onClick={anadir} disabled={ESCAPARATE || !variante || !hayStock || anadiendo || cargando} className="btn-acento min-h-14 w-full justify-between px-7 text-[15.5px]">
+          <span>{ESCAPARATE ? "Tienda de demostración" : textoBoton}</span>
           {variante && <span className="tabular-nums">{precio(variante)}</span>}
         </button>
         <div className="mt-4 min-h-6 text-[14px]" aria-live="polite">
@@ -294,7 +299,7 @@ export const ProductActions = ({
             </p>
           ) : null}
         </div>
-        {variante && !hayStock && !cargando && (
+        {variante && !hayStock && !cargando && !ESCAPARATE && (
           <div className="mt-3 rounded-md border border-linea bg-superficie p-5">
             <p className="mb-3 font-medium">Esta esfera está agotada. ¿Te avisamos cuando vuelva?</p>
             <FormListaEspera key={variante.id} countryCode={countryCode} productId={productId} variantId={variante.id} />
@@ -322,8 +327,8 @@ export const ProductActions = ({
               {valorElegido} · {precio(variante)}
             </p>
           </div>
-          <button type="button" onClick={anadir} disabled={!variante || !hayStock || anadiendo || cargando} className="btn-acento shrink-0 px-6" tabIndex={barra ? 0 : -1}>
-            {anadiendo ? "Añadiendo…" : !hayStock && !cargando ? "Agotado" : "Añadir"}
+          <button type="button" onClick={anadir} disabled={ESCAPARATE || !variante || !hayStock || anadiendo || cargando} className="btn-acento shrink-0 px-6" tabIndex={barra ? 0 : -1}>
+            {ESCAPARATE ? "Demo" : anadiendo ? "Añadiendo…" : !hayStock && !cargando ? "Agotado" : "Añadir"}
           </button>
         </div>
       </div>

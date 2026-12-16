@@ -1,3 +1,4 @@
+import { ESCAPARATE } from "@lib/escaparate";
 import { $cartItemCount, $regionId, aplicarCodigoPendiente, initCart, recordarCodigo, toggleCartSidebar } from "@lib/stores/cart";
 import { useStore } from "@nanostores/react";
 import { useEffect, useRef, useState } from "react";
@@ -47,7 +48,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
     // Enlaces con código de descuento (por ejemplo, desde Instagram): ?codigo=BIENVENIDA10
     const codigo = new URLSearchParams(location.search).get("codigo");
     if (codigo) recordarCodigo(codigo);
-    if (regionId) {
+    if (regionId && !ESCAPARATE) {
       $regionId.set(regionId);
       initCart().then(() => aplicarCodigoPendiente());
     }
@@ -152,6 +153,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
           <a href={`${c}#preguntas`} className={clsx(enlace, "hidden lg:block")}>
             Ayuda
           </a>
+          {!ESCAPARATE && (<>
           <a href={`${c}/cuenta`} className="-mr-1 flex h-11 w-11 items-center justify-center lg:mr-0 lg:w-auto lg:gap-2 lg:text-[14.5px] lg:font-medium" aria-label="Mi cuenta">
             <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
               <circle cx="12" cy="8.5" r="3.6" />
@@ -178,6 +180,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
             </span>
             <span className="hidden lg:inline">Cesta</span>
           </button>
+          </>)}
         </div>
       </div>
 
@@ -263,8 +266,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [] }: NavProps) => 
           <ul className="mt-8 divide-y divide-linea border-y border-linea">
             {[
               { href: `${c}/relojes`, texto: "Todos los relojes" },
-              { href: `${c}/cuenta`, texto: "Mi cuenta" },
-              { href: `${c}/mi-pedido`, texto: "Seguir mi pedido" },
+              ...(ESCAPARATE ? [] : [{ href: `${c}/cuenta`, texto: "Mi cuenta" }, { href: `${c}/mi-pedido`, texto: "Seguir mi pedido" }]),
               { href: `${c}#nosotros`, texto: "Nosotros" },
               { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },
               { href: `${c}/legal/envios-y-devoluciones`, texto: "Envíos y devoluciones" },

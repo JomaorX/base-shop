@@ -8,6 +8,7 @@ import TarjetaReloj from "@modules/products/components/tarjeta/TarjetaReloj.astr
 import FiltroGamas from "@modules/products/components/tarjeta/FiltroGamas.astro";
 import Confianza from "@modules/common/Confianza.astro";
 import { FormListaEspera } from "@modules/common/FormListaEspera";
+import { ESCAPARATE } from "@lib/escaparate";
 import { tienda } from "@tiendas";
 import { enfasis } from "@lib/utils/enfasis";
 import { leerSpecs } from "@lib/utils/specs";
@@ -264,7 +265,11 @@ const cifras = [
         <h2 class="mt-4 text-[clamp(38px,4.4vw,60px)]">{tienda.listaEspera?.titulo ?? "Sé el primero en verlo"}</h2>
         <p class="mt-5 max-w-[42ch] text-[16px] leading-relaxed text-oscuro-tinta/75">{tienda.listaEspera?.texto}</p>
         <div class="mt-8 max-w-md">
-          <FormListaEspera client:visible countryCode={countryCode!} boton="Apuntarme" oscuro />
+          {ESCAPARATE ? (
+            <p class="text-[15px] text-oscuro-tinta/75">Esta es una tienda de demostración: aquí no se guardan emails.</p>
+          ) : (
+            <FormListaEspera client:visible countryCode={countryCode!} boton="Apuntarme" oscuro />
+          )}
         </div>
       </div>
       <div class="relative min-h-[300px]" style={`background:${gamas[3]?.fondo ?? tienda.tema.foto}`}>

@@ -7,7 +7,8 @@ import * as entrypoint from "@astrojs/cloudflare/entrypoints/server" with { type
  */
 export default defineConfig({
   worker: {
-    name: `tienda-${process.env.PUBLIC_TIENDA || "yunque"}`,
+    // El escaparate (demo sin backend) es un Worker aparte, para no pisar la tienda real.
+    name: `${process.env.PUBLIC_ESCAPARATE === "true" ? "demo" : "tienda"}-${process.env.PUBLIC_TIENDA || "yunque"}`,
     compatibilityDate: "2026-12-08",
     compatibilityFlags: ["global_fetch_strictly_public", "nodejs_compat"],
     entrypoint,

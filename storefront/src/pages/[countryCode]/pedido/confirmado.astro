@@ -1,9 +1,9 @@
 ---
 import Layout from "@layouts/Layout.astro";
-import { getRegionParams } from "@lib/params/region-params";
+import { getRegionParamsTienda } from "@lib/params/region-params";
 import { PedidoConfirmado } from "@modules/pedido/PedidoConfirmado";
 import { tienda } from "@tiendas";
-export const getStaticPaths = getRegionParams;
+export const getStaticPaths = getRegionParamsTienda;
 const { countryCode } = Astro.params;
 ---
 

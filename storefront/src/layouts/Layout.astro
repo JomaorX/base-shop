@@ -1,4 +1,5 @@
 ---
+import { ESCAPARATE } from "@lib/escaparate";
 import { getRegion } from "@lib/data/regions";
 import { tienda } from "@tiendas";
 import { CartSidebar } from "@modules/layout/components/CartSidebar";
@@ -32,7 +33,9 @@ const {
 } = Astro.props;
 
 // Imagen para redes sociales: la de la página o, si no hay, la de portada.
-const imagenOg = new URL(image ?? portada.src, Astro.site ?? Astro.url.origin).href;
+// En el escaparate no hay backend: la imagen para compartir (WhatsApp, redes) se copia a la web al compilar.
+const imagenOgOrigen = ESCAPARATE && image && /^https?:/.test(image) ? (await getImage({ src: image, width: 1200, height: 1200, format: "jpeg", quality: 80 })).src : image;
+const imagenOg = new URL(imagenOgOrigen ?? portada.src, Astro.site ?? Astro.url.origin).href;
 
 const pageTitle = title ? `${title} · ${tienda.nombre}` : `${tienda.nombre} · ${tienda.lema}`;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
@@ -109,7 +112,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
       } catch (e) {}
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    {backend && <link rel="preconnect" href={backend} crossorigin />}
+    {backend && !ESCAPARATE && <link rel="preconnect" href={backend} crossorigin />}
     {
       t.googleFonts && (
         <>
@@ -123,7 +126,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl.href} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {(noindex || ESCAPARATE) && <meta name="robots" content="noindex, nofollow" />}
 
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -136,6 +139,13 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body class="flex min-h-screen flex-col bg-fondo text-tinta">
+    {
+      ESCAPARATE && (
+        <div class="bg-tinta px-4 py-2 text-center text-[13px] text-fondo" role="note">
+          Tienda de demostración: se puede navegar, pero no se hacen pedidos ni cobros.
+        </div>
+      )
+    }
     <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-superficie focus:px-4 focus:py-2">
       Saltar al contenido
     </a>

@@ -6,6 +6,8 @@ interface RegionParams {
   };
 }
 
+import { ESCAPARATE } from "../escaparate";
+
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -16,6 +18,9 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * Si aun así no responde: en desarrollo usa el país por defecto; al compilar, falla con un
  * mensaje claro (mejor eso que publicar una web sin páginas).
  */
+/** Para las páginas que necesitan el backend al usarlas (pago, cuenta, pedidos): no existen en el escaparate. */
+export const getRegionParamsTienda = async (): Promise<RegionParams[]> => (ESCAPARATE ? [] : getRegionParams());
+
 export const getRegionParams = async (): Promise<RegionParams[]> => {
   let ultimo: unknown;
   for (let intento = 0; intento < 30; intento++) {

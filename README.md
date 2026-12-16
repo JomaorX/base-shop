@@ -209,6 +209,25 @@ Las variables (`PUBLIC_*`) se leen al construir, desde `.env` o desde tu sistema
 
 **Importante:** las fichas de producto se generan al construir la web, así que son muy rápidas. Si cambias un precio, un texto o una foto en el panel, **vuelve a desplegar la web**. El stock no necesita redespliegue: se comprueba en directo al abrir la ficha y al pagar.
 
+## Escaparate: enseñar la web sin backend (gratis)
+
+Para mandar la tienda a alguien antes de tener servidor:
+
+```
+npm run dev          # en una terminal (hace falta para leer productos y fotos)
+npm run escaparate   # en otra: compila la web en modo escaparate y la sube a Cloudflare
+```
+
+La primera vez te pide entrar en Cloudflare. Si tu cuenta aún no tiene subdominio `workers.dev`, eliges uno. La dirección sale al final, por ejemplo `https://demo-yunque.TU-SUBDOMINIO.workers.dev`. Repite con `npm run escaparate -- --url <esa dirección>` para que las vistas previas al compartir por WhatsApp o redes salgan con su foto.
+
+En modo escaparate:
+- se ven portada, catálogo, fichas, gamas y textos legales;
+- arriba sale el aviso "Tienda de demostración";
+- el botón de comprar está desactivado y no se publican el pago, la cuenta ni el seguimiento de pedidos;
+- Google no lo indexa.
+
+Es un Worker aparte (`demo-…`), así que no pisa la tienda real. Para actualizarlo, vuelve a ejecutar `npm run escaparate`.
+
 ## Lista para la puesta en marcha
 
 Lo que hay que hacer, en orden, antes de cobrar el primer pedido real.

@@ -12,7 +12,8 @@
     "copia": "node backend/copias/copias.mjs hacer --podar",
     "copia:lista": "node backend/copias/copias.mjs lista",
     "copia:restaurar": "node backend/copias/copias.mjs restaurar",
-    "copia:probar": "node backend/copias/copias.mjs probar"
+    "copia:probar": "node backend/copias/copias.mjs probar",
+    "escaparate": "node scripts/escaparate.mjs"
   },
   "engines": {
     "node": ">=22.23.4 <25"
