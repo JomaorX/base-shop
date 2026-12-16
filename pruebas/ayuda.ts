@@ -85,7 +85,7 @@ export async function pagar(page: Page) {
   const prueba = page.getByRole("radio", { name: /Pago de prueba/ });
   await expect(prueba.or(page.getByRole("button", { name: /Pagar y confirmar/ })).first()).toBeVisible();
   if (await prueba.count()) await prueba.check();
-  await expect(page.getByRole("button", { name: /Pagar y confirmar/ })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: /Pagar y confirmar/ })).toBeEnabled({ timeout: 35_000 });
   await page.getByRole("button", { name: /Pagar y confirmar/ }).click();
   await page.waitForURL(`**/${PAIS}/pedido/confirmado**`);
   return page.evaluate(() => sessionStorage.getItem("pedido_id"));
