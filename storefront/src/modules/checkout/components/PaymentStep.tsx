@@ -33,7 +33,8 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
       : sdk.store.payment.listPaymentProviders({ region_id: cart.region_id! }))
       .then(async ({ payment_providers }) => {
         setProveedores(payment_providers);
-        const actual = cart.payment_collection?.payment_sessions?.[0]?.provider_id;
+        // En el escaparate no hay sesiones de pago de verdad: se usa la única forma de pago que haya.
+        const actual = ESCAPARATE ? undefined : cart.payment_collection?.payment_sessions?.[0]?.provider_id;
         const id = actual ?? (payment_providers.length === 1 ? payment_providers[0].id : "");
         if (id) {
           setElegido(id);

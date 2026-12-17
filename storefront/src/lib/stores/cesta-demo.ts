@@ -79,7 +79,6 @@ function nueva(): any {
     shipping_methods: [],
     promotions: [],
     metadata: {},
-    payment_collection: { payment_sessions: [{ provider_id: "pp_demo", data: {} }] },
   };
 }
 
