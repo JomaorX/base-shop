@@ -74,7 +74,7 @@ const columnas = [
     }
   </div>
   <div class="envoltorio" aria-hidden="true">
-    <p class="select-none text-center font-titulos text-[19.5vw] uppercase leading-[0.8] tracking-[0.12em] text-white/[0.06] lg:text-[17.5vw]">{tienda.nombre}</p>
+    <p class="select-none text-center font-titulos text-[19.5vw] uppercase leading-[0.8] tracking-[0.12em] text-white/[0.06] before:content-[attr(data-marca)] lg:text-[17.5vw]" data-marca={tienda.nombre}></p>
   </div>
   <div class="border-t border-white/10">
     <div class="envoltorio flex flex-wrap items-center justify-between gap-4 py-6 text-[12.5px] text-oscuro-tinta/55">

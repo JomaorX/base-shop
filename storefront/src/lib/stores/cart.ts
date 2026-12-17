@@ -1,4 +1,4 @@
-import { sdk } from "@lib/sdk";
+import { cargarSdk, medusaFetch } from "@lib/medusa";
 import type { StoreCart } from "@medusajs/types";
 import { atom, computed } from "nanostores";
 
@@ -62,16 +62,22 @@ $cart.listen(() => {
 });
 let iniciando: Promise<void> | null = null;
 
-export async function initCart(): Promise<void> {
+/**
+ * Carga la cesta guardada. Con crear=true, si no hay ninguna, la crea: solo hace falta al
+ * añadir algo (así no se crea una cesta vacía por cada visita).
+ */
+export async function initCart(crear = false): Promise<void> {
+  if (crear && iniciando) await iniciando;
+  if (crear && $cart.get()) return;
   // Si ya se está cargando la cesta, esperamos a esa misma carga.
-  iniciando ??= initCartInner().finally(() => {
+  iniciando ??= initCartInner(crear).finally(() => {
     iniciando = null;
     $cartReady.set(true);
   });
   return iniciando;
 }
 
-async function initCartInner(): Promise<void> {
+async function initCartInner(crear: boolean): Promise<void> {
   try {
     const regionId = $regionId.get();
     if (!regionId) {
@@ -94,8 +100,8 @@ async function initCartInner(): Promise<void> {
     if (existingCartId) {
       // Try to retrieve existing cart
       try {
-        const { cart } = await sdk.store.cart.retrieve(existingCartId, {
-          fields: CART_FIELDS,
+        const { cart } = await medusaFetch<{ cart: StoreCart }>(`/store/carts/${existingCartId}`, {
+          query: { fields: CART_FIELDS },
         });
         if (version === v) $cart.set(cart);
         return;
@@ -109,8 +115,9 @@ async function initCartInner(): Promise<void> {
       }
     }
 
+    if (!crear) return;
     // Create new cart
-    const { cart } = await sdk.store.cart.create(
+    const { cart } = await (await cargarSdk()).store.cart.create(
       {
         region_id: regionId,
       },
@@ -139,7 +146,7 @@ export async function addToCart(
   try {
     // Ensure cart exists
     if (!$cart.get()) {
-      await initCart();
+      await initCart(true);
     }
 
     const cart = $cart.get();
@@ -148,7 +155,7 @@ export async function addToCart(
     }
 
     // Add line item
-    const { cart: updatedCart } = await sdk.store.cart.createLineItem(
+    const { cart: updatedCart } = await (await cargarSdk()).store.cart.createLineItem(
       cart.id,
       {
         variant_id: variantId,
@@ -180,12 +187,12 @@ export async function removeFromCart(lineItemId: string): Promise<void> {
       throw new Error("Cart not initialized");
     }
 
-    await sdk.store.cart.deleteLineItem(cart.id, lineItemId, {
+    await (await cargarSdk()).store.cart.deleteLineItem(cart.id, lineItemId, {
       fields: CART_FIELDS,
     });
 
     // Retrieve updated cart (deleteLineItem returns parent but it might be undefined)
-    const { cart: updatedCart } = await sdk.store.cart.retrieve(cart.id, {
+    const { cart: updatedCart } = await (await cargarSdk()).store.cart.retrieve(cart.id, {
       fields: CART_FIELDS,
     });
 
@@ -215,7 +222,7 @@ export async function updateLineItemQuantity(
       return;
     }
 
-    const { cart: updatedCart } = await sdk.store.cart.updateLineItem(
+    const { cart: updatedCart } = await (await cargarSdk()).store.cart.updateLineItem(
       cart.id,
       lineItemId,
       {
@@ -266,7 +273,7 @@ export async function addShippingMethod(
     throw new Error("Cart not initialized");
   }
 
-  const { cart: updatedCart } = await sdk.store.cart.addShippingMethod(
+  const { cart: updatedCart } = await (await cargarSdk()).store.cart.addShippingMethod(
     cart.id,
     { option_id: shippingOptionId, data },
     {
@@ -286,11 +293,11 @@ export async function initPaymentSession(providerId: string): Promise<void> {
     throw new Error("Cart not initialized");
   }
 
-  await sdk.store.payment.initiatePaymentSession(cart, {
+  await (await cargarSdk()).store.payment.initiatePaymentSession(cart, {
     provider_id: providerId,
   });
 
-  const { cart: updatedCart } = await sdk.store.cart.retrieve(cart.id, {
+  const { cart: updatedCart } = await (await cargarSdk()).store.cart.retrieve(cart.id, {
     fields: CART_FIELDS,
   });
 
@@ -304,7 +311,7 @@ export async function aplicarCodigo(codigo: string): Promise<void> {
   const limpio = codigo.trim().toUpperCase();
   if (!limpio) return;
   try {
-    const { cart: actualizado } = await sdk.store.cart.update(
+    const { cart: actualizado } = await (await cargarSdk()).store.cart.update(
       cart.id,
       { promo_codes: [...((cart as any).promotions ?? []).map((p: any) => p.code).filter(Boolean), limpio] } as any,
       { fields: CART_FIELDS },
@@ -347,7 +354,7 @@ export async function aplicarCodigoPendiente() {
 export async function quitarCodigo(codigo: string): Promise<void> {
   const cart = $cart.get();
   if (!cart) return;
-  const { cart: actualizado } = await sdk.client.fetch<{ cart: StoreCart }>(`/store/carts/${cart.id}/promotions`, {
+  const { cart: actualizado } = await (await cargarSdk()).client.fetch<{ cart: StoreCart }>(`/store/carts/${cart.id}/promotions`, {
     method: "DELETE",
     body: { promo_codes: [codigo] },
     query: { fields: CART_FIELDS },
@@ -365,7 +372,7 @@ export async function completeCart() {
   }
 
   try {
-    const result = await sdk.store.cart.complete(cart.id);
+    const result = await (await cargarSdk()).store.cart.complete(cart.id);
 
     if (result.type === "order") {
       // Para enlazar la factura en la página de "pedido confirmado".
@@ -383,7 +390,7 @@ export async function completeCart() {
     // Si el pago lo completó antes el aviso de la pasarela (pasa con Bizum y
     // otros que redirigen al banco), la cesta ya está cerrada: es un éxito.
     // Cualquier otro error se muestra al cliente: nunca damos por hecho un pedido que no existe.
-    const cerrada = await sdk.store.cart
+    const cerrada = await (await cargarSdk()).store.cart
       .retrieve(cart.id, { fields: "id,completed_at" })
       .then(({ cart: c }) => Boolean((c as any).completed_at))
       .catch(() => false);
@@ -427,7 +434,7 @@ export async function updateCartAddress(data: {
   const body: Record<string, unknown> = { ...resto };
   if (facturacion !== undefined) body.metadata = { ...(cart.metadata ?? {}), facturacion: facturacion ?? "" };
 
-  const { cart: updatedCart } = await sdk.store.cart.update(cart.id, body as any, {
+  const { cart: updatedCart } = await (await cargarSdk()).store.cart.update(cart.id, body as any, {
     fields: CART_FIELDS,
   });
 

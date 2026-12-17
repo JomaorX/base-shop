@@ -1,4 +1,4 @@
-import { sdk } from "@lib/sdk";
+import { medusaFetch } from "@lib/medusa";
 import { addToCart } from "@lib/stores/cart";
 import { isProductInStock } from "@lib/utils/is-product-in-stock";
 import { convertToLocale } from "@lib/utils/money";
@@ -128,8 +128,9 @@ export const ProductActions = ({
       setCargando(false);
       return;
     }
-    sdk.store.product
-      .retrieve(productId, { region_id: regionId, fields: "+variants.inventory_quantity,*variants.options,*variants.calculated_price" })
+    medusaFetch<{ product: { variants?: unknown[] } }>(`/store/products/${productId}`, {
+      query: { region_id: regionId, fields: "+variants.inventory_quantity,*variants.options,*variants.calculated_price" },
+    })
       .then(({ product }) => !cancel && product?.variants && setVariants(product.variants as Variant[]))
       .catch((e) => console.error("No se pudo refrescar el stock", e))
       .finally(() => !cancel && setCargando(false));

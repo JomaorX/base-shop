@@ -1,4 +1,4 @@
-import { sdk } from "@lib/sdk";
+import { cargarSdk } from "@lib/medusa";
 import { useId, useState } from "react";
 import { medir } from "@lib/medir";
 
@@ -26,7 +26,7 @@ export const FormListaEspera = ({ countryCode, productId, variantId, boton = "Av
     setError("");
     setEstado("enviando");
     try {
-      await sdk.client.fetch("/store/lista-espera", {
+      await (await cargarSdk()).client.fetch("/store/lista-espera", {
         method: "POST",
         body: { email, product_id: productId, variant_id: variantId, acepta: true },
       });

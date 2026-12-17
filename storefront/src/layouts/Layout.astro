@@ -155,7 +155,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     </a>
     {
       tienda.avisos?.length && (
-        <div class="overflow-hidden bg-oscuro text-oscuro-tinta" aria-label="Ventajas">
+        <aside class="overflow-hidden bg-oscuro text-oscuro-tinta" aria-label="Ventajas">
           <div class="flex w-max animate-desfile py-2.5 hover:[animation-play-state:paused]">
             {[0, 1].map((copia) => (
               <ul class="flex shrink-0" aria-hidden={copia === 1 ? "true" : undefined}>
@@ -168,15 +168,15 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
               </ul>
             ))}
           </div>
-        </div>
+        </aside>
       )
     }
-    <Nav client:load countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} />
+    <Nav client:idle countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} />
     <main id="contenido" class="flex-1">
       <slot />
     </main>
     <Footer countryCode={countryCode} />
-    <CartSidebar client:load countryCode={countryCode} catalogo={catalogo} />
+    <CartSidebar client:idle countryCode={countryCode} catalogo={catalogo} />
     <Cookies />
     <script type="application/json" id="fotos-cesta" set:html={JSON.stringify(fotosCesta)} />
     <script type="application/json" id="catalogo-tienda" set:html={JSON.stringify(catalogo)} />
