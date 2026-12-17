@@ -24,7 +24,7 @@ export default defineConfig({
     ...(process.env.PW_CHROME ? { channel: "chrome" } : {}),
   },
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } }, testIgnore: /hilo|escaparate/ },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } }, testIgnore: /hilo|escaparate|movil/ },
     { name: "movil", use: { ...devices["Pixel 7"] }, testMatch: /navegacion|movil/ },
     // El escaparate (demo sin backend), si hay una compilación sirviéndose en ESCAPARATE_URL.
     {
