@@ -18,6 +18,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.TIENDA_URL || "http://localhost:8000",
     locale: "es-ES",
+    // El ensayo de producción usa su propio certificado HTTPS (npm run ensayo).
+    ignoreHTTPSErrors: true,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     // En este ordenador de pruebas hay Chrome instalado; si no, usa el Chromium de Playwright.

@@ -111,3 +111,26 @@ jobs:
             pruebas/informe
             test-results
             backend/medusa.log
+
+  # Ensayo de producción: el mismo paquete de Docker que irá al servidor (backend, base de datos,
+  # Redis, copias y HTTPS con Caddy), la web compilada contra él y unas pruebas de compra por HTTPS.
+  produccion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && (cd storefront && npm ci)
+      - name: Ensayo (Docker + Caddy + web)
+        run: node scripts/ensayo.mjs --ci
+      - name: Pruebas contra el ensayo (HTTPS)
+        run: |
+          cat produccion/.ensayo-ci.env >> "$GITHUB_ENV"
+          set -a; . produccion/.ensayo-ci.env; set +a
+          npx playwright install --with-deps chromium
+          npx playwright test compra navegacion panel --project=escritorio --project=movil
+      - name: Registro del ensayo si algo falla
+        if: failure()
+        working-directory: produccion
+        run: docker compose -p base-shop-ensayo --env-file .env.ensayo -f docker-compose.yml -f docker-compose.ensayo.yml logs --tail 150 || true

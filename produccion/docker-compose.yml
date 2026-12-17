@@ -1,0 +1,84 @@
+# Producción: backend de Medusa (con el panel), base de datos, Redis y Caddy (HTTPS automático).
+# La web va aparte, en Cloudflare. Para probarlo todo en tu ordenador: npm run ensayo (ver README).
+#
+#   cp .env.ejemplo .env      # y rellénalo
+#   docker compose up -d --build
+name: base-shop
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medusa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?pon POSTGRES_PASSWORD en produccion/.env}
+      POSTGRES_DB: medusa
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medusa -d medusa"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  medusa:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    env_file: ${ARCHIVO_ENV:-.env}
+    environment:
+      DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa
+      REDIS_URL: redis://redis:6379
+      MEDUSA_BACKEND_URL: https://${DOMINIO_API:?pon DOMINIO_API en produccion/.env}
+      ADMIN_CORS: https://${DOMINIO_API}
+      # Copia de seguridad cada noche en ./copias (y en R2 si pones COPIAS_S3_BUCKET).
+      COPIAS_DIARIAS: ${COPIAS_DIARIAS:-true}
+      COPIAS_DIR: /app/copias-datos
+    volumes:
+      - ./copias:/app/copias-datos
+      # Fotos subidas al panel si no usas R2.
+      - archivos:/app/static
+    # Sin puertos al exterior: solo se entra por Caddy (HTTPS).
+    expose: ["9000"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      medusa: { condition: service_healthy }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMINIO_API: ${DOMINIO_API}
+      DOMINIO_WEB: ${DOMINIO_WEB:-web.invalid}
+      EMAIL_CERTIFICADOS: ${EMAIL_CERTIFICADOS:-nadie@ejemplo.com}
+      CADDY_OPCIONES: ${CADDY_OPCIONES:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${WEB_DIR:-./web-vacia}:/srv/web:ro
+      - caddydata:/data
+      - caddyconfig:/config
+
+volumes:
+  pgdata:
+  redisdata:
+  archivos:
+  caddydata:
+  caddyconfig:

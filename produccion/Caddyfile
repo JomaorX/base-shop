@@ -1,0 +1,25 @@
+# Caddy pide y renueva solo los certificados HTTPS (Let's Encrypt) de tus dominios.
+# En el ensayo en tu ordenador (CADDY_OPCIONES=local_certs) usa certificados propios.
+{
+	{$CADDY_OPCIONES}
+	email {$EMAIL_CERTIFICADOS}
+}
+
+# Backend y panel (https://api.tudominio.es/app)
+{$DOMINIO_API} {
+	encode zstd gzip
+	header -Server
+	reverse_proxy medusa:9000
+}
+
+# Web estática (solo para el ensayo: en producción la web va en Cloudflare).
+{$DOMINIO_WEB} {
+	encode zstd gzip
+	root * /srv/web
+	try_files {path} {path}/index.html {path}.html
+	file_server
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}

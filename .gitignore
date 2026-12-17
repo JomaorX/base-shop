@@ -9,3 +9,10 @@ _to_delete/
 /web-yunque/
 /web-hilo/
 /web-demo/
+/produccion/.env
+/produccion/copias/*
+!/produccion/copias/.gitkeep
+/produccion/.env.ensayo
+/produccion/ensayo-certificado.crt
+/produccion/web-ensayo/
+/produccion/.ensayo-ci.env

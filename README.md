@@ -203,15 +203,42 @@ Para los métodos que confirman más tarde (Bizum) hacen falta los webhooks. En 
 
 ## Poner en producción
 
-**Backend (Medusa).** Necesita un servidor encendido con unos 2 GB de RAM, PostgreSQL y Redis. Tienes dos opciones:
+**Backend (Medusa) en un VPS con Docker.** Todo lo necesario está en la carpeta `produccion/`: backend con el panel, PostgreSQL, Redis, copias de seguridad cada noche y **Caddy**, que pone el HTTPS solo (certificados de Let's Encrypt, renovados automáticamente). Necesita un servidor con unos 2 GB de RAM (Hetzner, OVH…).
 
-- **Un VPS barato** (Hetzner, OVH…) con Docker:
-  ```bash
-  cd backend && cp .env.template .env   # rellénalo
-  docker compose up -d
-  ```
-  Ponle un dominio con HTTPS delante. Por ejemplo, Caddy o un túnel de Cloudflare a `api.tudominio.es`. El `Dockerfile` y el `docker-compose.yml` no se han podido probar todavía en un VPS: si algo falla en el primer arranque, revísalo ahí.
-- **Medusa Cloud** (desde unos 29 $/mes): no hay que mantener servidor.
+### Ensayarlo antes en tu ordenador
+
+```
+npm run ensayo
+```
+
+Con Docker Desktop abierto, monta exactamente lo mismo que irá al servidor y compila la web contra él. La primera vez tarda unos minutos (construye la imagen). Al final comprueba que el backend responde por HTTPS, que el panel y la web cargan y que una copia de seguridad se puede restaurar, y te da las direcciones:
+
+- Web: https://localhost:8443/es
+- Panel: https://localhost:9443/app (el usuario y la contraseña salen en la terminal)
+
+El navegador avisará de que el certificado no es de confianza: es el del ensayo (en el servidor lo pone Let's Encrypt). Entra primero en el panel, acepta el aviso, y luego en la web. Es otra base de datos distinta de la de desarrollo: puedes comprar, devolver y probar sin miedo.
+
+- `npm run ensayo -- parar`: lo para (los datos se quedan).
+- `npm run ensayo -- borrar`: lo para y borra sus datos.
+
+GitHub hace este mismo ensayo en cada cambio y compra por HTTPS contra él.
+
+### En el servidor
+
+1. Apunta el DNS: un registro `A` de `api.tudominio.es` a la IP del servidor.
+2. En el servidor (con Docker instalado), copia el repositorio y prepara la configuración:
+   ```bash
+   cd produccion
+   cp .env.ejemplo .env      # rellénalo: dominios, secretos, Stripe, Resend, datos fiscales
+   docker compose up -d --build
+   ```
+3. Crea tu usuario del panel (una vez):
+   ```bash
+   docker compose exec medusa npx medusa user -e tu@email.es -p 'una-contraseña-larga'
+   ```
+4. Entra en `https://api.tudominio.es/app`. Las copias de cada noche quedan en `produccion/copias` (y en R2 si lo configuras).
+
+Para actualizar tras cambiar el código: `git pull && docker compose up -d --build`. La base de datos, las fotos y las copias se conservan.
 
 **Web (Cloudflare).**
 

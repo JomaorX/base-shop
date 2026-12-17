@@ -1,0 +1,7 @@
+# Ensayo en tu ordenador (npm run ensayo): lo mismo que en el servidor, pero con
+# certificados propios y en los puertos 8443 (web) y 9443 (backend y panel) para no chocar con nada.
+services:
+  caddy:
+    ports: !override
+      - "8443:8443"
+      - "9443:9443"

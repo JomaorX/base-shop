@@ -65,6 +65,23 @@ if (process.env.S3_BUCKET) {
   })
 }
 
+if (!process.env.S3_BUCKET) {
+  // Sin R2: las fotos se guardan en el disco del servidor (carpeta static) y se sirven desde
+  // la dirección pública del backend, no desde localhost (si no, en producción saldrían rotas).
+  modules.push({
+    resolve: "@medusajs/medusa/file",
+    options: {
+      providers: [
+        {
+          resolve: "@medusajs/medusa/file-local",
+          id: "local",
+          options: { backend_url: `${(process.env.MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/$/, "")}/static` },
+        },
+      ],
+    },
+  })
+}
+
 if (REDIS_URL && IS_PROD) {
   modules.push(
     { resolve: "@medusajs/medusa/event-bus-redis", options: { redisUrl: REDIS_URL } },
