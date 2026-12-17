@@ -26,7 +26,7 @@ const sh = (cmd, opciones = {}) => execSync(cmd, { cwd: dir, encoding: "utf8", s
 const secreto = (n = 32) => crypto.randomBytes(n).toString("base64url");
 
 try {
-  sh("docker info --format '{{.ServerVersion}}'");
+  sh("docker info --format {{.ServerVersion}}");
 } catch {
   console.error("\n✗ Docker no está en marcha. Abre Docker Desktop, espera a que diga «running» y repite.\n");
   process.exit(1);
@@ -109,7 +109,8 @@ for (const f of fs.readdirSync(webDir)) fs.rmSync(path.join(webDir, f), { recurs
 fs.cpSync(path.join(storefront, ".cloudflare", "output", "v1", "workers", "default", "assets"), webDir, { recursive: true });
 
 // 6. Comprobaciones: la web, el backend por HTTPS y una copia de seguridad restaurada aparte.
-const ok = (u) => spawnSync(`curl -sf --cacert "${certFile}" -o /dev/null ${u}`, { shell: true }).status === 0;
+const nulo = process.platform === "win32" ? "NUL" : "/dev/null";
+const ok = (u) => spawnSync(`curl -sf --cacert "${certFile}" -o ${nulo} ${u}`, { shell: true }).status === 0;
 const comprobaciones = [
   ["Backend por HTTPS", ok(`${API}/health`)],
   ["Panel", ok(`${API}/app`)],
