@@ -84,6 +84,8 @@ export async function pagar(page: Page) {
   // Si Stripe también está activado, hay que elegir el pago de prueba.
   const prueba = page.getByRole("radio", { name: /Pago de prueba/ });
   await expect(prueba.or(page.getByRole("button", { name: /Pagar y confirmar/ })).first()).toBeVisible();
+  // Hasta que no cargan las formas de pago no se sabe si hay que elegir (el botón ya se ve, desactivado).
+  await expect(page.getByText(/Cargando métodos de pago/)).toHaveCount(0, { timeout: 20_000 });
   if (await prueba.count()) await prueba.check();
   await expect(page.getByRole("button", { name: /Pagar y confirmar/ })).toBeEnabled({ timeout: 35_000 });
   await page.getByRole("button", { name: /Pagar y confirmar/ }).click();
