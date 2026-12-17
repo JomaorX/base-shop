@@ -99,6 +99,24 @@ async function pagosDe(request: Parameters<typeof tokenAdmin>[0], id: string) {
   return { order, pagos: order.payment_collections.flatMap((c: any) => c.payments) as any[] };
 }
 
+/** Pulsa «Complete» en la pantalla de prueba de 3D Secure de Stripe, esté en el marco que esté. */
+async function completar3DS(page: import("@playwright/test").Page) {
+  const fin = Date.now() + 60_000;
+  while (Date.now() < fin) {
+    for (const f of page.frames()) {
+      const boton = f.locator("#test-source-authorize-3ds, button:text-matches('^\\s*complete\\s*$', 'i'), button:text-matches('^\\s*completar\\s*$', 'i')");
+      if (await boton.count().catch(() => 0)) {
+        await boton.first().click({ timeout: 5_000 }).catch(() => {});
+        // Si el marco desaparece, ya está.
+        await page.waitForTimeout(1_000);
+        if (!(await boton.count().catch(() => 0))) return;
+      }
+    }
+    await page.waitForTimeout(500);
+  }
+  throw new Error(`No apareció el botón de 3D Secure. Marcos: ${page.frames().map((f) => f.url().slice(0, 80)).join(" | ")}`);
+}
+
 test.describe("Pagos con Stripe (modo prueba)", () => {
   const email = `stripe+${Date.now()}@ejemplo.com`;
   let pedido = { id: "", numero: "" };
@@ -130,15 +148,13 @@ test.describe("Pagos con Stripe (modo prueba)", () => {
     expect(facturas[0].importes.total).toBeCloseTo(Number(pagos[0].amount), 2);
   });
 
-  // La pantalla de prueba del banco va en marcos anidados de Stripe y la prueba automática no consigue
-  // pulsar su botón (el pago se queda esperando). Se prueba a mano con la tarjeta 4000 0027 6000 3184.
-  test.fixme("tarjeta con verificación del banco (3D Secure)", async ({ page, request }) => {
+  test("tarjeta con verificación del banco (3D Secure)", async ({ page, request }) => {
     await hastaElPago(page, email);
     await tarjeta(page, TARJETA_3DS);
     await pagarBoton(page).click();
-    // Ventana de prueba del banco: Stripe la abre en un iframe con otro iframe dentro.
-    const reto = page.frameLocator('iframe[src*="three-ds-2-challenge"], iframe[src*="authorize"]').first().frameLocator("iframe#challengeFrame");
-    await reto.getByRole("button", { name: /complete|completar/i }).click({ timeout: 45_000 });
+    // La pantalla de prueba del banco va en marcos de Stripe anidados (no siempre igual):
+    // buscamos su botón «Complete» en todos los marcos de la página.
+    await completar3DS(page);
     await esperarConfirmacion(page);
     const id = (await page.evaluate(() => sessionStorage.getItem("pedido_id")))!;
     const { pagos } = await pagosDe(request, id);
