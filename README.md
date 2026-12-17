@@ -61,7 +61,7 @@ Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve par
 
 ## Pruebas automáticas
 
-Hay unas 50 pruebas que usan la tienda como una persona. Hacen compras normales, con código de descuento y con NIF. Comprueban el bloqueo a Canarias, las facturas y rectificativas, devoluciones, el envío con seguimiento, las opiniones, los emails, la navegación en móvil, el SEO, las copias de seguridad y los pagos con Stripe en modo prueba (si hay claves). Las de la segunda tienda (Hilo: color y talla, y que cada web vea solo sus productos) se pasan si está arrancada con `npm run dev -- hilo`; si no, se saltan. Pásalas antes de publicar cualquier cambio.
+Hay unas 60 pruebas que usan la tienda como una persona. Hacen compras normales (también en móvil y con verificación 3D Secure), con código de descuento y con NIF. Comprueban el bloqueo a Canarias, las facturas y rectificativas, devoluciones, el envío con seguimiento, las opiniones, los emails, la navegación en móvil, el SEO, las copias de seguridad, el panel (cestas abandonadas, stock bajo, importar productos), la accesibilidad, el escaparate y los pagos con Stripe en modo prueba (si hay claves). Las de la segunda tienda (Hilo: color y talla, y que cada web vea solo sus productos) se pasan si está arrancada con `npm run dev -- hilo`; si no, se saltan. Pásalas antes de publicar cualquier cambio.
 
 Con la tienda arrancada (`npm run dev` o `arrancar.bat`), en otra terminal:
 
