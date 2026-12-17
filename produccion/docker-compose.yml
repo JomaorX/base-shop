@@ -39,7 +39,8 @@ services:
       redis: { condition: service_healthy }
     env_file: ${ARCHIVO_ENV:-.env}
     environment:
-      DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa
+      # Sin SSL: la base de datos está en la misma máquina, en la red interna de Docker.
+      DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa?sslmode=disable
       REDIS_URL: redis://redis:6379
       MEDUSA_BACKEND_URL: https://${DOMINIO_API:?pon DOMINIO_API en produccion/.env}
       ADMIN_CORS: https://${DOMINIO_API}
