@@ -24,8 +24,14 @@ export default defineConfig({
     ...(process.env.PW_CHROME ? { channel: "chrome" } : {}),
   },
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } }, testIgnore: /hilo/ },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } }, testIgnore: /hilo|escaparate/ },
     { name: "movil", use: { ...devices["Pixel 7"] }, testMatch: /navegacion/ },
+    // El escaparate (demo sin backend), si hay una compilación sirviéndose en ESCAPARATE_URL.
+    {
+      name: "escaparate",
+      testMatch: /escaparate/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 }, baseURL: process.env.ESCAPARATE_URL || "http://localhost:8003" },
+    },
     // Segunda tienda de ejemplo (camisetas): npm run dev -- hilo la sirve en el puerto 8001.
     {
       name: "hilo",

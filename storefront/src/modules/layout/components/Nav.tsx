@@ -52,7 +52,8 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
     // Enlaces con código de descuento (por ejemplo, desde Instagram): ?codigo=BIENVENIDA10
     const codigo = new URLSearchParams(location.search).get("codigo");
     if (codigo) recordarCodigo(codigo);
-    if (regionId && !ESCAPARATE) {
+    if (ESCAPARATE) initCart();
+    else if (regionId) {
       $regionId.set(regionId);
       initCart().then(() => aplicarCodigoPendiente());
     }
@@ -157,7 +158,8 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
           <a href={`${c}#preguntas`} className={clsx(enlace, "hidden lg:block")}>
             Ayuda
           </a>
-          {!ESCAPARATE && (<>
+          <>
+          {!ESCAPARATE && (
           <a href={`${c}/cuenta`} className="-mr-1 flex h-11 w-11 items-center justify-center lg:mr-0 lg:w-auto lg:gap-2 lg:text-[14.5px] lg:font-medium" aria-label="Mi cuenta">
             <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
               <circle cx="12" cy="8.5" r="3.6" />
@@ -165,6 +167,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
             </svg>
             <span className="hidden xl:inline">Cuenta</span>
           </a>
+          )}
           <button
             type="button"
             onClick={toggleCartSidebar}
@@ -184,7 +187,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
             </span>
             <span className="hidden lg:inline">Cesta</span>
           </button>
-          </>)}
+          </>
         </div>
       </div>
 

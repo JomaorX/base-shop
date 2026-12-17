@@ -34,12 +34,24 @@ if (!vivo) {
   process.exit(1);
 }
 
+// Stripe en la demo: solo la clave pública de PRUEBA (pk_test_), para enseñar el formulario de pago
+// (tarjeta, Apple Pay, Google Pay) sin poder cobrar nada. Una clave real (pk_live_) nunca se usa aquí.
+const envWeb = (() => {
+  try {
+    return fs.readFileSync(path.join(storefront, ".env"), "utf8");
+  } catch {
+    return "";
+  }
+})();
+const stripePrueba = (envWeb.match(/^PUBLIC_STRIPE_KEY=(pk_test_\S+)/m) ?? [])[1] ?? "";
+if (!stripePrueba) console.log("ℹ Sin clave pk_test_ de Stripe en storefront/.env: la demo tendrá un «pago de demostración» sin formulario de Stripe.");
+
 // .env.local manda sobre .env solo mientras compilamos el escaparate; luego se restaura.
 const local = path.join(storefront, ".env.local");
 const copia = fs.existsSync(local) ? fs.readFileSync(local, "utf8") : null;
 fs.writeFileSync(
   local,
-  [`PUBLIC_ESCAPARATE=true`, tienda && `PUBLIC_TIENDA=${tienda}`, clave && `PUBLIC_MEDUSA_PUBLISHABLE_KEY=${clave}`, url && `PUBLIC_SITE_URL=${url}`, `PUBLIC_STRIPE_KEY=`, `PUBLIC_META_PIXEL_ID=`, `PUBLIC_TIKTOK_PIXEL_ID=`].filter(Boolean).join("\n") + "\n",
+  [`PUBLIC_ESCAPARATE=true`, tienda && `PUBLIC_TIENDA=${tienda}`, clave && `PUBLIC_MEDUSA_PUBLISHABLE_KEY=${clave}`, url && `PUBLIC_SITE_URL=${url}`, `PUBLIC_STRIPE_KEY=${stripePrueba}`, `PUBLIC_META_PIXEL_ID=`, `PUBLIC_TIKTOK_PIXEL_ID=`].filter(Boolean).join("\n") + "\n",
 );
 const env = { PUBLIC_ESCAPARATE: "true", ...(tienda ? { PUBLIC_TIENDA: tienda, PUBLIC_MEDUSA_PUBLISHABLE_KEY: clave } : {}) };
 try {

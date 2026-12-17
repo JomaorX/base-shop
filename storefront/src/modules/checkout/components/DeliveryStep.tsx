@@ -1,5 +1,7 @@
 import { sdk } from "@lib/sdk";
 import { addShippingMethod } from "@lib/stores/cart";
+import { ESCAPARATE } from "@lib/escaparate";
+import { opcionesEnvioDemo } from "@lib/stores/cesta-demo";
 import { convertToLocale } from "@lib/utils/money";
 import type { StoreCart, StoreCartShippingOptionWithServiceZone } from "@medusajs/types";
 import { useEffect, useState } from "react";
@@ -25,8 +27,9 @@ export const DeliveryStep = ({ cart, mode, onContinue, onEdit }: Props) => {
     if (mode !== "edit") return;
     setCargando(true);
     setError("");
-    sdk.store.fulfillment
-      .listCartOptions({ cart_id: cart.id })
+    (ESCAPARATE
+      ? Promise.resolve({ shipping_options: opcionesEnvioDemo(cart.item_total ?? 0) as unknown as StoreCartShippingOptionWithServiceZone[] })
+      : sdk.store.fulfillment.listCartOptions({ cart_id: cart.id }))
       .then(async ({ shipping_options }) => {
         setOpciones(shipping_options);
         const actual = cart.shipping_methods?.[0]?.shipping_option_id;

@@ -192,7 +192,13 @@ export const ProductActions = ({
     setAnadiendo(true);
     try {
       const metadata = grabar && personalizacion ? { [personalizacion.etiqueta]: grabado.trim() } : undefined;
-      await addToCart(variante.id, 1, metadata);
+      await addToCart(variante.id, 1, metadata, {
+        productId,
+        productTitle: titulo,
+        variantTitle: variante.title ?? "",
+        thumbnail: miniaturas?.[0],
+        precio: variante.calculated_price?.calculated_amount ?? 0,
+      });
       medir("AddToCart", { content_ids: [productId], value: variante.calculated_price?.calculated_amount ?? undefined });
     } catch {
       setError("No se pudo añadir a la cesta. Inténtalo de nuevo.");
@@ -301,8 +307,8 @@ export const ProductActions = ({
       )}
 
       <div>
-        <button ref={boton} type="button" onClick={anadir} disabled={ESCAPARATE || !variante || !hayStock || anadiendo || cargando} className="btn-acento min-h-14 w-full justify-between px-7 text-[15.5px]">
-          <span>{ESCAPARATE ? "Tienda de demostración" : textoBoton}</span>
+        <button ref={boton} type="button" onClick={anadir} disabled={!variante || !hayStock || anadiendo || cargando} className="btn-acento min-h-14 w-full justify-between px-7 text-[15.5px]">
+          <span>{textoBoton}</span>
           {variante && <span className="tabular-nums">{precio(variante)}</span>}
         </button>
         <div className="mt-4 min-h-6 text-[14px]" aria-live="polite">
@@ -351,8 +357,8 @@ export const ProductActions = ({
               {[valorElegido, variante ? precio(variante) : null].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <button type="button" onClick={anadir} disabled={ESCAPARATE || !variante || !hayStock || anadiendo || cargando} className="btn-acento shrink-0 px-6" tabIndex={barra ? 0 : -1}>
-            {ESCAPARATE ? "Demo" : !variante ? textoBoton : anadiendo ? "Añadiendo…" : !hayStock && !cargando ? "Agotado" : "Añadir"}
+          <button type="button" onClick={anadir} disabled={!variante || !hayStock || anadiendo || cargando} className="btn-acento shrink-0 px-6" tabIndex={barra ? 0 : -1}>
+            {!variante ? textoBoton : anadiendo ? "Añadiendo…" : !hayStock && !cargando ? "Agotado" : "Añadir"}
           </button>
         </div>
       </div>

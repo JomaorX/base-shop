@@ -1,4 +1,6 @@
 import { cargarSdk, medusaFetch } from "@lib/medusa";
+import { ESCAPARATE } from "@lib/escaparate";
+import { anadirDemo, cambiarCantidadDemo, datosDemo, envioDemo, leerCestaDemo, vaciarDemo, type InfoDemo } from "./cesta-demo";
 import type { StoreCart } from "@medusajs/types";
 import { atom, computed } from "nanostores";
 
@@ -78,6 +80,10 @@ export async function initCart(crear = false): Promise<void> {
 }
 
 async function initCartInner(crear: boolean): Promise<void> {
+  if (ESCAPARATE) {
+    $cart.set(leerCestaDemo());
+    return;
+  }
   try {
     const regionId = $regionId.get();
     if (!regionId) {
@@ -142,7 +148,15 @@ export async function addToCart(
   variantId: string,
   quantity: number,
   metadata?: Record<string, unknown>,
+  /** Solo en el escaparate: los datos del producto, porque no hay servidor al que pedirlos. */
+  infoDemo?: InfoDemo,
 ): Promise<void> {
+  if (ESCAPARATE) {
+    if (!infoDemo) throw new Error("Falta la información del producto");
+    $cart.set(anadirDemo(variantId, quantity, infoDemo, metadata));
+    $isCartSidebarOpen.set(true);
+    return;
+  }
   try {
     // Ensure cart exists
     if (!$cart.get()) {
@@ -181,6 +195,10 @@ export async function addToCart(
  * Remove item from cart
  */
 export async function removeFromCart(lineItemId: string): Promise<void> {
+  if (ESCAPARATE) {
+    $cart.set(cambiarCantidadDemo(lineItemId, 0));
+    return;
+  }
   try {
     const cart = $cart.get();
     if (!cart) {
@@ -210,6 +228,10 @@ export async function updateLineItemQuantity(
   lineItemId: string,
   quantity: number,
 ): Promise<void> {
+  if (ESCAPARATE) {
+    $cart.set(cambiarCantidadDemo(lineItemId, quantity));
+    return;
+  }
   try {
     const cart = $cart.get();
     if (!cart) {
@@ -268,6 +290,10 @@ export async function addShippingMethod(
   shippingOptionId: string,
   data?: Record<string, unknown>,
 ): Promise<void> {
+  if (ESCAPARATE) {
+    $cart.set(envioDemo(shippingOptionId));
+    return;
+  }
   const cart = $cart.get();
   if (!cart) {
     throw new Error("Cart not initialized");
@@ -288,6 +314,7 @@ export async function addShippingMethod(
  * Initiate a payment session for the cart
  */
 export async function initPaymentSession(providerId: string): Promise<void> {
+  if (ESCAPARATE) return;
   const cart = $cart.get();
   if (!cart) {
     throw new Error("Cart not initialized");
@@ -306,6 +333,7 @@ export async function initPaymentSession(providerId: string): Promise<void> {
 
 /** Aplica un código de descuento. Lanza un error con un mensaje en español si no es válido. */
 export async function aplicarCodigo(codigo: string): Promise<void> {
+  if (ESCAPARATE) throw new Error("En la tienda de demostración no se aplican códigos de descuento.");
   const cart = $cart.get();
   if (!cart) throw new Error("Cesta no iniciada");
   const limpio = codigo.trim().toUpperCase();
@@ -337,6 +365,7 @@ export function recordarCodigo(codigo: string) {
 
 /** Aplica, sin molestar si falla, el código que llegó en un enlace. */
 export async function aplicarCodigoPendiente() {
+  if (ESCAPARATE) return;
   let codigo: string | null = null;
   try {
     codigo = localStorage.getItem(CLAVE_CODIGO);
@@ -366,6 +395,12 @@ export async function quitarCodigo(codigo: string): Promise<void> {
  * Complete cart and place the order.
  */
 export async function completeCart() {
+  if (ESCAPARATE) {
+    // Demostración: no hay pedido ni cobro. Se vacía la cesta y ya.
+    vaciarDemo();
+    $cart.set(null);
+    return { type: "demo" as const };
+  }
   const cart = $cart.get();
   if (!cart) {
     throw new Error("Cart not initialized");
@@ -425,6 +460,10 @@ export async function updateCartAddress(data: {
   /** Datos para factura completa (NIF), o null si no la quiere. */
   facturacion?: { nif: string; nombre: string } | null;
 }): Promise<void> {
+  if (ESCAPARATE) {
+    $cart.set(datosDemo({ ...data, billing_address: data.billing_address ?? data.shipping_address }));
+    return;
+  }
   const cart = $cart.get();
   if (!cart) {
     throw new Error("Cart not initialized");

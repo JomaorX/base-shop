@@ -6,6 +6,7 @@ import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { useEffect, useRef, useState } from "react";
 import { medir } from "@lib/medir";
+import { ESCAPARATE, STRIPE_DEMO } from "@lib/escaparate";
 import { type RegionCountry } from "./AddressFields";
 import { DeliveryStep } from "./DeliveryStep";
 import { OrderSummary } from "./OrderSummary";
@@ -21,9 +22,12 @@ type CheckoutStep = "address" | "delivery" | "payment";
 
 const VALID_STEPS: CheckoutStep[] = ["address", "delivery", "payment"];
 
-const stripePromise = import.meta.env.PUBLIC_STRIPE_KEY
+// En el escaparate solo con clave de prueba (ver lib/escaparate).
+const stripePromise = import.meta.env.PUBLIC_STRIPE_KEY && (!ESCAPARATE || STRIPE_DEMO)
   ? loadStripe(import.meta.env.PUBLIC_STRIPE_KEY)
   : null;
+
+const apariencia = { theme: "flat" as const, variables: { borderRadius: "0px", fontSizeBase: "16px" } };
 
 function readStepFromUrl(): CheckoutStep {
   const params = new URLSearchParams(window.location.search);
@@ -76,6 +80,21 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
   };
 
   const step = cart ? validateStep(readStepFromUrl(), cart) : "address";
+
+  if (ESCAPARATE && montado && new URLSearchParams(window.location.search).get("demo") === "hecho") {
+    return (
+      <div className="envoltorio py-24 text-center" data-demo-hecho>
+        <h1 className="text-[clamp(40px,6vw,64px)]">Así terminaría la compra</h1>
+        <p className="mx-auto mt-4 max-w-[52ch] text-suave">
+          Esta es una tienda de demostración: no se ha cobrado nada ni se ha creado ningún pedido. En la tienda real,
+          aquí saldría la confirmación con el número de pedido y llegaría el email con la factura.
+        </p>
+        <a href={`/${countryCode}/${catalogoCliente().ruta}`} className="btn-oscuro mt-8">
+          Seguir viendo {catalogoCliente().plural}
+        </a>
+      </div>
+    );
+  }
 
   if (!montado || (!cart && !listo)) {
     return (
@@ -145,15 +164,24 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
     </div>
   );
 
+  // Escaparate: el formulario de Stripe sin crear ningún cobro (modo «diferido»: solo importe y moneda).
+  if (STRIPE_DEMO) {
+    return (
+      <Elements
+        key="demo"
+        stripe={stripePromise}
+        options={{ mode: "payment", amount: Math.max(50, Math.round((cart.total ?? 0) * 100)), currency: "eur", locale: "es", appearance: apariencia }}
+      >
+        {checkoutContent}
+      </Elements>
+    );
+  }
+
   return (
     <Elements
       key={stripeClientSecret ?? "no-stripe"}
       stripe={stripePromise}
-      options={
-        stripeClientSecret
-          ? { clientSecret: stripeClientSecret, locale: "es", appearance: { theme: "flat", variables: { borderRadius: "0px", fontSizeBase: "16px" } } }
-          : undefined
-      }
+      options={stripeClientSecret ? { clientSecret: stripeClientSecret, locale: "es", appearance: apariencia } : undefined}
     >
       {checkoutContent}
     </Elements>

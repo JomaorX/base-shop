@@ -239,7 +239,9 @@ La primera vez te pide entrar en Cloudflare. Si tu cuenta aún no tiene subdomin
 En modo escaparate:
 - se ven portada, catálogo, fichas, gamas y textos legales;
 - arriba sale el aviso "Tienda de demostración";
-- el botón de comprar está desactivado y no se publican el pago, la cuenta ni el seguimiento de pedidos;
+- **la cesta y el pago funcionan para verlos enteros**: se añade a la cesta, se rellenan los datos, se elige el envío y se llega al pago. Al pulsar «Pagar» sale «Así terminaría la compra»: **no se cobra nada ni se crea ningún pedido** (la cesta vive en el navegador y la web no llama a ningún servidor);
+- si en `storefront/.env` hay una clave pública de **prueba** de Stripe (`pk_test_…`), el pago enseña el formulario real de Stripe (tarjeta, y **Apple Pay y Google Pay** en los dispositivos que los tengan). Una clave real (`pk_live_`) nunca se usa en el escaparate. Para que salgan Apple Pay y Google Pay, añade la dirección del escaparate en Stripe, **en modo prueba**: Configuración → Pagos → **Dominios de métodos de pago** → Añadir dominio (por ejemplo `demo-yunque.TU-SUBDOMINIO.workers.dev`). Apple Pay solo sale en Safari (iPhone o Mac con una tarjeta en la cartera) y Google Pay en Chrome con una tarjeta guardada;
+- no se publican la cuenta ni el seguimiento de pedidos;
 - Google no lo indexa.
 
 Para publicar otra tienda: `npm run escaparate -- hilo` (sale en `demo-hilo.…workers.dev`). Cada una es un Worker aparte (`demo-…`), así que no se pisan entre ellas ni con la tienda real. Para actualizarlo, vuelve a ejecutar `npm run escaparate`.

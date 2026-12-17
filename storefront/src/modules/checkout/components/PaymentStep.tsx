@@ -1,5 +1,6 @@
 import { sdk } from "@lib/sdk";
 import { completeCart, initPaymentSession } from "@lib/stores/cart";
+import { ESCAPARATE, STRIPE_DEMO } from "@lib/escaparate";
 import type { StoreCart, StorePaymentProvider } from "@medusajs/types";
 import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { useEffect, useState } from "react";
@@ -12,7 +13,7 @@ interface Props {
 
 const esStripe = (id: string) => id.startsWith("pp_stripe_");
 const nombre = (id: string) =>
-  id === "pp_system_default" ? "Pago de prueba (solo desarrollo)" : esStripe(id) ? "Tarjeta, Apple Pay, Google Pay o Bizum" : id.replace(/^pp_/, "");
+  id === "pp_system_default" ? "Pago de prueba (solo desarrollo)" : id === "pp_demo" ? "Pago de demostración (no se cobra nada)" : esStripe(id) ? "Tarjeta, Apple Pay, Google Pay o Bizum" : id.replace(/^pp_/, "");
 
 export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
   const [proveedores, setProveedores] = useState<StorePaymentProvider[]>([]);
@@ -27,8 +28,9 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
   useEffect(() => {
     if (mode !== "edit") return;
     setCargando(true);
-    sdk.store.payment
-      .listPaymentProviders({ region_id: cart.region_id! })
+    (ESCAPARATE
+      ? Promise.resolve({ payment_providers: [{ id: STRIPE_DEMO ? "pp_stripe_stripe" : "pp_demo" }] as StorePaymentProvider[] })
+      : sdk.store.payment.listPaymentProviders({ region_id: cart.region_id! }))
       .then(async ({ payment_providers }) => {
         setProveedores(payment_providers);
         const actual = cart.payment_collection?.payment_sessions?.[0]?.provider_id;
@@ -63,6 +65,20 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
       try {
         sessionStorage.setItem("pedido_resumen", JSON.stringify(cart));
       } catch {}
+      if (ESCAPARATE) {
+        // Demostración: se comprueba el formulario (y se abre Apple Pay o Google Pay si se eligen),
+        // pero no se crea ningún pago ni pedido.
+        if (esStripe(elegido) && elements) {
+          const { error: e } = await elements.submit();
+          if (e) {
+            setError(e.message ?? "Revisa los datos del pago.");
+            return;
+          }
+        }
+        await completeCart();
+        window.location.href = `/${countryCode}/checkout?demo=hecho`;
+        return;
+      }
       if (esStripe(elegido) && stripe && elements) {
         // Bizum y otros métodos redirigen al banco y vuelven a /checkout/completar.
         const { error: e } = await stripe.confirmPayment({
@@ -76,6 +92,7 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
         }
       }
       const r = await completeCart();
+      if (r.type === "demo") return;
       if (r.type === "order" || r.type === "already_completed") {
         window.location.href = `/${countryCode}/pedido/confirmado`;
       } else {
@@ -98,7 +115,7 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
     );
   }
 
-  const sesionLista = cart.payment_collection?.payment_sessions?.some((s) => s.provider_id === elegido);
+  const sesionLista = ESCAPARATE ? !!elegido : cart.payment_collection?.payment_sessions?.some((s) => s.provider_id === elegido);
 
   return (
     <section className="mt-8 border-t border-linea pt-8">
@@ -135,6 +152,7 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
       <button type="button" disabled={!elegido || !sesionLista || cargando || guardando || pagando || (esStripe(elegido) && (!stripe || !elements))} onClick={pagar} className="btn-acento w-full sm:w-auto">
         {pagando ? "Procesando…" : !sesionLista && elegido ? "Preparando el pago…" : "Pagar y confirmar el pedido"}
       </button>
+      {ESCAPARATE && <p className="mt-3 text-sm font-medium">Tienda de demostración: al pulsar no se cobra nada ni se crea ningún pedido.</p>}
       <p className="mt-3 text-sm text-suave">Pago cifrado. No guardamos los datos de tu tarjeta.</p>
     </section>
   );
