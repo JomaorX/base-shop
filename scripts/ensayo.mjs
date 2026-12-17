@@ -104,7 +104,8 @@ await ejecutar("npx astro build", storefront, {
   PUBLIC_META_PIXEL_ID: "",
   PUBLIC_TIKTOK_PIXEL_ID: "",
 });
-fs.rmSync(webDir, { recursive: true, force: true });
+// Vaciamos la carpeta sin borrarla: Caddy la tiene montada y, si se borra, seguiría viendo la vieja.
+for (const f of fs.readdirSync(webDir)) fs.rmSync(path.join(webDir, f), { recursive: true, force: true });
 fs.cpSync(path.join(storefront, ".cloudflare", "output", "v1", "workers", "default", "assets"), webDir, { recursive: true });
 
 // 6. Comprobaciones: la web, el backend por HTTPS y una copia de seguridad restaurada aparte.
