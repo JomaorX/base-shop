@@ -9,8 +9,9 @@ RUN npx medusa build
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production MEDUSA_DISABLE_TELEMETRY=true
-# pg_dump y pg_restore para las copias de seguridad (misma versión que la base de datos).
-RUN apk add --no-cache postgresql16-client
+# pg_dump y pg_restore para las copias de seguridad. La versión de Alpine (17 o más) puede copiar
+# una base de datos 16; las diferencias menores al restaurar ya las tolera copias.mjs.
+RUN apk add --no-cache postgresql-client && pg_dump --version
 COPY --from=build /app/.medusa/server ./
 COPY --from=build /app/demo ./demo
 COPY --from=build /app/copias ./copias
