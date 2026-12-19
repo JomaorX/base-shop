@@ -157,10 +157,15 @@ test("barra del panel: Ctrl+K, favoritos y guía", async ({ page }) => {
 
   // Favoritos: añadir esta página, sale en la lista y se guarda en el usuario.
   await barra.getByRole("button", { name: /Favoritos/ }).click();
+  // Si un intento anterior la dejó en favoritos, se quita primero.
+  const quitar = page.getByText("Quitar esta página de favoritos");
+  if (await quitar.isVisible()) await quitar.click();
   await page.getByText("Añadir esta página a favoritos").click();
   await expect(page.getByRole("menuitem", { name: /Stock bajo/ })).toBeVisible();
-  const guardados = await page.evaluate(() => fetch("/admin/users/me", { credentials: "include" }).then((r) => r.json()).then((d) => d.user.metadata?.favoritos));
-  expect(guardados).toEqual(expect.arrayContaining([expect.objectContaining({ ruta: "/stock" })]));
+  // Se guarda en el usuario (en segundo plano: se espera a que llegue).
+  await expect
+    .poll(() => page.evaluate(() => fetch("/admin/users/me", { credentials: "include" }).then((r) => r.json()).then((d) => d.user?.metadata?.favoritos)), { timeout: 10000 })
+    .toEqual(expect.arrayContaining([expect.objectContaining({ ruta: "/stock" })]));
   await page.getByText("Quitar esta página de favoritos").click();
   await expect(page.getByRole("menuitem", { name: /Stock bajo/ })).toHaveCount(0);
 
