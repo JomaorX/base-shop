@@ -9,6 +9,7 @@
 import { execSync, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import https from "node:https";
 import path from "node:path";
 import { ejecutar, raiz, storefront } from "./comun.mjs";
 
@@ -109,12 +110,21 @@ for (const f of fs.readdirSync(webDir)) fs.rmSync(path.join(webDir, f), { recurs
 fs.cpSync(path.join(storefront, ".cloudflare", "output", "v1", "workers", "default", "assets"), webDir, { recursive: true });
 
 // 6. Comprobaciones: la web, el backend por HTTPS y una copia de seguridad restaurada aparte.
-const nulo = process.platform === "win32" ? "NUL" : "/dev/null";
-const ok = (u) => spawnSync(`curl -sf --cacert "${certFile}" -o ${nulo} ${u}`, { shell: true }).status === 0;
+// Con Node y el certificado del ensayo (el curl de Windows no lo acepta igual que el de Linux).
+const ca = fs.readFileSync(certFile);
+const ok = (u) =>
+  new Promise((listo) => {
+    const req = https.get(u, { ca, timeout: 15_000 }, (r) => {
+      r.resume();
+      listo(r.statusCode >= 200 && r.statusCode < 400);
+    });
+    req.on("error", () => listo(false));
+    req.on("timeout", () => (req.destroy(), listo(false)));
+  });
 const comprobaciones = [
-  ["Backend por HTTPS", ok(`${API}/health`)],
-  ["Panel", ok(`${API}/app`)],
-  ["Web", ok(`${WEB}/es/`)],
+  ["Backend por HTTPS", await ok(`${API}/health`)],
+  ["Panel", await ok(`${API}/app`)],
+  ["Web", await ok(`${WEB}/es/`)],
 ];
 console.log("\n› Copia de seguridad de prueba (hacer, restaurar aparte y comparar)…");
 const copia = spawnSync(`${compose} exec -T medusa node copias/copias.mjs probar`, { cwd: dir, shell: true, encoding: "utf8" });
