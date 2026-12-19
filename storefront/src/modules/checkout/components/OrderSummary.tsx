@@ -5,10 +5,14 @@ import { CodigoDescuento } from "./CodigoDescuento";
 
 export const OrderSummary = ({ cart }: { cart: StoreCart }) => {
   const moneda = cart.currency_code || "eur";
+  // Hasta que no se elige el envío, no se sabe si es gratis: no se dice "Gratis" antes de tiempo.
+  const conEnvio = (cart.shipping_methods?.length ?? 0) > 0;
   const fila = (k: string, v: number, fuerte = false) => (
     <div className={`flex justify-between ${fuerte ? "pt-3 text-lg font-semibold" : "text-[15px]"}`}>
       <span className={fuerte ? "" : "text-suave"}>{k}</span>
-      <span className="tabular-nums">{v === 0 && k === "Envío" ? "Gratis" : convertToLocale({ amount: v, currencyCode: moneda })}</span>
+      <span className="tabular-nums">
+        {k === "Envío" && !conEnvio ? <span className="text-suave">Al elegirlo</span> : v === 0 && k === "Envío" ? "Gratis" : convertToLocale({ amount: v, currencyCode: moneda })}
+      </span>
     </div>
   );
   const descuento = (cart as any).discount_total ?? 0;
