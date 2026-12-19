@@ -1,4 +1,5 @@
 import { medusaFetch } from "@lib/medusa";
+import { precioPorUnidad } from "@lib/utils/precio-unidad";
 import { addToCart } from "@lib/stores/cart";
 import { isProductInStock } from "@lib/utils/is-product-in-stock";
 import { convertToLocale } from "@lib/utils/money";
@@ -42,8 +43,21 @@ interface Props {
   /** Días laborables de preparación y de transporte [mín, máx]. */
   preparacion?: [number, number];
   transito?: [number, number];
+  /** Envío gratis a partir de este importe (0: siempre gratis). */
+  envioGratisDesde?: number;
   countryCode: string;
 }
+
+/** Formatos (250 ml, 1 L, 500 g…) de menor a mayor; el resto (tallas, colores) como vienen. */
+const enBase = (v: string) => {
+  const m = v.match(/^(\d+(?:[.,]\d+)?)\s*(ml|cl|l|g|kg)\b/i);
+  if (!m) return null;
+  const n = Number(m[1].replace(",", "."));
+  const u = m[2].toLowerCase();
+  return u === "ml" || u === "g" ? n / 1000 : u === "cl" ? n / 100 : n;
+};
+const ordenarValores = <T extends { value: string }>(vals: T[]) =>
+  vals.every((v) => enBase(v.value) !== null) ? [...vals].sort((a, b) => enBase(a.value)! - enBase(b.value)!) : vals;
 
 const precio = (v?: Variant) =>
   v?.calculated_price?.calculated_amount != null
@@ -80,6 +94,7 @@ export const ProductActions = ({
   fondo,
   preparacion = [1, 2],
   transito = [1, 2],
+  envioGratisDesde = 0,
   countryCode,
   opcionPrincipal,
   parametro = "variante",
@@ -236,7 +251,7 @@ export const ProductActions = ({
               )}
             </legend>
             <div className={clsx("flex flex-wrap", conColores ? "gap-2.5" : "gap-2")}>
-              {option.values?.map((value) => {
+              {ordenarValores(option.values ?? []).map((value) => {
                 const activo = seleccion[option.id] === value.id;
                 const disponible = stockDe(option.id, value.id);
                 return conColores ? (
@@ -311,6 +326,11 @@ export const ProductActions = ({
           <span>{textoBoton}</span>
           {variante && <span className="tabular-nums">{precio(variante)}</span>}
         </button>
+        {variante && precioPorUnidad(variante.title, variante.calculated_price?.calculated_amount) && (
+          <p className="mt-2 text-right text-[13px] text-suave" data-precio-unidad>
+            {precioPorUnidad(variante.title, variante.calculated_price?.calculated_amount)} · IVA incluido
+          </p>
+        )}
         <div className="mt-4 min-h-6 text-[14px]" aria-live="polite">
           {error ? (
             <p className="text-red-700">{error}</p>
@@ -324,7 +344,12 @@ export const ProductActions = ({
               </span>
               <span>
                 {stock > 0 && stock <= 5 ? <strong className="font-medium">Quedan {stock}. </strong> : <strong className="font-medium">En stock. </strong>}
-                {llegada && <span className="text-suave">Recíbelo entre el {llegada}, con envío gratis.</span>}
+                {llegada && (
+                  <span className="text-suave">
+                    Recíbelo entre el {llegada}
+                    {!envioGratisDesde || (variante?.calculated_price?.calculated_amount ?? 0) >= envioGratisDesde ? ", con envío gratis." : "."}
+                  </span>
+                )}
               </span>
             </p>
           ) : null}

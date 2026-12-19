@@ -15,6 +15,11 @@ export type ConfigTienda = {
     plural: string;
     /** "Todos los relojes", "Todas las camisetas": el género cambia según el producto. */
     todos: string;
+    /**
+     * «variante» (por defecto): una tarjeta por cada valor de la opción principal (cada color, cada esfera).
+     * «producto»: una tarjeta por producto con su precio «desde» (para formatos 250 ml / 1 L, por ejemplo).
+     */
+    tarjetas?: "variante" | "producto";
     /** Lo que distingue cada tarjeta del catálogo (la opción principal del producto): esfera, color… */
     variante: { singular: string; plural: string };
     /** Nombre de la opción principal en Medusa ("Esfera", "Color"). Si no se pone, la primera. */

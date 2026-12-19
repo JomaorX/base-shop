@@ -16,3 +16,4 @@ _to_delete/
 /produccion/ensayo-certificado.crt
 /produccion/web-ensayo/
 /produccion/.ensayo-ci.env
+/web-ondas/

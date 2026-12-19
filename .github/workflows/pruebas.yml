@@ -27,9 +27,9 @@ jobs:
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: secreto-de-pruebas
       COOKIE_SECRET: secreto-de-pruebas
-      STORE_CORS: http://localhost:8000,http://localhost:8001
+      STORE_CORS: http://localhost:8000,http://localhost:8001,http://localhost:8002
       ADMIN_CORS: http://localhost:9000
-      AUTH_CORS: http://localhost:9000,http://localhost:8000,http://localhost:8001
+      AUTH_CORS: http://localhost:9000,http://localhost:8000,http://localhost:8001,http://localhost:8002
       MEDUSA_BACKEND_URL: http://localhost:9000
       TIENDA_WEB_URL: http://localhost:8000
       COOKIE_SOLO_HTTPS: "false"   # el backend de pruebas va por http://localhost, sin HTTPS
@@ -83,11 +83,16 @@ jobs:
           NODE_ENV= PUBLIC_TIENDA=hilo PUBLIC_MEDUSA_PUBLISHABLE_KEY=$HILO PUBLIC_SITE_URL=http://localhost:8001 npx astro build
           cp -r .cloudflare/output/v1/workers/default/assets ../web-hilo
           nohup npx --yes serve -l 8001 ../web-hilo > ../serve-hilo.log 2>&1 &
+          # Tercera tienda (Ondas, peluquería).
+          ONDAS=$(node -p "require('../backend/.medusa/server/.claves-tiendas.json').ondas.clave_publica")
+          NODE_ENV= PUBLIC_TIENDA=ondas PUBLIC_MEDUSA_PUBLISHABLE_KEY=$ONDAS PUBLIC_SITE_URL=http://localhost:8002 npx astro build
+          cp -r .cloudflare/output/v1/workers/default/assets ../web-ondas
+          nohup npx --yes serve -l 8002 ../web-ondas > ../serve-ondas.log 2>&1 &
           # El escaparate (demo sin backend), sin Stripe para que la prueba use el «pago de demostración».
           NODE_ENV= PUBLIC_ESCAPARATE=true PUBLIC_STRIPE_KEY=sin-clave PUBLIC_SITE_URL=http://localhost:8003 npx astro build
           cp -r .cloudflare/output/v1/workers/default/assets ../web-demo
           nohup npx --yes serve -l 8003 ../web-demo > ../serve-demo.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf localhost:8000/es/ > /dev/null && curl -sf localhost:8001/es/ > /dev/null && curl -sf localhost:8003/es/ > /dev/null && break; sleep 1; done
+          for i in $(seq 1 30); do curl -sf localhost:8000/es/ > /dev/null && curl -sf localhost:8001/es/ > /dev/null && curl -sf localhost:8002/es/ > /dev/null && curl -sf localhost:8003/es/ > /dev/null && break; sleep 1; done
 
       - name: Pruebas de compra
         run: |

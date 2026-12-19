@@ -2,7 +2,7 @@
 import Layout from "@layouts/Layout.astro";
 import { getRegion } from "@lib/data/regions";
 import { getRegionParams } from "@lib/params/region-params";
-import { gamasDe, opinionesDe, productosDe, tarjetasDe } from "@lib/data/catalogo";
+import { gamasDe, marcasDe, opinionesDe, productosDe, tarjetasDe } from "@lib/data/catalogo";
 import TarjetaProducto from "@modules/products/components/tarjeta/TarjetaProducto.astro";
 import FiltroGamas from "@modules/products/components/tarjeta/FiltroGamas.astro";
 import Confianza from "@modules/common/Confianza.astro";
@@ -18,6 +18,7 @@ const region = await getRegion(countryCode!);
 const productos = region ? await productosDe(region.id) : [];
 const gamas = gamasDe(productos);
 const tarjetas = tarjetasDe(productos, countryCode!, await opinionesDe());
+const marcas = marcasDe(tarjetas);
 ---
 
 <Layout title={titulo} description={`${tienda.catalogo.todos} de ${tienda.nombre}. ${tienda.descripcion}`}>
@@ -37,7 +38,7 @@ const tarjetas = tarjetasDe(productos, countryCode!, await opinionesDe());
 
   <div class="sticky top-[72px] z-20 border-y border-linea bg-fondo/95 backdrop-blur lg:top-20">
     <div class="envoltorio flex items-center justify-between gap-6 py-3">
-      <FiltroGamas gamas={gamas} total={tarjetas.length} objetivo="rejilla" enUrl />
+      <FiltroGamas gamas={gamas} total={tarjetas.length} objetivo="rejilla" enUrl marcas={marcas} />
       <p class="shrink-0 text-[13.5px] text-suave max-md:hidden" data-cuenta data-singular={singular} data-plural={plural}>{tarjetas.length} {plural}</p>
     </div>
   </div>
@@ -47,7 +48,7 @@ const tarjetas = tarjetasDe(productos, countryCode!, await opinionesDe());
     <ul id="rejilla" class="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
       {
         tarjetas.map((t, i) => (
-          <li data-item-gama={t.gamaSlug}>
+          <li data-item-gama={t.gamaSlug} data-item-marca={t.marcaSlug}>
             <TarjetaProducto t={t} priority={i < 4} />
           </li>
         ))

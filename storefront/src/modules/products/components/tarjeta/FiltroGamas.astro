@@ -8,8 +8,10 @@ interface Props {
   enUrl?: boolean;
   /** id del contenedor con las tarjetas a filtrar. */
   objetivo: string;
+  /** Si la tienda tiene varias marcas: un desplegable para filtrar también por marca (?marca=…). */
+  marcas?: { nombre: string; slug: string; total: number }[];
 }
-const { gamas, total, enUrl = false, objetivo } = Astro.props;
+const { gamas, total, enUrl = false, objetivo, marcas = [] } = Astro.props;
 ---
 
 <div class="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0" data-filtro-gamas data-objetivo={objetivo} data-en-url={enUrl ? "1" : undefined}>
@@ -24,10 +26,30 @@ const { gamas, total, enUrl = false, objetivo } = Astro.props;
         </button>
       ))
     }
+    {
+      marcas.length > 1 && (
+        <label class="filtro-marca">
+          <span class="sr-only">Marca</span>
+          <select data-filtro-marca aria-label="Filtrar por marca">
+            <option value="">Todas las marcas</option>
+            {marcas.map((m) => <option value={m.slug}>{m.nombre} ({m.total})</option>)}
+          </select>
+        </label>
+      )
+    }
   </div>
 </div>
 
 <style>
+  .filtro-marca select {
+    min-height: 2.75rem;
+    padding: 0 2.2rem 0 1.15rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-linea);
+    background: transparent;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
   .filtro {
     display: inline-flex;
     align-items: center;
@@ -53,22 +75,32 @@ const { gamas, total, enUrl = false, objetivo } = Astro.props;
       const contenedor = document.getElementById(barra.dataset.objetivo!);
       if (!contenedor) return;
       const botones = [...barra.querySelectorAll<HTMLButtonElement>("[data-filtro]")];
+      const selMarca = barra.querySelector<HTMLSelectElement>("[data-filtro-marca]");
+      let gamaActual = "";
       const aplicar = (gama: string, guardar: boolean) => {
         if (gama && !botones.some((b) => b.dataset.filtro === gama)) gama = "";
+        gamaActual = gama;
+        const marca = selMarca?.value ?? "";
         botones.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filtro === gama)));
         contenedor.querySelectorAll<HTMLElement>("[data-item-gama]").forEach((el) => {
-          el.hidden = Boolean(gama) && el.dataset.itemGama !== gama;
+          el.hidden = (Boolean(gama) && el.dataset.itemGama !== gama) || (Boolean(marca) && el.dataset.itemMarca !== marca);
         });
         contenedor.scrollTo?.({ left: 0 });
         contenedor.dispatchEvent(new CustomEvent("filtrado", { detail: gama }));
         if (guardar && barra.dataset.enUrl) {
           const url = new URL(location.href);
           gama ? url.searchParams.set("gama", gama) : url.searchParams.delete("gama");
+          marca ? url.searchParams.set("marca", marca) : url.searchParams.delete("marca");
           history.replaceState(history.state, "", url);
         }
       };
       botones.forEach((b) => b.addEventListener("click", () => aplicar(b.dataset.filtro ?? "", true)));
-      if (barra.dataset.enUrl) aplicar(new URLSearchParams(location.search).get("gama") ?? "", false);
+      selMarca?.addEventListener("change", () => aplicar(gamaActual, true));
+      if (barra.dataset.enUrl) {
+        const q = new URLSearchParams(location.search);
+        if (selMarca && q.get("marca") && [...selMarca.options].some((o) => o.value === q.get("marca"))) selMarca.value = q.get("marca")!;
+        aplicar(q.get("gama") ?? "", false);
+      }
     });
   };
   document.addEventListener("astro:page-load", iniciar);

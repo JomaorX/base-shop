@@ -26,13 +26,19 @@ export default defineConfig({
     ...(process.env.PW_CHROME ? { channel: "chrome" } : {}),
   },
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } }, testIgnore: /hilo|escaparate|movil/ },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } }, testIgnore: /hilo|ondas|escaparate|movil/ },
     { name: "movil", use: { ...devices["Pixel 7"] }, testMatch: /navegacion|movil/ },
     // El escaparate (demo sin backend), si hay una compilación sirviéndose en ESCAPARATE_URL.
     {
       name: "escaparate",
       testMatch: /escaparate/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 }, baseURL: process.env.ESCAPARATE_URL || "http://localhost:8003" },
+    },
+    // Tercera tienda de ejemplo (peluquería): npm run dev -- hilo ondas la sirve en el puerto 8002.
+    {
+      name: "ondas",
+      testMatch: /ondas/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 }, baseURL: process.env.ONDAS_URL || "http://localhost:8002" },
     },
     // Segunda tienda de ejemplo (camisetas): npm run dev -- hilo la sirve en el puerto 8001.
     {

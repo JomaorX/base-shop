@@ -21,7 +21,7 @@ const foto = { width: 900, height: 900, widths: [360, 540, 720, 900], sizes, for
       t.imagen && (
         <Image
           src={t.imagen}
-          alt={`${t.titulo}, ${variante.singular} ${t.valor.toLowerCase()}`}
+          alt={t.valor ? `${t.titulo}, ${variante.singular} ${t.valor.toLowerCase()}` : t.titulo}
           {...foto}
           loading={priority ? "eager" : "lazy"}
           fetchpriority={priority ? "high" : "auto"}
@@ -51,13 +51,15 @@ const foto = { width: 900, height: 900, widths: [360, 540, 720, 900], sizes, for
       }
     </div>
   </div>
-  <div class="mt-4 flex items-baseline justify-between gap-3">
+  {t.marca && <p class="etiqueta mt-4 text-[11px] text-suave">{t.marca}</p>}
+  <div class:list={["flex items-baseline justify-between gap-3", t.marca ? "mt-1" : "mt-4"]}>
     <h3 class="font-titulos text-[23px] leading-tight sm:text-[25px]">{t.titulo}</h3>
-    {t.precio && <p class="shrink-0 text-[15px] font-medium tabular-nums">{t.precio}</p>}
+    {t.precio && <p class="shrink-0 text-[15px] font-medium tabular-nums">{t.desde && <span class="font-normal text-suave">Desde </span>}{t.precio}</p>}
   </div>
   <div class="mt-1 flex items-center justify-between gap-3">
     <p class="text-[14px] text-suave">
-      {t.valor}
+      {t.valor || t.subtitulo}
+      {t.unidad && <span class="ml-1 whitespace-nowrap text-[12.5px]">({t.unidad})</span>}
       {t.opiniones && t.opiniones.total > 0 && (
         <span class="ml-2 whitespace-nowrap text-tinta" aria-label={`${t.opiniones.media} de 5 en ${t.opiniones.total} opiniones`}>★ {t.opiniones.media.toLocaleString("es-ES")} <span class="text-suave">({t.opiniones.total})</span></span>
       )}

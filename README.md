@@ -91,13 +91,21 @@ Al subir el código a GitHub, `.github/workflows/pruebas.yml` hace lo mismo en c
 
 **Hay dos tiendas de ejemplo** sobre la misma base, para comprobar que vale para cualquier producto:
 
-| | Yunque | Hilo |
-|---|---|---|
-| Producto | relojes automáticos | camisetas de algodón orgánico |
-| Variantes | una opción (esfera) | dos opciones (color × talla) |
-| Catálogo | `/es/relojes` | `/es/camisetas` |
-| En tu ordenador | http://localhost:8000 | http://localhost:8001 (con `npm run dev -- hilo`) |
-| Configuración | `*/src/tiendas/yunque.ts` | `*/src/tiendas/hilo.ts` |
+| | Yunque | Hilo | Ondas |
+|---|---|---|---|
+| Producto | relojes automáticos | camisetas de algodón orgánico | peluquería (varias marcas) |
+| Variantes | una opción (esfera) | dos opciones (color × talla) | formato por volumen (250 ml / 1 L) |
+| Tarjetas del catálogo | una por esfera | una por color | una por producto, «Desde …» |
+| Catálogo | `/es/relojes` | `/es/camisetas` | `/es/productos` |
+| En tu ordenador | http://localhost:8000 | `npm run dev -- hilo` → :8001 | `npm run dev -- hilo ondas` → :8002 |
+| Configuración | `*/src/tiendas/yunque.ts` | `*/src/tiendas/hilo.ts` | `*/src/tiendas/ondas.ts` |
+
+**Ondas** es la plantilla para una tienda de peluquería o cosmética (marcas, productos e ingredientes inventados):
+- **Marca** de cada producto (metadato `marca`): sale en la tarjeta y en la ficha, y el catálogo tiene un desplegable para filtrar por marca, que se combina con el de gama.
+- **Precio por litro o kilo** (obligatorio en la UE para lo que se vende por volumen o peso): sale solo si el formato es «250 ml», «1 L», «500 g»… Los formatos se ordenan de menor a mayor.
+- **Apartados extra de la ficha** (metadato `secciones`): modo de uso, ingredientes…
+- **Una tarjeta por producto** con su precio «Desde» (`catalogo.tarjetas: "producto"`), en vez de una por variante.
+- Devoluciones pensadas para cosmética: por higiene, solo sin abrir y con precinto.
 
 Lo que cambia de una a otra está en su configuración de la web (`catalogo`: ruta y nombres; `imagenes`; `ficha`: chips, cuidados, devolución y **guía de tallas**; `garantia`; `tema`, con fuentes y grosor de los titulares). Con dos opciones, la principal (`opcionPrincipal`, por ejemplo «Color») hace las tarjetas del catálogo y la otra (la talla) se elige en la ficha. Hilo se crea sola al arrancar (`backend/src/migration-scripts/tienda-hilo.ts`); sus imágenes salen de `tools/render_camisetas.py`.
 

@@ -1,3 +1,4 @@
+import { precioPorUnidad } from "@lib/utils/precio-unidad";
 import type { HttpTypes } from "@medusajs/types";
 import { listProducts } from "./products";
 import { convertToLocale } from "@lib/utils/money";
@@ -49,12 +50,20 @@ export type Tarjeta = {
   opiniones?: Opiniones;
   /** Los otros valores del mismo producto, para los puntos de color. */
   colores: { valor: string; color?: string }[];
+  /** Marca del producto (metadato «marca»), si la tienda vende varias. */
+  marca?: string;
+  marcaSlug?: string;
+  /** Hay variantes con otro precio: se muestra «Desde …». */
+  desde?: boolean;
+  /** Precio por litro o kilo del precio mostrado (si la variante es «250 ml», «1 kg»…). */
+  unidad?: string | null;
 };
 
 export const slugGama = (nombre: string) =>
   nombre.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
 
 type Meta = {
+  marca?: string;
   opcion_principal?: string;
   imagenes_variante?: Record<string, number>;
   colores_variante?: Record<string, string>;
@@ -105,19 +114,26 @@ export const tarjetasDe = (productos: HttpTypes.StoreProduct[], countryCode: str
     // La foto de «hover»: la primera que no sea de ninguna variante (la trasera, el detalle…).
     const extra = imgs.find((_, i) => !usadas.has(i))?.url;
     // Agrupamos por la opción principal: una tarjeta por color aunque haya varias tallas.
+    // Con «tarjetas: producto», una sola tarjeta por producto (todos sus formatos juntos).
+    const porProducto = tienda.catalogo.tarjetas === "producto";
     const grupos = new Map<string, any[]>();
     for (const v of (p.variants ?? []) as any[]) {
-      const k = valorPrincipal(p, v);
+      const k = porProducto ? "" : valorPrincipal(p, v);
       grupos.set(k, [...(grupos.get(k) ?? []), v]);
     }
     const colores = [...grupos.keys()].map((valor) => ({ valor, color: meta.colores_variante?.[valor] }));
     return [...grupos.entries()].map(([valor, vs]) => {
       const idx = meta.imagenes_variante?.[valor];
       const masBarata = vs.reduce((a, b) => ((b.calculated_price?.calculated_amount ?? Infinity) < (a.calculated_price?.calculated_amount ?? Infinity) ? b : a));
+      const importes = new Set(vs.map((v) => v.calculated_price?.calculated_amount));
       return {
         clave: `${p.handle}-${valor}`,
         handle: p.handle!,
-        url: urlProducto(countryCode, p.handle!, valor),
+        url: valor ? urlProducto(countryCode, p.handle!, valor) : urlProducto(countryCode, p.handle!),
+        marca: meta.marca,
+        marcaSlug: meta.marca ? slugGama(meta.marca) : undefined,
+        desde: importes.size > 1,
+        unidad: precioPorUnidad(masBarata?.title, masBarata?.calculated_price?.calculated_amount),
         titulo: p.title!,
         subtitulo: p.subtitle,
         valor,
@@ -131,7 +147,7 @@ export const tarjetasDe = (productos: HttpTypes.StoreProduct[], countryCode: str
         stock: vs.reduce((t, v) => t + Math.max(0, v.inventory_quantity ?? 0), 0),
         etiqueta: meta.etiqueta,
         opiniones: opiniones[p.id!],
-        colores,
+        colores: porProducto ? [] : colores,
       };
     });
   });
@@ -167,4 +183,16 @@ export const gamasDe = (productos: HttpTypes.StoreProduct[]): Gama[] => {
     mapa.set(c.id, g);
   }
   return [...mapa.values()].sort((a, b) => a.orden - b.orden).map(({ orden, min, ...g }) => g);
+};
+
+/** Marcas de los productos (metadato «marca»), con cuántas tarjetas tiene cada una. */
+export const marcasDe = (tarjetas: Tarjeta[]) => {
+  const m = new Map<string, { nombre: string; slug: string; total: number }>();
+  for (const t of tarjetas) {
+    if (!t.marca) continue;
+    const x = m.get(t.marcaSlug!) ?? { nombre: t.marca, slug: t.marcaSlug!, total: 0 };
+    x.total++;
+    m.set(t.marcaSlug!, x);
+  }
+  return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 };
