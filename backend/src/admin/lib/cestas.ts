@@ -1,3 +1,4 @@
+import { conTienda } from "./tienda"
 export type Cesta = {
   id: string
   email: string
@@ -18,7 +19,7 @@ export type Resumen = {
 }
 
 export async function cargarCestas(dias: number): Promise<{ cestas: Cesta[]; resumen: Resumen }> {
-  const r = await fetch(`/admin/cestas?dias=${dias}`, { credentials: "include" })
+  const r = await fetch(conTienda(`/admin/cestas?dias=${dias}`), { credentials: "include" })
   if (!r.ok) throw new Error(`Error ${r.status}`)
   return r.json()
 }

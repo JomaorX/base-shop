@@ -22,8 +22,9 @@ El menú de la izquierda va por grupos: al entrar en uno se despliegan sus pági
 | Promociones | Códigos de descuento y campañas |
 | Números | Ventas, pedidos, ticket medio y lo más vendido |
 
-Arriba a la derecha tienes tres atajos que salen en todas las páginas:
+Arriba a la derecha tienes estos atajos, en todas las páginas:
 
+- **Tienda** (solo si tienes más de una): elige una y el panel muestra solo lo suyo: productos, pedidos, stock bajo, cestas, devoluciones, facturas (también el Excel para la gestoría), reseñas, lista de espera y números. El botón se pone de color mientras filtras, para que no se te olvide. «Todas las tiendas» lo quita. Se guarda en tu usuario.
 - **Buscar** (o **Ctrl + K**, **⌘ + K** en Mac): escribe el nombre de una página, un número de pedido, un email, un producto o un cliente y pulsa Intro para ir directo. Con las flechas eliges entre los resultados y con Esc cierras.
 - **Favoritos**: en la página que más uses, pulsa Favoritos → «Añadir esta página a favoritos». Luego la abres desde ahí con un clic, y también sale la primera en el buscador. La × la quita. Se guardan en tu usuario, así que te siguen en cualquier ordenador.
 - **Guía**: esta misma guía.

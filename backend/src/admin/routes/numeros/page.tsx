@@ -4,6 +4,7 @@ import { Button, Container, Heading, Input, Label, Select, Skeleton, Table, Text
 import { useEffect, useMemo, useState } from "react"
 import { estilos, GraficoBarras } from "../../components/GraficoBarras"
 import { cargarMetricas, cargarTiendas, etiquetaTramo, eur, eurCorto, num, pct, type Agrupar, type Kpis, type Metricas } from "../../lib/metricas"
+import { useTienda } from "../../lib/tienda"
 
 const iso = (d: Date) => {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
@@ -81,7 +82,10 @@ const NumerosPage = () => {
   const [desde, setDesde] = useState(haceDias(29))
   const [hasta, setHasta] = useState(iso(new Date()))
   const [agrupar, setAgrupar] = useState<Agrupar | "auto">("auto")
-  const [canal, setCanal] = useState("todas")
+  // Empieza en la tienda elegida arriba (barra del panel) y la sigue si se cambia.
+  const tiendaArriba = useTienda()
+  const [canal, setCanal] = useState(tiendaArriba || "todas")
+  useEffect(() => setCanal(tiendaArriba || "todas"), [tiendaArriba])
   const [tiendas, setTiendas] = useState<{ id: string; name: string }[]>([])
   const [datos, setDatos] = useState<Metricas | null>(null)
   const [cargando, setCargando] = useState(true)

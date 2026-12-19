@@ -20,7 +20,7 @@ export type FilaStock = {
 
 export const minimoGeneral = () => Math.max(0, Number(process.env.STOCK_MINIMO ?? 3))
 
-export async function stockBajo(container: MedusaContainer, { minimo }: { minimo?: number } = {}): Promise<FilaStock[]> {
+export async function stockBajo(container: MedusaContainer, { minimo, canal }: { minimo?: number; canal?: string } = {}): Promise<FilaStock[]> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "product_variant",
@@ -34,6 +34,7 @@ export async function stockBajo(container: MedusaContainer, { minimo }: { minimo
       "product.thumbnail",
       "product.status",
       "product.metadata",
+      "product.sales_channels.id",
       "inventory_items.required_quantity",
       "inventory_items.inventory.location_levels.stocked_quantity",
       "inventory_items.inventory.location_levels.reserved_quantity",
@@ -43,6 +44,8 @@ export async function stockBajo(container: MedusaContainer, { minimo }: { minimo
   const filas: FilaStock[] = []
   for (const v of data as any[]) {
     if (!v.manage_inventory || v.product?.status !== "published") continue
+    // Con una tienda elegida, solo los productos que se venden en ella.
+    if (canal && !(v.product?.sales_channels ?? []).some((c: any) => c?.id === canal)) continue
     const items = v.inventory_items ?? []
     if (!items.length) continue
     // Con varios artículos de inventario (packs), manda el que antes se acaba.

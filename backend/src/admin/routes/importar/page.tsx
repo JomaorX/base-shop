@@ -4,6 +4,7 @@ import { Badge, Button, Container, Heading, Label, Select, Table, Text, toast } 
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { enviar, eur, leerArchivo, tiendas, type Plan } from "../../lib/importar"
+import { tiendaElegida } from "../../lib/tienda"
 
 const ImportarPage = () => {
   const [lista, setLista] = useState<{ slug: string; nombre: string }[]>([])
@@ -17,7 +18,8 @@ const ImportarPage = () => {
   useEffect(() => {
     tiendas().then((t) => {
       setLista(t)
-      setTienda((x) => x || t[0]?.slug || "")
+      // Empieza en la tienda elegida arriba, si hay una.
+      setTienda((x) => x || t.find((y) => y.canal === tiendaElegida())?.slug || t[0]?.slug || "")
     })
   }, [])
 

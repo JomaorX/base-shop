@@ -7,10 +7,10 @@ export type Plan = {
   avisos: { linea: number; mensaje: string }[]
 }
 
-export async function tiendas(): Promise<{ slug: string; nombre: string }[]> {
+export async function tiendas(): Promise<{ slug: string; nombre: string; canal: string }[]> {
   const r = await fetch("/admin/sales-channels?limit=50&fields=id,name,metadata", { credentials: "include" })
   const { sales_channels } = await r.json()
-  return (sales_channels ?? []).filter((c: any) => c.metadata?.tienda).map((c: any) => ({ slug: c.metadata.tienda, nombre: c.name }))
+  return (sales_channels ?? []).filter((c: any) => c.metadata?.tienda).map((c: any) => ({ slug: c.metadata.tienda, nombre: c.name, canal: c.id }))
 }
 
 /** Lee el archivo: UTF-8 o, si viene de Excel en Windows, Windows-1252 (para que no se rompan las tildes). */

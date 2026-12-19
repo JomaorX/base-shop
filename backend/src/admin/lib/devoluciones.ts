@@ -1,3 +1,4 @@
+import { conTienda } from "./tienda"
 export type Solicitud = {
   id: string
   order_id: string
@@ -26,7 +27,7 @@ export const ESTADOS: Record<Solicitud["estado"], { texto: string; color: "orang
 
 export const listar = async (filtro: { estado?: string; order_id?: string } = {}): Promise<Solicitud[]> => {
   const q = new URLSearchParams(Object.entries(filtro).filter(([, v]) => v) as [string, string][])
-  const r = await fetch(`/admin/devoluciones?${q}`, { credentials: "include" })
+  const r = await fetch(conTienda(`/admin/devoluciones?${q}`), { credentials: "include" })
   return (await r.json()).solicitudes
 }
 

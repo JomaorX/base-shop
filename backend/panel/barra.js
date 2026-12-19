@@ -5,6 +5,9 @@
  *
  * - Buscador: páginas del panel, pedidos (por número o email), productos y clientes.
  * - Favoritos: se guardan en tu usuario (te siguen en cualquier ordenador).
+ * - Tienda: con varias tiendas, eliges una y el panel muestra solo lo suyo (productos, pedidos y las
+ *   páginas propias). Se guarda en tu usuario y en localStorage «bp-tienda»; las páginas la leen con
+ *   src/admin/lib/tienda.ts y se enteran del cambio por el evento «bp-tienda».
  */
 (() => {
   if (window.__barraPanel) return;
@@ -69,6 +72,8 @@
     buscar: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="6.5" cy="6.5" r="4.75" stroke="currentColor" stroke-width="1.5"/><path d="M10 10l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     estrella: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1.75l1.7 3.6 3.9.5-2.85 2.7.72 3.9L7.5 10.6l-3.47 1.85.72-3.9L1.9 5.85l3.9-.5 1.7-3.6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
     estrellaLlena: '<svg width="15" height="15" viewBox="0 0 15 15"><path d="M7.5 1.75l1.7 3.6 3.9.5-2.85 2.7.72 3.9L7.5 10.6l-3.47 1.85.72-3.9L1.9 5.85l3.9-.5 1.7-3.6z" fill="currentColor"/></svg>',
+    tienda: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 5.5l1-3h9l1 3M2 5.5h11M2 5.5c0 1 .7 1.75 1.6 1.75S5.25 6.5 5.25 5.5c0 1 .7 1.75 1.65 1.75s1.6-.75 1.6-1.75c0 1 .7 1.75 1.65 1.75S11.75 6.5 11.75 5.5M3 7.25V12.5h9V7.25" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+    flecha: '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     guia: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 3c1.8-.9 3.7-.9 5.5.4C9.3 2.1 11.2 2.1 13 3v9c-1.8-.9-3.7-.9-5.5.4C5.7 11.1 3.8 11.1 2 12V3z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.5 3.4v9" stroke="currentColor" stroke-width="1.3"/></svg>',
   };
 
@@ -80,6 +85,11 @@
       .bp-btn:hover,.bp-btn[aria-expanded=true]{background:#f4f4f5;color:#18181b}
       .bp-tecla{font-size:11px;padding:1px 5px;border:1px solid #e4e4e7;border-radius:5px;color:#71717a}
       .bp-menu{position:absolute;top:38px;right:0;width:300px;background:#fff;border:1px solid #e4e4e7;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:6px}
+      .bp-btn.bp-filtrado{background:#eef2ff;color:#3730a3}
+      .dark .bp-btn.bp-filtrado{background:#1e1b4b;color:#c7d2fe}
+      .bp-btn .bp-nombre{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .bp-item[aria-checked=true]{font-weight:600}
+      .bp-item[aria-checked=true]::after{content:"✓";margin-left:auto}
       .bp-menu h3{margin:6px 8px;font-size:12px;font-weight:500;color:#71717a}
       .bp-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 8px;border:0;border-radius:8px;background:transparent;color:#18181b;text-align:left;cursor:pointer}
       .bp-item:hover,.bp-item[aria-selected=true]{background:#f4f4f5}
@@ -112,15 +122,77 @@
       if (Array.isArray(user.metadata?.favoritos)) favoritos = user.metadata.favoritos;
     } catch {}
   };
+  const guardarEnUsuario = async (cambios) => {
+    if (!usuario) return;
+    try {
+      const metadata = { ...(usuario.metadata || {}), ...cambios };
+      await api(`/admin/users/${usuario.id}`, { method: "POST", body: JSON.stringify({ metadata }) });
+      usuario.metadata = metadata;
+    } catch {}
+  };
   const guardarFavoritos = async () => {
     try {
       localStorage.setItem("panel-favoritos", JSON.stringify(favoritos));
     } catch {}
-    if (!usuario) return;
+    await guardarEnUsuario({ favoritos });
+  };
+
+  // ---------- tienda elegida ----------
+  let tiendas = [];
+  const leerTienda = () => {
     try {
-      await api(`/admin/users/${usuario.id}`, { method: "POST", body: JSON.stringify({ metadata: { ...(usuario.metadata || {}), favoritos } }) });
-      usuario.metadata = { ...(usuario.metadata || {}), favoritos };
+      return localStorage.getItem("bp-tienda") || "";
+    } catch {
+      return "";
+    }
+  };
+  let tienda = leerTienda();
+  // Productos y pedidos de Medusa ya filtran por canal de venta si la dirección lleva ?sales_channel_id=…
+  const LISTAS_MEDUSA = ["/products", "/orders"];
+  const aplicarEnLista = (antes) => {
+    if (!LISTAS_MEDUSA.includes(rutaActual())) return;
+    const url = new URL(location.href);
+    const actual = url.searchParams.get("sales_channel_id") || "";
+    let nuevo = actual;
+    if (tienda && actual !== tienda) nuevo = tienda;
+    // Al pasar a «Todas», quita el filtro solo si lo habíamos puesto nosotros.
+    if (!tienda && actual && actual === antes) nuevo = "";
+    if (nuevo === actual) return;
+    nuevo ? url.searchParams.set("sales_channel_id", nuevo) : url.searchParams.delete("sales_channel_id");
+    url.searchParams.delete("offset");
+    history.replaceState(history.state, "", url.pathname + url.search);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+  const elegirTienda = (id) => {
+    const antes = tienda;
+    tienda = id;
+    try {
+      id ? localStorage.setItem("bp-tienda", id) : localStorage.removeItem("bp-tienda");
     } catch {}
+    pintarTienda();
+    aplicarEnLista(antes);
+    window.dispatchEvent(new Event("bp-tienda"));
+    guardarEnUsuario({ tienda: id || null });
+  };
+  const cargarTiendas = async () => {
+    try {
+      const { sales_channels } = await api("/admin/sales-channels?limit=50&fields=id,name&order=name");
+      tiendas = sales_channels || [];
+    } catch {
+      tiendas = [];
+    }
+    // La guardada en el usuario manda (así te sigue en otro ordenador).
+    const delUsuario = usuario?.metadata?.tienda;
+    if (delUsuario !== undefined && (delUsuario || "") !== tienda && (!delUsuario || tiendas.some((t) => t.id === delUsuario))) {
+      tienda = delUsuario || "";
+      try {
+        tienda ? localStorage.setItem("bp-tienda", tienda) : localStorage.removeItem("bp-tienda");
+      } catch {}
+      window.dispatchEvent(new Event("bp-tienda"));
+    }
+    if (tienda && !tiendas.some((t) => t.id === tienda)) elegirTienda("");
+    pintarTienda();
+    aplicarEnLista("");
   };
 
   // ---------- barra ----------
@@ -133,7 +205,49 @@
   const bGuia = el("button", { class: "bp-btn", type: "button", title: "Guía de uso", on: { click: () => ir("/guia") } });
   bGuia.innerHTML = `${ICONOS.guia}<span class="bp-texto">Guía</span>`;
   const envFav = el("div", { style: "position:relative" }, bFav);
-  barra.append(bBuscar, envFav, bGuia);
+  const bTienda = el("button", { class: "bp-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false" });
+  const envTienda = el("div", { style: "position:relative;display:none" }, bTienda);
+  barra.append(envTienda, bBuscar, envFav, bGuia);
+
+  let menuTienda = null;
+  const cerrarMenuTienda = () => {
+    menuTienda?.remove();
+    menuTienda = null;
+    bTienda.setAttribute("aria-expanded", "false");
+  };
+  function pintarTienda() {
+    // Con una sola tienda no hace falta elegir.
+    envTienda.style.display = tiendas.length > 1 ? "" : "none";
+    const nombre = tiendas.find((t) => t.id === tienda)?.name;
+    bTienda.innerHTML = `${ICONOS.tienda}<span class="bp-texto bp-nombre">${nombre ? nombre.replace(/[<>&]/g, "") : "Todas las tiendas"}</span>${ICONOS.flecha}`;
+    bTienda.title = nombre ? `Viendo solo ${nombre}. Pulsa para cambiar de tienda` : "Elegir tienda";
+    bTienda.setAttribute("aria-label", nombre ? `Tienda: ${nombre}` : "Tienda: todas");
+    bTienda.classList.toggle("bp-filtrado", !!nombre);
+  }
+  const abrirMenuTienda = () => {
+    cerrarMenu();
+    const opcion = (id, nombre) =>
+      el(
+        "button",
+        { class: "bp-item", type: "button", role: "menuitemradio", "aria-checked": String(tienda === id), on: { click: (e) => (e.stopPropagation(), cerrarMenuTienda(), elegirTienda(id)) } },
+        el("span", {}, nombre)
+      );
+    menuTienda = el(
+      "div",
+      { class: "bp-menu", role: "menu", "aria-label": "Tienda" },
+      el("h3", {}, "Ver en el panel"),
+      opcion("", "Todas las tiendas"),
+      tiendas.map((t) => opcion(t.id, t.name)),
+      el("div", { class: "bp-vacio", style: "padding:6px 8px 4px" }, "Filtra productos, pedidos, stock, cestas, devoluciones, facturas, reseñas, lista de espera y números.")
+    );
+    envTienda.append(menuTienda);
+    bTienda.setAttribute("aria-expanded", "true");
+  };
+  bTienda.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menuTienda ? cerrarMenuTienda() : abrirMenuTienda();
+  });
+  document.addEventListener("click", (e) => menuTienda && !envTienda.contains(e.target) && cerrarMenuTienda());
 
   let menu = null;
   const cerrarMenu = () => {
@@ -190,6 +304,7 @@
   };
   bFav.addEventListener("click", (e) => {
     e.stopPropagation();
+    cerrarMenuTienda();
     menu ? cerrarMenu() : pintarMenu();
   });
   document.addEventListener("click", (e) => menu && !envFav.contains(e.target) && cerrarMenu());
@@ -309,7 +424,7 @@
     if (fuera()) barra.remove();
     else if (!barra.isConnected) {
       document.body.append(barra);
-      cargarFavoritos();
+      cargarFavoritos().then(cargarTiendas);
     }
   };
   const iniciar = () => {
@@ -319,7 +434,9 @@
       if (location.pathname !== ultima) {
         ultima = location.pathname;
         cerrarMenu();
+        cerrarMenuTienda();
         sincronizar();
+        aplicarEnLista("");
       }
     }, 400);
   };

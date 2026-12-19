@@ -3,6 +3,7 @@ import { ShoppingCart } from "@medusajs/icons"
 import { Badge, Button, Container, Heading, Select, Table, Text, toast } from "@medusajs/ui"
 import { useCallback, useEffect, useState } from "react"
 import { avisarCesta, cargarCestas, cuando, eur, type Cesta, type Resumen } from "../../lib/cestas"
+import { useTienda } from "../../lib/tienda"
 
 const Cifra = ({ titulo, valor, pie }: { titulo: string; valor: string; pie?: string }) => (
   <div className="flex flex-col gap-1 px-6 py-4">
@@ -17,9 +18,10 @@ const CestasPage = () => {
   const [datos, setDatos] = useState<{ cestas: Cesta[]; resumen: Resumen } | null>(null)
   const [enviando, setEnviando] = useState<string | null>(null)
 
+  const tienda = useTienda()
   const recargar = useCallback(() => {
     cargarCestas(Number(dias)).then(setDatos).catch(() => toast.error("No se pudieron cargar las cestas"))
-  }, [dias])
+  }, [dias, tienda])
   useEffect(recargar, [recargar])
 
   const avisar = async (c: Cesta) => {

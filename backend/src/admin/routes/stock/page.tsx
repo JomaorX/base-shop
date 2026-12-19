@@ -4,17 +4,19 @@ import { Badge, Container, Heading, Input, Label, Table, Text } from "@medusajs/
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { cargarStock, type DatosStock } from "../../lib/stock"
+import { useTienda } from "../../lib/tienda"
 
 const StockPage = () => {
   const [minimo, setMinimo] = useState<string>("")
   const [datos, setDatos] = useState<DatosStock | null>(null)
+  const tienda = useTienda()
 
   useEffect(() => {
     const t = setTimeout(() => {
       cargarStock(minimo === "" ? undefined : Number(minimo)).then(setDatos).catch(() => setDatos({ minimo: 0, agotadas: 0, bajas: 0, filas: [] }))
     }, 250)
     return () => clearTimeout(t)
-  }, [minimo])
+  }, [minimo, tienda])
 
   return (
     <Container className="divide-y p-0">

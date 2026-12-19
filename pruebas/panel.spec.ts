@@ -175,3 +175,70 @@ test("barra del panel: Ctrl+K, favoritos y guía", async ({ page }) => {
   await barra.getByRole("button", { name: /Guía/ }).click();
   await expect(page).toHaveURL(/\/app\/guia/);
 });
+
+/** Selector de tienda de la barra: filtra productos, pedidos y las páginas propias del panel. */
+test("selector de tienda: el panel muestra solo lo de la tienda elegida", async ({ page, request }) => {
+  const token = await tokenAdmin(request);
+  const h = { Authorization: `Bearer ${token}` };
+  const { sales_channels } = await (await request.get(`${BACKEND}/admin/sales-channels?limit=50&fields=id,name`, { headers: h })).json();
+  // Productos de cada tienda, para comparar.
+  const productosDe = async (id: string) =>
+    ((await (await request.get(`${BACKEND}/admin/products?limit=500&fields=id&sales_channel_id=${id}`, { headers: h })).json()).products as any[]).map((p) => p.id);
+  const conProductos: { id: string; name: string; productos: string[] }[] = [];
+  for (const c of sales_channels) {
+    const productos = await productosDe(c.id);
+    if (productos.length) conProductos.push({ ...c, productos });
+  }
+  test.skip(conProductos.length < 2, "Hace falta más de una tienda con productos");
+  const tienda = conProductos.find((c) => c.productos.length <= 20) ?? conProductos[0];
+
+  // Las API de las páginas propias filtran con ?canal=.
+  const stock = await (await request.get(`${BACKEND}/admin/stock?minimo=1000&canal=${tienda.id}`, { headers: h })).json();
+  expect(stock.filas.length).toBeGreaterThan(0);
+  for (const f of stock.filas) expect(tienda.productos).toContain(f.product_id);
+  const todo = await (await request.get(`${BACKEND}/admin/stock?minimo=1000`, { headers: h })).json();
+  expect(todo.filas.length).toBeGreaterThan(stock.filas.length);
+  for (const ruta of ["cestas", "devoluciones", "resenas", "lista-espera", "facturas"]) {
+    expect((await request.get(`${BACKEND}/admin/${ruta}?canal=${tienda.id}`, { headers: h })).ok(), ruta).toBeTruthy();
+  }
+
+  // En el panel: elegir la tienda arriba.
+  await page.goto(`${BACKEND}/app/login`);
+  await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+  await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+  await page.locator("button[type=submit]").click();
+  await page.waitForURL(/\/app(?!\/login)/);
+  const barra = page.getByRole("toolbar", { name: "Atajos del panel" });
+  try {
+    await page.goto(`${BACKEND}/app/products`);
+    await barra.getByRole("button", { name: /^Tienda:/ }).click();
+    await page.getByRole("menuitemradio", { name: tienda.name }).click();
+    await expect(barra.getByRole("button", { name: `Tienda: ${tienda.name}` })).toBeVisible();
+
+    // Productos: Medusa filtra por el canal de venta.
+    await expect(page).toHaveURL(new RegExp(`sales_channel_id=${tienda.id}`));
+    await expect(page.locator("tbody tr")).toHaveCount(tienda.productos.length);
+
+    // Pedidos: también, al entrar.
+    await page.getByRole("link", { name: "Orders" }).or(page.getByRole("link", { name: "Pedidos" })).first().click();
+    await expect(page).toHaveURL(new RegExp(`/orders\\?.*sales_channel_id=${tienda.id}`));
+
+    // Stock bajo: solo productos de esa tienda.
+    await page.goto(`${BACKEND}/app/stock`);
+    await page.locator("#minimo").fill("1000");
+    await expect(page.locator("tbody tr")).toHaveCount(stock.filas.length);
+
+    // Volver a todas: el filtro se quita.
+    await page.goto(`${BACKEND}/app/products`);
+    await expect(page).toHaveURL(new RegExp(`sales_channel_id=${tienda.id}`));
+    await barra.getByRole("button", { name: /^Tienda:/ }).click();
+    await page.getByRole("menuitemradio", { name: "Todas las tiendas" }).click();
+    await expect(page).not.toHaveURL(/sales_channel_id=/);
+    await expect(barra.getByRole("button", { name: "Tienda: todas" })).toBeVisible();
+  } finally {
+    // Deja el panel en «todas» para el resto de pruebas.
+    await page.evaluate(() => localStorage.removeItem("bp-tienda")).catch(() => {});
+    const { user } = await (await request.get(`${BACKEND}/admin/users/me`, { headers: h })).json();
+    await request.post(`${BACKEND}/admin/users/${user.id}`, { headers: h, data: { metadata: { ...(user.metadata || {}), tienda: null } } });
+  }
+});

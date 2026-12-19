@@ -11,6 +11,7 @@ const num = (n: unknown) => Number(n ?? 0).toFixed(2).replace(".", ",")
 
 /**
  * Listado de facturas emitidas entre dos fechas (?desde=2027-01-01&hasta=2027-03-31).
+ * Con ?canal=sc_… solo las de una tienda.
  * Con ?formato=csv descarga el libro de facturas emitidas para la gestoría (se abre en Excel).
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
@@ -18,7 +19,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const desde = req.query.desde ? new Date(String(req.query.desde)) : new Date(new Date().getFullYear(), 0, 1)
   const hasta = req.query.hasta ? new Date(`${req.query.hasta}T23:59:59.999`) : new Date()
   const facturas = await fact.listFacturas(
-    { emitida_at: { $gte: desde, $lte: hasta } } as any,
+    { emitida_at: { $gte: desde, $lte: hasta }, ...(req.query.canal ? { sales_channel_id: String(req.query.canal) } : {}) } as any,
     { order: { emitida_at: "ASC" } }
   )
 

@@ -26,14 +26,14 @@ const HORA = 3600_000
 /** Horas que esperamos antes de mandar el recordatorio (AVISO_CESTA_HORAS, 2 por defecto). */
 export const horasEspera = () => Math.max(0, Number(process.env.AVISO_CESTA_HORAS ?? 2))
 
-export async function listarCestas(container: MedusaContainer, { dias = 30, minutos }: { dias?: number; minutos?: number } = {}) {
+export async function listarCestas(container: MedusaContainer, { dias = 30, minutos, canal }: { dias?: number; minutos?: number; canal?: string } = {}) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const ahora = Date.now()
   const espera = minutos !== undefined ? minutos * 60_000 : horasEspera() * HORA
   const { data } = await query.graph({
     entity: "cart",
     fields: ["id", "email", "metadata", "updated_at", "completed_at", "sales_channel.name", "items.quantity", "items.unit_price", "items.product_title", "items.title"],
-    filters: { email: { $ne: null }, updated_at: { $gt: new Date(ahora - dias * 24 * HORA) } } as any,
+    filters: { email: { $ne: null }, updated_at: { $gt: new Date(ahora - dias * 24 * HORA) }, ...(canal ? { sales_channel_id: canal } : {}) } as any,
     pagination: { order: { updated_at: "DESC" }, take: 1000 },
   })
   const cestas = (data as any[]).filter((c) => c.items?.length)

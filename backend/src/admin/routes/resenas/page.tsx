@@ -2,6 +2,7 @@ import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { Star } from "@medusajs/icons"
 import { Badge, Button, Container, Heading, Text, Textarea, toast } from "@medusajs/ui"
 import { useCallback, useEffect, useState } from "react"
+import { conTienda, useTienda } from "../../lib/tienda"
 
 type Resena = {
   id: string
@@ -71,9 +72,10 @@ const Fila = ({ r, alCambiar }: { r: Resena; alCambiar: () => void }) => {
 
 const ResenasPage = () => {
   const [lista, setLista] = useState<Resena[] | null>(null)
+  const tienda = useTienda()
   const cargar = useCallback(() => {
-    fetch("/admin/resenas", { credentials: "include" }).then((r) => r.json()).then((d) => setLista(d.resenas)).catch(() => setLista([]))
-  }, [])
+    fetch(conTienda("/admin/resenas"), { credentials: "include" }).then((r) => r.json()).then((d) => setLista(d.resenas)).catch(() => setLista([]))
+  }, [tienda])
   useEffect(cargar, [cargar])
   const publicadas = (lista ?? []).filter((r) => r.estado === "publicada")
   const media = publicadas.length ? publicadas.reduce((s, r) => s + r.puntuacion, 0) / publicadas.length : 0

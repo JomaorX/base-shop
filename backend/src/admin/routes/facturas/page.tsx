@@ -3,6 +3,7 @@ import { DocumentText } from "@medusajs/icons"
 import { Badge, Button, Container, Heading, Input, Label, Table, Text, toast } from "@medusajs/ui"
 import { useCallback, useEffect, useState } from "react"
 import { abrirArchivo, eur, fecha, listarFacturas, TIPOS, type Factura } from "../../lib/facturas"
+import { conTienda, useTienda } from "../../lib/tienda"
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 // Trimestre actual por defecto: es lo que pide la gestoría para el IVA.
@@ -16,9 +17,10 @@ const FacturasPage = () => {
   const [hasta, setHasta] = useState(iso(new Date()))
   const [datos, setDatos] = useState<Awaited<ReturnType<typeof listarFacturas>> | null>(null)
 
+  const tienda = useTienda()
   const cargar = useCallback(() => {
     listarFacturas(desde, hasta).then(setDatos).catch((e) => toast.error(e.message))
-  }, [desde, hasta])
+  }, [desde, hasta, tienda])
   useEffect(cargar, [cargar])
 
   return (
@@ -40,7 +42,7 @@ const FacturasPage = () => {
           <Button
             size="small"
             variant="secondary"
-            onClick={() => abrirArchivo(`/admin/facturas?desde=${desde}&hasta=${hasta}&formato=csv`, `facturas-${desde}-a-${hasta}.csv`).catch((e) => toast.error(e.message))}
+            onClick={() => abrirArchivo(conTienda(`/admin/facturas?desde=${desde}&hasta=${hasta}&formato=csv`), `facturas-${desde}-a-${hasta}.csv`).catch((e) => toast.error(e.message))}
           >
             Descargar para la gestoría
           </Button>

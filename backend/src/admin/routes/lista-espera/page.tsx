@@ -4,12 +4,14 @@ import { Container, Heading, Text } from "@medusajs/ui"
 import { useCallback, useEffect, useState } from "react"
 import { TablaListaEspera } from "../../components/TablaListaEspera"
 import { cargarLista, type Inscripcion } from "../../lib/lista-espera"
+import { useTienda } from "../../lib/tienda"
 
 const ListaEsperaPage = () => {
   const [datos, setDatos] = useState<Inscripcion[] | null>(null)
+  const tienda = useTienda()
   const recargar = useCallback(() => {
     cargarLista().then((r) => setDatos(r.inscripciones)).catch(() => setDatos([]))
-  }, [])
+  }, [tienda])
   useEffect(recargar, [recargar])
 
   // Resumen por interés: lo que más piden arriba.

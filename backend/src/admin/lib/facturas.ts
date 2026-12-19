@@ -1,3 +1,4 @@
+import { conTienda } from "./tienda"
 export type Factura = {
   id: string
   numero: string
@@ -28,7 +29,7 @@ export const emitirFactura = (orderId: string) => pedir(`/admin/pedidos/${orderI
 export const rectificar = (id: string, datos: { importe?: number; motivo?: string }) =>
   pedir(`/admin/facturas/${id}/rectificar`, { method: "POST", body: JSON.stringify(datos) })
 export const listarFacturas = (desde: string, hasta: string) =>
-  pedir(`/admin/facturas?desde=${desde}&hasta=${hasta}`) as Promise<{
+  pedir(conTienda(`/admin/facturas?desde=${desde}&hasta=${hasta}`)) as Promise<{
     facturas: Factura[]
     resumen: { cantidad: number; total: number; cuota: number }
     emisor_configurado: boolean

@@ -4,6 +4,7 @@ import { Container, Heading, Tabs, Text } from "@medusajs/ui"
 import { useCallback, useEffect, useState } from "react"
 import { TarjetaSolicitud } from "../../components/TarjetaSolicitud"
 import { listar, type Solicitud } from "../../lib/devoluciones"
+import { useTienda } from "../../lib/tienda"
 
 const FILTROS = [
   { id: "solicitada", texto: "Por revisar" },
@@ -14,10 +15,11 @@ const FILTROS = [
 const DevolucionesPage = () => {
   const [filtro, setFiltro] = useState("solicitada")
   const [lista, setLista] = useState<Solicitud[] | null>(null)
+  const tienda = useTienda()
   const cargar = useCallback(() => {
     setLista(null)
     listar({ estado: filtro }).then(setLista).catch(() => setLista([]))
-  }, [filtro])
+  }, [filtro, tienda])
   useEffect(cargar, [cargar])
 
   return (

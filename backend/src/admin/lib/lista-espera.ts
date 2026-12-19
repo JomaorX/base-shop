@@ -1,3 +1,4 @@
+import { conTienda } from "./tienda"
 export type Inscripcion = {
   id: string
   email: string
@@ -15,7 +16,7 @@ const pedir = async (url: string, init?: RequestInit) => {
 }
 
 export const cargarLista = (productId?: string): Promise<{ inscripciones: Inscripcion[] }> =>
-  pedir(`/admin/lista-espera${productId ? `?product_id=${encodeURIComponent(productId)}` : ""}`)
+  pedir(productId ? `/admin/lista-espera?product_id=${encodeURIComponent(productId)}` : conTienda("/admin/lista-espera"))
 
 export const avisar = (ids: string[]): Promise<{ avisados: number }> =>
   pedir("/admin/lista-espera/avisar", { method: "POST", body: JSON.stringify({ ids }) })
