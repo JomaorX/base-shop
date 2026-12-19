@@ -114,6 +114,6 @@ const CestasPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Cestas abandonadas", icon: ShoppingCart })
+export const config = defineRouteConfig({ label: "Cestas abandonadas", icon: ShoppingCart, nested: "/customers", rank: 1 })
 
 export default CestasPage

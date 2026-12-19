@@ -40,6 +40,6 @@ const ListaEsperaPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Lista de espera", icon: BellAlert })
+export const config = defineRouteConfig({ label: "Lista de espera", icon: BellAlert, nested: "/products", rank: 4 })
 
 export default ListaEsperaPage

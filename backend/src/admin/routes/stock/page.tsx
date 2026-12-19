@@ -85,6 +85,6 @@ const StockPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Stock bajo", icon: ExclamationCircle })
+export const config = defineRouteConfig({ label: "Stock bajo", icon: ExclamationCircle, nested: "/products", rank: 1 })
 
 export default StockPage

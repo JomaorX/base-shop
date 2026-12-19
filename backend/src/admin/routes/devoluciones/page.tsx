@@ -48,6 +48,6 @@ const DevolucionesPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Devoluciones", icon: ArrowUturnLeft })
+export const config = defineRouteConfig({ label: "Devoluciones", icon: ArrowUturnLeft, nested: "/orders", rank: 1 })
 
 export default DevolucionesPage

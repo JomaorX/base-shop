@@ -82,6 +82,6 @@ const GuiaPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Guía", icon: BookOpen })
+export const config = defineRouteConfig({ label: "Guía", icon: BookOpen, rank: 99 })
 
 export default GuiaPage

@@ -97,6 +97,6 @@ const ResenasPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Reseñas", icon: Star })
+export const config = defineRouteConfig({ label: "Reseñas", icon: Star, nested: "/products", rank: 3 })
 
 export default ResenasPage

@@ -202,6 +202,6 @@ const ImportarPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Importar productos", icon: ArrowUpTray })
+export const config = defineRouteConfig({ label: "Importar productos", icon: ArrowUpTray, nested: "/products", rank: 2 })
 
 export default ImportarPage

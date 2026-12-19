@@ -134,3 +134,39 @@ test("guía del panel: apartados y enlaces", async ({ page }) => {
   await page.getByRole("link", { name: "Ir a Importar productos" }).click();
   await expect(page).toHaveURL(/\/app\/importar/);
 });
+
+/** Barra de arriba a la derecha: buscador Ctrl+K (páginas y pedidos), favoritos y guía. */
+test("barra del panel: Ctrl+K, favoritos y guía", async ({ page }) => {
+  await page.goto(`${BACKEND}/app/login`);
+  await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+  await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+  await page.locator("button[type=submit]").click();
+  await page.waitForURL(/\/app(?!\/login)/);
+  const barra = page.getByRole("toolbar", { name: "Atajos del panel" });
+  await expect(barra).toBeVisible();
+
+  // Ctrl+K → buscar una página y abrirla.
+  await page.keyboard.press("Control+k");
+  const buscador = page.getByRole("dialog", { name: "Buscar en el panel" });
+  await expect(buscador).toBeVisible();
+  await buscador.getByRole("textbox").fill("stock bajo");
+  await expect(buscador.getByRole("option", { name: /Stock bajo/ }).first()).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/app\/stock/);
+  await expect(page.getByRole("heading", { name: "Stock bajo" })).toBeVisible();
+
+  // Favoritos: añadir esta página, sale en la lista y se guarda en el usuario.
+  await barra.getByRole("button", { name: /Favoritos/ }).click();
+  await page.getByText("Añadir esta página a favoritos").click();
+  await expect(page.getByRole("menuitem", { name: /Stock bajo/ })).toBeVisible();
+  const guardados = await page.evaluate(() => fetch("/admin/users/me", { credentials: "include" }).then((r) => r.json()).then((d) => d.user.metadata?.favoritos));
+  expect(guardados).toEqual(expect.arrayContaining([expect.objectContaining({ ruta: "/stock" })]));
+  await page.getByText("Quitar esta página de favoritos").click();
+  await expect(page.getByRole("menuitem", { name: /Stock bajo/ })).toHaveCount(0);
+
+  // Guía.
+  await page.keyboard.press("Escape");
+  await page.locator("body").click({ position: { x: 5, y: 400 } });
+  await barra.getByRole("button", { name: /Guía/ }).click();
+  await expect(page).toHaveURL(/\/app\/guia/);
+});

@@ -12,19 +12,21 @@ export const GUIA: Apartado[] = [
 
 Si el panel sale en inglés (Orders, Products…), cámbialo a español: abajo a la izquierda, en tu usuario → Profile → Language → Español. Cada persona lo elige para su usuario.
 
-| Página | Para qué sirve |
-| Pedidos | Ver, preparar y enviar pedidos |
-| Productos | Crear y editar productos, fotos, precios y stock |
-| Clientes | Datos de quien ha comprado |
-| Promociones | Códigos de descuento |
+El menú de la izquierda va por grupos: al entrar en uno se despliegan sus páginas debajo.
+
+| Grupo | Páginas que tiene dentro |
+| Pedidos | Devoluciones (y cancelaciones) y Facturas |
+| Productos | Colecciones, Categorías, Stock bajo, Importar productos, Reseñas y Lista de espera |
+| Inventario | Stock por almacén y reservas |
+| Clientes | Grupos de clientes y Cestas abandonadas |
+| Promociones | Códigos de descuento y campañas |
 | Números | Ventas, pedidos, ticket medio y lo más vendido |
-| Devoluciones | Devoluciones y cancelaciones que piden los clientes |
-| Facturas | Todas las facturas emitidas, para la gestoría |
-| Reseñas | Opiniones de clientes: publicar, ocultar, responder |
-| Cestas abandonadas | Quién dejó la compra a medias y recordatorios |
-| Stock bajo | Lo agotado o a punto de agotarse |
-| Importar productos | Subir o actualizar productos desde Excel |
-| Lista de espera | Gente que quiere que le avises |
+
+Arriba a la derecha tienes tres atajos que salen en todas las páginas:
+
+- **Buscar** (o **Ctrl + K**, **⌘ + K** en Mac): escribe el nombre de una página, un número de pedido, un email, un producto o un cliente y pulsa Intro para ir directo. Con las flechas eliges entre los resultados y con Esc cierras.
+- **Favoritos**: en la página que más uses, pulsa Favoritos → «Añadir esta página a favoritos». Luego la abres desde ahí con un clic, y también sale la primera en el buscador. La × la quita. Se guardan en tu usuario, así que te siguen en cualquier ordenador.
+- **Guía**: esta misma guía.
 
 En Configuración están además **Emails** (cómo son los emails que reciben los clientes) y **Copias de seguridad**.`,
   },

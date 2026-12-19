@@ -128,6 +128,24 @@ module.exports = defineConfig({
   admin: {
     disable: process.env.DISABLE_MEDUSA_ADMIN === "true",
     backendUrl: process.env.MEDUSA_BACKEND_URL,
+    // Barra propia arriba a la derecha (buscador Ctrl+K, favoritos y guía): panel/barra.js.
+    // Solo se lee al compilar el panel; en el servidor ya va dentro del panel compilado.
+    // (Medusa mezcla esto con su configuración: aquí va solo lo que se añade.)
+    vite: () => ({
+      plugins: [
+        {
+          name: "barra-panel",
+          transformIndexHtml: () => {
+            try {
+              const codigo = require("fs").readFileSync(require("path").join(process.cwd(), "panel", "barra.js"), "utf8")
+              return [{ tag: "script", children: codigo, injectTo: "body" as const }]
+            } catch {
+              return []
+            }
+          },
+        },
+      ],
+    }),
   },
   modules,
 })

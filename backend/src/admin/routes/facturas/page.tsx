@@ -102,6 +102,6 @@ const FacturasPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Facturas", icon: DocumentText })
+export const config = defineRouteConfig({ label: "Facturas", icon: DocumentText, nested: "/orders", rank: 2 })
 
 export default FacturasPage
