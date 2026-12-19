@@ -2,6 +2,7 @@ export type Plan = {
   tienda: { slug: string; nombre: string }
   crear: { handle: string; titulo: string; variantes: number; estado: string; gama: string | null }[]
   actualizar: { handle: string; sku: string; variante: string; precio?: [number, number]; stock?: [number, number] }[]
+  fichas?: { handle: string; campos: string[] }[]
   sin_cambios: number
   errores: { linea: number; mensaje: string }[]
   avisos: { linea: number; mensaje: string }[]

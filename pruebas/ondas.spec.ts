@@ -3,8 +3,8 @@ import { PAIS, vigilarErrores } from "./ayuda";
 
 /**
  * Tercera tienda (Ondas, peluquería): una tarjeta por producto con precio «desde», marcas y
- * filtro por marca, formatos por volumen ordenados con su precio por litro, y secciones de
- * ficha (modo de uso, ingredientes). Se ejecuta en el proyecto «ondas» (web en :8002).
+ * filtro por marca, formatos por volumen ordenados con su precio por litro, y ficha de cosmético
+ * (modo de uso, ingredientes, precauciones, duración una vez abierto, persona responsable). Se ejecuta en el proyecto «ondas» (web en :8002).
  */
 test.describe("Tienda Ondas (peluquería)", () => {
   test.beforeEach(async ({ request, baseURL }) => {
@@ -48,7 +48,12 @@ test.describe("Tienda Ondas (peluquería)", () => {
 
     await page.getByText("Modo de uso").click();
     await expect(page.getByText(/masajea el cuero cabelludo/)).toBeVisible();
-    await expect(page.getByText("Ingredientes")).toBeVisible();
+    await expect(page.getByText("Ingredientes", { exact: true })).toBeVisible();
+    // Ficha de cosmético: precauciones y datos del envase en la ficha técnica.
+    await page.getByText("Precauciones", { exact: true }).click();
+    await expect(page.getByText(/Evitar el contacto con los ojos/)).toBeVisible();
+    await expect(page.getByText("Duración una vez abierto")).toBeVisible();
+    await expect(page.getByText("Persona responsable")).toBeVisible();
 
     await page.getByRole("button", { name: "Añadir a la cesta" }).click();
     await expect(page.getByRole("dialog").getByText("1000 ml").first()).toBeVisible();

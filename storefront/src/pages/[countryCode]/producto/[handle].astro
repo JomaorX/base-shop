@@ -41,14 +41,27 @@ const meta = (product.metadata ?? {}) as {
   /** Marca del producto, si la tienda vende varias. */
   marca?: string;
   secciones?: unknown;
+  /** Ficha de cosmético (ver backend/src/lib/cosmetico.ts). */
+  cosmetico?: Record<string, string>;
 };
 const fondo = ((product.collection?.metadata as any)?.fondo as string | undefined) ?? tienda.tema.foto;
+// Ficha de cosmético: los textos largos van como apartados y los datos cortos a la ficha técnica.
+const cosmetico = (meta.cosmetico && typeof meta.cosmetico === "object" ? meta.cosmetico : {}) as Record<string, string>;
+const texto = (k: string) => (typeof cosmetico[k] === "string" ? cosmetico[k].trim() : "");
 const specs = leerSpecs(meta.specs);
+for (const [k, clave] of [["Duración una vez abierto", "pao"], ["Origen", "origen"], ["Persona responsable", "responsable"]] as const) {
+  if (texto(clave) && !specs.some(([x]) => x.toLowerCase() === k.toLowerCase())) specs.push([k, texto(clave)]);
+}
 const spec = Object.fromEntries(specs);
 // Datos rápidos bajo el precio, al estilo de las mejores fichas (cada tienda dice cuáles).
 const gratisDesde = tienda.envios.gratisDesde ?? 0;
 // Secciones extra de la ficha: [["Modo de uso", "…"], ["Ingredientes", "…"]].
-const secciones = (Array.isArray(meta.secciones) ? meta.secciones : []) as [string, string][];
+const apartadosCosmetico = ([["Modo de uso", texto("modo_uso")], ["Ingredientes", texto("ingredientes")], ["Precauciones", texto("precauciones")]] as [string, string][]).filter(([, t]) => t);
+const secciones = [
+  ...apartadosCosmetico,
+  // Las secciones sueltas, sin repetir las de la ficha de cosmético.
+  ...((Array.isArray(meta.secciones) ? meta.secciones : []) as [string, string][]).filter(([t]) => !apartadosCosmetico.some(([x]) => x === t)),
+];
 const chips = (tienda.ficha.chips?.(spec) ?? []).filter(Boolean) as string[];
 // Guía de tallas: solo si el producto tiene opción de talla.
 const guia = tienda.ficha.guiaTallas && product.options?.some((o) => /talla/i.test(o.title ?? "")) ? tienda.ficha.guiaTallas : undefined;
@@ -185,14 +198,15 @@ const jsonLd = {
         </details>
         {
           // Secciones propias del producto (metadato «secciones»): modo de uso, ingredientes…
-          secciones.map(([titulo, texto]) => (
+          secciones.map(([titulo, cuerpo]) => (
             <details class="group">
               <summary class="flex cursor-pointer list-none items-center justify-between py-5 text-[16px] font-medium">
                 {titulo}
                 <span class="relative h-3.5 w-3.5" aria-hidden="true"><span class="absolute top-1/2 h-px w-3.5 bg-tinta" /><span class="absolute top-1/2 h-px w-3.5 rotate-90 bg-tinta transition-transform group-open:rotate-0" /></span>
               </summary>
               <div class="-mt-1 space-y-2 pb-6 text-[15.5px] leading-relaxed text-tinta/75">
-                {texto.split(/\n+/).map((t) => <p>{t}</p>)}
+                {cuerpo.split(/\n+/).map((t) => <p>{t}</p>)}
+                {titulo === "Ingredientes" && apartadosCosmetico.length > 0 && <p class="text-[13.5px] text-suave">Si tienes alguna alergia, revisa también la lista del envase: el fabricante puede cambiar la fórmula.</p>}
               </div>
             </details>
           ))

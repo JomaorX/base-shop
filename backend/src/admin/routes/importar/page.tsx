@@ -58,7 +58,8 @@ const ImportarPage = () => {
     }
   }
 
-  const hayCambios = plan && (plan.crear.length || plan.actualizar.length)
+  const fichas = plan?.fichas ?? []
+  const hayCambios = plan && (plan.crear.length || plan.actualizar.length || fichas.length)
 
   return (
     <Container className="divide-y p-0">
@@ -68,6 +69,11 @@ const ImportarPage = () => {
           Crea productos o cambia precios y stock de golpe desde una hoja de cálculo (Excel o Google Sheets guardada como CSV).
           Una fila por variante; las filas con el mismo <b>handle</b> son el mismo producto. Los productos nuevos entran en
           borrador salvo que pongas <i>publicado</i>. Antes de cambiar nada verás lo que va a hacer.
+        </Text>
+        <Text size="small" className="text-ui-fg-subtle mt-2 max-w-2xl">
+          Para cosméticos, en la primera fila de cada producto puedes rellenar también <b>marca</b>, <b>modo_uso</b>,{" "}
+          <b>ingredientes</b>, <b>precauciones</b>, <b>pao</b> (duración una vez abierto), <b>responsable</b> y <b>origen</b>.
+          En productos que ya existen, lo que escribas ahí actualiza su ficha; las celdas vacías no borran nada.
         </Text>
       </div>
 
@@ -115,6 +121,12 @@ const ImportarPage = () => {
               <Text size="small" className="text-ui-fg-subtle">Variantes que cambian</Text>
               <Text size="xlarge" weight="plus">{plan.actualizar.length}</Text>
             </div>
+            {fichas.length > 0 && (
+              <div>
+                <Text size="small" className="text-ui-fg-subtle">Fichas que cambian</Text>
+                <Text size="xlarge" weight="plus">{fichas.length}</Text>
+              </div>
+            )}
             <div>
               <Text size="small" className="text-ui-fg-subtle">Sin cambios</Text>
               <Text size="xlarge" weight="plus">{plan.sin_cambios}</Text>
@@ -181,6 +193,25 @@ const ImportarPage = () => {
                     <Table.Cell className="text-ui-fg-subtle">{c.sku}</Table.Cell>
                     <Table.Cell>{c.precio ? `${eur(c.precio[0])} → ${eur(c.precio[1])}` : "—"}</Table.Cell>
                     <Table.Cell>{c.stock ? `${c.stock[0]} → ${c.stock[1]}` : "—"}</Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table>
+          )}
+
+          {fichas.length > 0 && (
+            <Table>
+              <Table.Header>
+                <Table.Row>
+                  <Table.HeaderCell>Ficha que cambia</Table.HeaderCell>
+                  <Table.HeaderCell>Campos</Table.HeaderCell>
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
+                {fichas.map((f) => (
+                  <Table.Row key={f.handle}>
+                    <Table.Cell>{f.handle}</Table.Cell>
+                    <Table.Cell className="text-ui-fg-subtle">{f.campos.join(", ")}</Table.Cell>
                   </Table.Row>
                 ))}
               </Table.Body>

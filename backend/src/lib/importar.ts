@@ -6,7 +6,9 @@ import {
   createProductsWorkflow,
   updateInventoryLevelsWorkflow,
   updateProductVariantsWorkflow,
+  updateProductsWorkflow,
 } from "@medusajs/medusa/core-flows"
+import { CAMPOS_COSMETICO, limpiarFicha, type FichaCosmetica } from "./cosmetico"
 
 /**
  * Importar productos desde una hoja de cálculo (CSV), con columnas en castellano.
@@ -15,6 +17,9 @@ import {
  * - Si el producto no existe, se crea (en borrador, salvo estado=publicado) con su stock.
  * - Si ya existe, se actualizan el precio y el stock de las variantes que coincidan por SKU.
  *   Así sirve también para cambiar precios o stock de golpe: exporta, edita y vuelve a importar.
+ * - Columnas de ficha (marca y, para cosméticos, modo_uso, ingredientes, precauciones, pao,
+ *   responsable, origen): van en la primera fila de cada producto. En uno que ya existe, las celdas
+ *   rellenas actualizan su ficha; las vacías no borran nada.
  */
 export const COLUMNAS = [
   "handle",
@@ -31,6 +36,8 @@ export const COLUMNAS = [
   "stock",
   "fotos",
   "estado",
+  "marca",
+  ...CAMPOS_COSMETICO.map((c) => c.clave),
 ] as const
 type Columna = (typeof COLUMNAS)[number]
 type Fila = Record<Columna, string> & { linea: number }
@@ -39,6 +46,8 @@ export type Plan = {
   tienda: { slug: string; nombre: string }
   crear: { handle: string; titulo: string; variantes: number; estado: string; gama: string | null }[]
   actualizar: { handle: string; sku: string; variante: string; precio?: [number, number]; stock?: [number, number] }[]
+  /** Productos que ya existen y cuya ficha (marca, ingredientes…) cambia: qué campos. */
+  fichas: { handle: string; campos: string[] }[]
   sin_cambios: number
   errores: { linea: number; mensaje: string }[]
   avisos: { linea: number; mensaje: string }[]
@@ -112,7 +121,7 @@ function aFilas(texto: string, errores: Plan["errores"]): Fila[] {
 
 type Contexto = {
   canal: { id: string; nombre: string; slug: string }
-  existentes: Map<string, { id: string; variantes: Map<string, { id: string; titulo: string; precio: number | null; stock: number | null; item: string | null }> }>
+  existentes: Map<string, { id: string; metadata: Record<string, any>; variantes: Map<string, { id: string; titulo: string; precio: number | null; stock: number | null; item: string | null }> }>
   skusOcupados: Map<string, string>
 }
 
@@ -127,6 +136,7 @@ async function contexto(container: MedusaContainer, tienda?: string): Promise<Co
     fields: [
       "id",
       "handle",
+      "metadata",
       "variants.id",
       "variants.title",
       "variants.sku",
@@ -152,9 +162,33 @@ async function contexto(container: MedusaContainer, tienda?: string): Promise<Co
         item: item?.id ?? null,
       })
     }
-    existentes.set(p.handle, { id: p.id, variantes })
+    existentes.set(p.handle, { id: p.id, metadata: p.metadata ?? {}, variantes })
   }
   return { canal: { id: c.id, nombre: c.name, slug: c.metadata.tienda }, existentes, skusOcupados }
+}
+
+// ---------- Ficha (marca y cosmético) ----------
+
+const fichaDeFila = (f: Fila): FichaCosmetica => limpiarFicha(f)
+const hayFicha = (f: Fila) => !!f.marca || Object.keys(fichaDeFila(f)).length > 0
+/** Nombres de los campos de ficha que la fila cambia respecto a lo guardado. */
+function cambiosFicha(f: Fila, metadata: Record<string, any>): string[] {
+  const campos: string[] = []
+  if (f.marca && f.marca !== metadata.marca) campos.push("Marca")
+  const actual = limpiarFicha(metadata.cosmetico)
+  for (const [clave, valor] of Object.entries(fichaDeFila(f))) {
+    if (valor !== actual[clave as keyof FichaCosmetica]) campos.push(CAMPOS_COSMETICO.find((c) => c.clave === clave)!.titulo)
+  }
+  return campos
+}
+/** Metadatos con la ficha de la fila aplicada encima (las celdas vacías no borran). */
+function conFicha(f: Fila, metadata: Record<string, any>) {
+  const cosmetico = { ...limpiarFicha(metadata.cosmetico), ...fichaDeFila(f) }
+  return {
+    ...metadata,
+    ...(f.marca ? { marca: f.marca } : {}),
+    ...(Object.keys(cosmetico).length ? { cosmetico } : {}),
+  }
 }
 
 /** Revisa el CSV y dice qué se crearía y qué se cambiaría, sin tocar nada. */
@@ -163,7 +197,8 @@ export async function planificar(container: MedusaContainer, csv: string, tienda
   const avisos: Plan["avisos"] = []
   const filas = aFilas(csv, errores)
   const ctx = await contexto(container, tienda)
-  const plan: Plan = { tienda: { slug: ctx.canal.slug, nombre: ctx.canal.nombre }, crear: [], actualizar: [], sin_cambios: 0, errores, avisos }
+  const plan: Plan = { tienda: { slug: ctx.canal.slug, nombre: ctx.canal.nombre }, crear: [], actualizar: [], fichas: [], sin_cambios: 0, errores, avisos }
+  const fichasVistas = new Set<string>()
   const nuevos = new Map<string, Fila[]>()
   const skusArchivo = new Set<string>()
 
@@ -187,6 +222,12 @@ export async function planificar(container: MedusaContainer, csv: string, tienda
 
     const existe = ctx.existentes.get(f.handle)
     if (existe) {
+      // Ficha (marca, ingredientes…): la primera fila del producto con algo escrito.
+      if (!fichasVistas.has(f.handle) && hayFicha(f)) {
+        fichasVistas.add(f.handle)
+        const campos = cambiosFicha(f, existe.metadata)
+        if (campos.length) plan.fichas.push({ handle: f.handle, campos })
+      }
       const v = f.sku ? existe.variantes.get(f.sku) : undefined
       if (!v) {
         avisos.push({ linea: f.linea, mensaje: `«${f.handle}» ya existe y no tiene ninguna variante con SKU «${f.sku || "(vacío)"}»: esta fila no se importa. Las variantes nuevas de un producto existente se añaden en el panel.` })
@@ -263,7 +304,7 @@ export async function importar(container: MedusaContainer, csv: string, tienda?:
         collection_id: p.gama ? gamas.get(p.gama) : undefined,
         thumbnail: fotos[0],
         images: fotos.map((url) => ({ url })),
-        metadata: { tienda: ctx.canal.slug, opcion_principal: opcion, importado: new Date().toISOString() },
+        metadata: conFicha(p, { tienda: ctx.canal.slug, opcion_principal: opcion, importado: new Date().toISOString() }),
         sales_channels: [{ id: ctx.canal.id }],
         options: [
           { title: opcion, values: [...new Set(fs.map(valor))] },
@@ -296,6 +337,16 @@ export async function importar(container: MedusaContainer, csv: string, tienda?:
       }
     }
     if (niveles.length) await createInventoryLevelsWorkflow(container).run({ input: { inventory_levels: niveles } })
+  }
+
+  // Fichas (marca, ingredientes…) de productos que ya existían
+  if (plan.fichas.length) {
+    const primeraFila = new Map<string, Fila>()
+    for (const f of aFilas(csv, [])) if (!primeraFila.has(f.handle) && hayFicha(f)) primeraFila.set(f.handle, f)
+    for (const { handle } of plan.fichas) {
+      const p = ctx.existentes.get(handle)!
+      await updateProductsWorkflow(container).run({ input: { selector: { id: p.id }, update: { metadata: conFicha(primeraFila.get(handle)!, p.metadata) } } })
+    }
   }
 
   // Cambios de precio y stock en productos que ya existían
@@ -335,6 +386,7 @@ export async function exportar(container: MedusaContainer, tienda?: string): Pro
       "subtitle",
       "description",
       "status",
+      "metadata",
       "thumbnail",
       "images.url",
       "collection.title",
@@ -373,6 +425,8 @@ export async function exportar(container: MedusaContainer, tienda?: string): Pro
         niveles.reduce((n: number, l: any) => n + Number(l.stocked_quantity ?? 0), 0),
         i === 0 ? (p.images ?? []).map((im: any) => im.url).join(" | ") : "",
         i === 0 ? (p.status === "published" ? "publicado" : "borrador") : "",
+        i === 0 ? p.metadata?.marca ?? "" : "",
+        ...CAMPOS_COSMETICO.map((c) => (i === 0 ? limpiarFicha(p.metadata?.cosmetico)[c.clave] ?? "" : "")),
       ])
     }
   }
@@ -386,4 +440,10 @@ export const PLANTILLA = escribirCsv([
   ["camiseta-basica", "", "", "", "", "", "Negro", "", "S", "24,90", "BAS-NEG-S", "8", "", ""],
   ["camiseta-basica", "", "", "", "", "", "Negro", "", "M", "24,90", "BAS-NEG-M", "0", "", ""],
   ["gorra-lisa", "Gorra lisa", "", "Gorra de algodón ajustable.", "", "", "", "", "", "19,00", "GOR-01", "25", "", "publicado"],
+  // Un cosmético: marca y ficha en la primera fila del producto.
+  [
+    "champu-ejemplo", "Champú de ejemplo", "Pelo seco", "Champú suave para uso diario.", "Champús", "Formato", "250 ml", "", "", "14,90", "CHA-250", "20", "", "borrador",
+    "Mi Marca", "Aplica sobre el pelo mojado, masajea y aclara.", "Aqua, Sodium Laureth Sulfate, Glycerin, Parfum.", "Evitar el contacto con los ojos. Uso externo.", "12 meses", "Mi Marca SL, Calle Mayor 1, 28001 Madrid", "España",
+  ],
+  ["champu-ejemplo", "", "", "", "", "", "1000 ml", "", "", "39,90", "CHA-1000", "8", "", ""],
 ])

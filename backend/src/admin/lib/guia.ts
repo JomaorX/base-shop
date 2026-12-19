@@ -79,6 +79,8 @@ Si no marcas el reembolso, queda pendiente: hazlo después desde el pedido o des
 
 **Datos extra** (Producto → Metadatos): \`marca\` (sale encima del título), \`etiqueta\` («Nuevo», «Oferta» en la foto) y \`stock_minimo\` (a partir de cuántas unidades avisa de stock bajo).
 
+**Ficha de cosmético** (en las tiendas de cosméticos, al final de cada producto): modo de uso, ingredientes (INCI, tal cual el envase), precauciones, duración una vez abierto, persona responsable y país de origen. Pulsa **Editar**, rellena y **Guardar**. Si falta algo imprescindible sale «Incompleta» y te dice qué. En la web sale en la ficha del producto: lo largo como apartados y lo corto en la ficha técnica.
+
 **Stock:** variante → Inventario → cambia las unidades; la ficha lo refleja enseguida. **Precio:** variante → Precios, con IVA incluido.
 
 **Cuándo se ve en la web:** el stock de la ficha y el cobro van siempre al día. Los productos nuevos, fotos, textos y precios del catálogo se ven cuando se vuelve a publicar la web.`,
@@ -102,6 +104,8 @@ Si no marcas el reembolso, queda pendiente: hazlo después desde el pedido o des
 1. Pulsa **Descargar catálogo actual**.
 2. Cambia \`precio\` o \`stock\` donde quieras. No toques el SKU: identifica cada variante.
 3. Súbelo, revisa los cambios (antes → después) y pulsa **Importar**.
+
+**Fichas de cosmético en bloque:** en la primera fila de cada producto rellena \`marca\`, \`modo_uso\`, \`ingredientes\`, \`precauciones\`, \`pao\` (duración una vez abierto), \`responsable\` y \`origen\`. En productos que ya existen, lo que escribas ahí actualiza la ficha y la vista previa te dice qué campos cambian; las celdas vacías no borran nada.
 
 Precios con coma (29,90) e IVA incluido. Fotos como direcciones web (https://…).`,
   },

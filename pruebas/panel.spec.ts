@@ -242,3 +242,62 @@ test("selector de tienda: el panel muestra solo lo de la tienda elegida", async 
     await request.post(`${BACKEND}/admin/users/${user.id}`, { headers: h, data: { metadata: { ...(user.metadata || {}), tienda: null } } });
   }
 });
+
+/** Ficha de cosmético: se importa desde el Excel, se actualiza al reimportar y se edita en el producto. */
+test("ficha de cosmético: importar, reimportar y editar en el panel", async ({ page, request }) => {
+  const a = { Authorization: `Bearer ${await tokenAdmin(request)}` };
+  const { sales_channels } = await (await request.get(`${BACKEND}/admin/sales-channels?limit=50&fields=id,name,metadata`, { headers: a })).json();
+  const ondas = sales_channels.find((c: any) => c.metadata?.tienda === "ondas");
+  test.skip(!ondas, "No está la tienda de cosméticos Ondas");
+  expect(ondas.metadata.cosmetico).toBe(true);
+
+  const n = Date.now().toString(36);
+  const handle = `prueba-cosmetico-${n}`;
+  const cab = "handle;titulo;opcion;valor;precio;sku;stock;estado;marca;modo_uso;ingredientes;precauciones;pao;responsable;origen";
+  const csv = [cab, `${handle};Champú de prueba ${n};Formato;250 ml;9,90;COS-${n};5;borrador;Marca Prueba;Aplicar y aclarar.;Aqua, Glycerin.;Uso externo.;12 meses;Prueba SL, Calle 1, Madrid;España`].join("\n");
+  const hecho = await (await request.post(`${BACKEND}/admin/importar`, { headers: a, data: { csv, tienda: "ondas" } })).json();
+  expect(hecho.aplicado, JSON.stringify(hecho.plan?.errores)).toBe(true);
+  const leer = async () => (await (await request.get(`${BACKEND}/admin/products?handle=${handle}&fields=id,metadata`, { headers: a })).json()).products[0];
+  let p = await leer();
+  try {
+    expect(p.metadata.marca).toBe("Marca Prueba");
+    expect(p.metadata.cosmetico).toEqual({ modo_uso: "Aplicar y aclarar.", ingredientes: "Aqua, Glycerin.", precauciones: "Uso externo.", pao: "12 meses", responsable: "Prueba SL, Calle 1, Madrid", origen: "España" });
+
+    // Reimportar solo con ingredientes nuevos: cambia eso y lo demás se queda (las celdas vacías no borran).
+    const csv2 = [cab, `${handle};;;250 ml;9,90;COS-${n};5;;;;Aqua, Glycerin, Parfum.;;;;`].join("\n");
+    const previa = await (await request.post(`${BACKEND}/admin/importar`, { headers: a, data: { csv: csv2, tienda: "ondas", probar: true } })).json();
+    expect(previa.plan.fichas).toEqual([{ handle, campos: ["Ingredientes (INCI)"] }]);
+    expect((await (await request.post(`${BACKEND}/admin/importar`, { headers: a, data: { csv: csv2, tienda: "ondas" } })).json()).aplicado).toBe(true);
+    p = await leer();
+    expect(p.metadata.cosmetico.ingredientes).toBe("Aqua, Glycerin, Parfum.");
+    expect(p.metadata.cosmetico.pao).toBe("12 meses");
+
+    // La exportación lleva las columnas de la ficha.
+    const exportado = await (await request.get(`${BACKEND}/admin/importar/exportar?tienda=ondas`, { headers: a })).text();
+    expect(exportado.split(/\r?\n/)[0]).toContain(";marca;modo_uso;ingredientes;precauciones;pao;responsable;origen");
+    expect(exportado).toContain("Aqua, Glycerin, Parfum.");
+
+    // En el panel: la ficha se ve en el producto y se edita.
+    await page.goto(`${BACKEND}/app/login`);
+    await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+    await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+    await page.locator("button[type=submit]").click();
+    await page.waitForURL(/\/app(?!\/login)/);
+    await page.goto(`${BACKEND}/app/products/${p.id}`);
+    const ficha = page.locator("[data-ficha-cosmetica]");
+    await expect(ficha.getByText("Ficha de cosmético")).toBeVisible();
+    await expect(ficha.getByText("Completa")).toBeVisible();
+    await ficha.getByRole("button", { name: "Editar" }).click();
+    await ficha.getByLabel("Duración una vez abierto").fill("6 meses");
+    await ficha.getByLabel("Persona responsable").fill("");
+    await ficha.getByRole("button", { name: "Guardar" }).click();
+    await expect(ficha.getByText("Incompleta")).toBeVisible();
+    await expect(ficha.getByText("Falta: Persona responsable.")).toBeVisible();
+    p = await leer();
+    expect(p.metadata.cosmetico.pao).toBe("6 meses");
+    expect(p.metadata.cosmetico.responsable).toBeUndefined();
+    expect(p.metadata.marca).toBe("Marca Prueba");
+  } finally {
+    await request.delete(`${BACKEND}/admin/products/${p.id}`, { headers: a });
+  }
+});

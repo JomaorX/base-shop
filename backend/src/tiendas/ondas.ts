@@ -8,7 +8,9 @@ import type { DefinicionTienda, ProductoTienda } from "./tipos"
  * Lo propio de este tipo de producto:
  * - metadata.marca → sale en la tarjeta y en la ficha, y el catálogo filtra por marca.
  * - opción «Formato» con el volumen → la web calcula el precio por litro (obligatorio en la UE).
- * - metadata.secciones → apartados extra de la ficha: modo de uso, ingredientes…
+ * - metadata.cosmetico → ficha de cosmético (modo de uso, ingredientes INCI, precauciones, duración
+ *   una vez abierto, persona responsable y origen). Ver src/lib/cosmetico.ts. Los datos son de ejemplo.
+ * - metadata.secciones → apartados extra de la ficha, si hacen falta más.
  */
 /** Formatos de un producto: [volumen, precio, stock]. La foto de cada uno va en el mismo orden. */
 const formatos = (sku: string, lista: [string, number, number][]) =>
@@ -19,6 +21,8 @@ const producto = (p: Omit<ProductoTienda, "opcion"> & { opcion?: string }): Prod
 const ondas: DefinicionTienda = {
   slug: "ondas",
   nombre: "Ondas Peluquería",
+  // El panel enseña la «Ficha de cosmético» en sus productos.
+  cosmetico: true,
   descripcion: "Productos profesionales de peluquería para cuidar el pelo en casa.",
   marca: {
     web: process.env.TIENDA_WEB_URL_ONDAS || "http://localhost:8002",
@@ -45,10 +49,14 @@ const ondas: DefinicionTienda = {
       metadata: {
         marca: "Raíz Botanics",
         specs: [["Tipo de cabello", "Seco o dañado"], ["Sin sulfatos", "Sí"], ["Uso", "Diario"], ["Origen", "Fabricado en España"]],
-        secciones: [
-          ["Modo de uso", "Aplica sobre el pelo mojado, masajea el cuero cabelludo y aclara. Repite si hace falta.\nPara mejores resultados, sigue con la Mascarilla Reparadora."],
-          ["Ingredientes", "Aqua, Sodium Cocoyl Isethionate, Cocamidopropyl Betaine, Glycerin, Aloe Barbadensis Leaf Juice, Panthenol, Parfum, Citric Acid. (Lista de ejemplo)"],
-        ],
+        cosmetico: {
+          modo_uso: "Aplica sobre el pelo mojado, masajea el cuero cabelludo y aclara. Repite si hace falta.\nPara mejores resultados, sigue con la Mascarilla Reparadora.",
+          ingredientes: "Aqua, Sodium Cocoyl Isethionate, Cocamidopropyl Betaine, Glycerin, Aloe Barbadensis Leaf Juice, Panthenol, Parfum, Citric Acid. (Lista de ejemplo)",
+          precauciones: "Evitar el contacto con los ojos; si ocurre, aclarar con abundante agua. Uso externo. Mantener fuera del alcance de los niños.",
+          pao: "12 meses",
+          responsable: "Raíz Botanics SL (ejemplo) · Calle del Ejemplo 1, 46001 Valencia, España",
+          origen: "España",
+        },
       },
     }),
     producto({
@@ -62,10 +70,14 @@ const ondas: DefinicionTienda = {
       metadata: {
         marca: "Nórdica Pro",
         specs: [["Tipo de cabello", "Graso o con caspa"], ["Uso", "2–3 veces por semana"], ["Origen", "Fabricado en Italia"]],
-        secciones: [
-          ["Modo de uso", "Aplica una pequeña cantidad en la raíz, masajea un minuto y aclara bien. Alterna con un champú suave si lo usas a diario."],
-          ["Ingredientes", "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Salicylic Acid, Menthol, Zinc PCA, Parfum. (Lista de ejemplo)"],
-        ],
+        cosmetico: {
+          modo_uso: "Aplica una pequeña cantidad en la raíz, masajea un minuto y aclara bien. Alterna con un champú suave si lo usas a diario.",
+          ingredientes: "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Salicylic Acid, Menthol, Zinc PCA, Parfum. (Lista de ejemplo)",
+          precauciones: "Evitar el contacto con los ojos; si ocurre, aclarar con abundante agua. Uso externo. Mantener fuera del alcance de los niños.",
+          pao: "12 meses",
+          responsable: "Nórdica Pro SRL (ejemplo) · Via dell'Esempio 10, 20121 Milán, Italia",
+          origen: "Italia",
+        },
       },
     }),
     producto({
@@ -79,10 +91,14 @@ const ondas: DefinicionTienda = {
       metadata: {
         marca: "Raíz Botanics",
         specs: [["Tipo de cabello", "Dañado o con puntas abiertas"], ["Uso", "1–2 veces por semana"], ["Tiempo de pose", "5–10 minutos"]],
-        secciones: [
-          ["Modo de uso", "Después del champú, retira el exceso de agua con la toalla. Aplica de medios a puntas, deja actuar 5–10 minutos y aclara."],
-          ["Ingredientes", "Aqua, Cetearyl Alcohol, Hydrolyzed Wheat Protein, Butyrospermum Parkii Butter, Behentrimonium Chloride, Parfum. (Lista de ejemplo)"],
-        ],
+        cosmetico: {
+          modo_uso: "Después del champú, retira el exceso de agua con la toalla. Aplica de medios a puntas, deja actuar 5–10 minutos y aclara.",
+          ingredientes: "Aqua, Cetearyl Alcohol, Hydrolyzed Wheat Protein, Butyrospermum Parkii Butter, Behentrimonium Chloride, Parfum. (Lista de ejemplo)",
+          precauciones: "Evitar el contacto con los ojos; si ocurre, aclarar con abundante agua. Uso externo. Mantener fuera del alcance de los niños.",
+          pao: "12 meses",
+          responsable: "Raíz Botanics SL (ejemplo) · Calle del Ejemplo 1, 46001 Valencia, España",
+          origen: "España",
+        },
       },
     }),
     producto({
@@ -97,10 +113,14 @@ const ondas: DefinicionTienda = {
         marca: "Nórdica Pro",
         etiqueta: "Nuevo",
         specs: [["Tipo de cabello", "Teñido o con mechas"], ["Uso", "1–2 veces por semana"], ["Tiempo de pose", "3–5 minutos"]],
-        secciones: [
-          ["Modo de uso", "Tras el champú, aplica sobre el pelo húmedo, peina con los dedos, deja 3–5 minutos y aclara con agua tibia."],
-          ["Ingredientes", "Aqua, Cetearyl Alcohol, Glycerin, Amodimethicone, Tocopheryl Acetate, Benzophenone-4, Parfum. (Lista de ejemplo)"],
-        ],
+        cosmetico: {
+          modo_uso: "Tras el champú, aplica sobre el pelo húmedo, peina con los dedos, deja 3–5 minutos y aclara con agua tibia.",
+          ingredientes: "Aqua, Cetearyl Alcohol, Glycerin, Amodimethicone, Tocopheryl Acetate, Benzophenone-4, Parfum. (Lista de ejemplo)",
+          precauciones: "Evitar el contacto con los ojos; si ocurre, aclarar con abundante agua. Uso externo. Mantener fuera del alcance de los niños.",
+          pao: "12 meses",
+          responsable: "Nórdica Pro SRL (ejemplo) · Via dell'Esempio 10, 20121 Milán, Italia",
+          origen: "Italia",
+        },
       },
     }),
     producto({
@@ -114,10 +134,14 @@ const ondas: DefinicionTienda = {
       metadata: {
         marca: "Brisa",
         specs: [["Tipo de cabello", "Todo tipo, sobre todo seco"], ["Aclarado", "No"], ["Origen", "Argán de Marruecos"]],
-        secciones: [
-          ["Modo de uso", "Aplica 2–3 gotas en las manos y repártelas de medios a puntas, con el pelo húmedo o seco."],
-          ["Ingredientes", "Argania Spinosa Kernel Oil, Cyclopentasiloxane, Tocopherol, Parfum. (Lista de ejemplo)"],
-        ],
+        cosmetico: {
+          modo_uso: "Aplica 2–3 gotas en las manos y repártelas de medios a puntas, con el pelo húmedo o seco.",
+          ingredientes: "Argania Spinosa Kernel Oil, Cyclopentasiloxane, Tocopherol, Parfum. (Lista de ejemplo)",
+          precauciones: "Evitar el contacto con los ojos; si ocurre, aclarar con abundante agua. Uso externo. Mantener fuera del alcance de los niños. Si aparece irritación, dejar de usar.",
+          pao: "12 meses",
+          responsable: "Brisa Cosmética SL (ejemplo) · Avenida Ejemplo 22, 03001 Alicante, España",
+          origen: "España",
+        },
       },
     }),
     producto({
@@ -131,10 +155,14 @@ const ondas: DefinicionTienda = {
       metadata: {
         marca: "Nórdica Pro",
         specs: [["Tipo de cabello", "Fino o con tendencia a caer"], ["Uso", "Diario, sobre la raíz"], ["Duración del bote", "Unas 6 semanas"]],
-        secciones: [
-          ["Modo de uso", "Con el cuero cabelludo limpio, aplica un cuentagotas repartido por la raíz y masajea un minuto. No aclarar."],
-          ["Ingredientes", "Aqua, Alcohol Denat., Caffeine, Niacinamide, Panthenol, Rosmarinus Officinalis Leaf Extract. (Lista de ejemplo)"],
-        ],
+        cosmetico: {
+          modo_uso: "Con el cuero cabelludo limpio, aplica un cuentagotas repartido por la raíz y masajea un minuto. No aclarar.",
+          ingredientes: "Aqua, Alcohol Denat., Caffeine, Niacinamide, Panthenol, Rosmarinus Officinalis Leaf Extract. (Lista de ejemplo)",
+          precauciones: "Evitar el contacto con los ojos; si ocurre, aclarar con abundante agua. Uso externo. Mantener fuera del alcance de los niños. Contiene alcohol: no aplicar sobre piel irritada.",
+          pao: "6 meses",
+          responsable: "Nórdica Pro SRL (ejemplo) · Via dell'Esempio 10, 20121 Milán, Italia",
+          origen: "Italia",
+        },
       },
     }),
     producto({
@@ -148,7 +176,14 @@ const ondas: DefinicionTienda = {
       metadata: {
         marca: "Brisa",
         specs: [["Fijación", "Media"], ["Acabado", "Mate"], ["Tipo de cabello", "Corto o medio"]],
-        secciones: [["Modo de uso", "Calienta una pequeña cantidad entre las manos y reparte por el pelo seco, dando forma con los dedos."]],
+        cosmetico: {
+          modo_uso: "Calienta una pequeña cantidad entre las manos y reparte por el pelo seco, dando forma con los dedos.",
+          ingredientes: "Aqua, Cera Alba, Kaolin, Glyceryl Stearate, PEG-40 Hydrogenated Castor Oil, Parfum. (Lista de ejemplo)",
+          precauciones: "Evitar el contacto con los ojos; si ocurre, aclarar con abundante agua. Uso externo. Mantener fuera del alcance de los niños.",
+          pao: "24 meses",
+          responsable: "Brisa Cosmética SL (ejemplo) · Avenida Ejemplo 22, 03001 Alicante, España",
+          origen: "España",
+        },
       },
     }),
     producto({
@@ -162,7 +197,14 @@ const ondas: DefinicionTienda = {
       metadata: {
         marca: "Brisa",
         specs: [["Protección", "Hasta 230 °C"], ["Aclarado", "No"], ["Tipo de cabello", "Todo tipo"]],
-        secciones: [["Modo de uso", "Pulveriza a 20 cm sobre el pelo húmedo o seco, mechón a mechón, antes de usar secador o plancha."]],
+        cosmetico: {
+          modo_uso: "Pulveriza a 20 cm sobre el pelo húmedo o seco, mechón a mechón, antes de usar secador o plancha.",
+          ingredientes: "Aqua, Alcohol Denat., PVP, Hydrolyzed Wheat Protein, Panthenol, Butane, Parfum. (Lista de ejemplo)",
+          precauciones: "Evitar el contacto con los ojos; si ocurre, aclarar con abundante agua. Uso externo. Mantener fuera del alcance de los niños. Envase a presión: no pulverizar sobre una llama ni exponer a más de 50 °C.",
+          pao: "12 meses",
+          responsable: "Brisa Cosmética SL (ejemplo) · Avenida Ejemplo 22, 03001 Alicante, España",
+          origen: "España",
+        },
       },
     }),
   ],

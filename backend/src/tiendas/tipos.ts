@@ -67,6 +67,8 @@ export type DefinicionTienda = {
   nombre: string
   descripcion?: string
   marca?: MarcaTienda
+  /** Vende cosméticos: el panel enseña la «Ficha de cosmético» (ingredientes, modo de uso…) en sus productos. */
+  cosmetico?: boolean
   gamas?: GamaTienda[]
   productos: ProductoTienda[]
 }
