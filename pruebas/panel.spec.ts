@@ -118,3 +118,19 @@ test("importar productos desde una hoja de cálculo", async ({ request }) => {
   // Limpieza: el producto de prueba no se queda en el catálogo.
   await request.delete(`${BACKEND}/admin/products/${products[0].id}`, { headers: a });
 });
+
+/** La guía de uso está dentro del panel, por apartados, con enlace a cada página. */
+test("guía del panel: apartados y enlaces", async ({ page }) => {
+  await page.goto(`${BACKEND}/app/login`);
+  await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+  await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+  await page.locator("button[type=submit]").click();
+  await page.waitForURL(/\/app(?!\/login)/);
+  await page.goto(`${BACKEND}/app/guia#devoluciones`);
+  await expect(page.getByRole("heading", { name: "Devoluciones y cancelaciones" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Apartados de la guía" }).getByRole("button", { name: "Importar desde Excel" }).click();
+  await expect(page.getByRole("heading", { name: "Importar desde Excel" })).toBeVisible();
+  await expect(page.getByText("Descargar plantilla").first()).toBeVisible();
+  await page.getByRole("link", { name: "Ir a Importar productos" }).click();
+  await expect(page).toHaveURL(/\/app\/importar/);
+});

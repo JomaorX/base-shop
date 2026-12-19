@@ -1,0 +1,166 @@
+/**
+ * Guía de uso del panel, por apartados. Texto en un markdown sencillo: párrafos, **negrita**,
+ * `código`, listas con «- » o «1. » y tablas con «|». Si cambias algo del panel, cámbialo aquí también.
+ */
+export type Apartado = { id: string; titulo: string; texto: string; enlace?: { texto: string; ruta: string } }
+
+export const GUIA: Apartado[] = [
+  {
+    id: "panel",
+    titulo: "El panel",
+    texto: `Esta guía explica cómo llevar la tienda desde el panel, día a día, sin tocar código. Cada persona que ayude debe tener su propio usuario (Configuración → Usuarios → Invitar).
+
+Si el panel sale en inglés (Orders, Products…), cámbialo a español: abajo a la izquierda, en tu usuario → Profile → Language → Español. Cada persona lo elige para su usuario.
+
+| Página | Para qué sirve |
+| Pedidos | Ver, preparar y enviar pedidos |
+| Productos | Crear y editar productos, fotos, precios y stock |
+| Clientes | Datos de quien ha comprado |
+| Promociones | Códigos de descuento |
+| Números | Ventas, pedidos, ticket medio y lo más vendido |
+| Devoluciones | Devoluciones y cancelaciones que piden los clientes |
+| Facturas | Todas las facturas emitidas, para la gestoría |
+| Reseñas | Opiniones de clientes: publicar, ocultar, responder |
+| Cestas abandonadas | Quién dejó la compra a medias y recordatorios |
+| Stock bajo | Lo agotado o a punto de agotarse |
+| Importar productos | Subir o actualizar productos desde Excel |
+| Lista de espera | Gente que quiere que le avises |
+
+En Configuración están además **Emails** (cómo son los emails que reciben los clientes) y **Copias de seguridad**.`,
+  },
+  {
+    id: "pedidos",
+    titulo: "Pedidos: preparar y enviar",
+    enlace: { texto: "Ir a Pedidos", ruta: "/orders" },
+    texto: `Cuando alguien compra, el cobro ya está hecho, el cliente recibe el email de confirmación con su factura y a ti te llega un aviso. Tu trabajo es prepararlo y marcarlo como enviado.
+
+1. Entra en **Pedidos** y abre el pedido. Ves los productos, la dirección de envío y si pidió factura con NIF.
+2. Prepara el paquete. Si hay grabado o personalización, sale en la línea del producto.
+3. Lleva el paquete al transportista y guarda el número de seguimiento.
+4. En el pedido, en el recuadro **Envío** de la derecha: elige el transportista, pega el número de seguimiento (y el enlace, si lo tienes) y pulsa enviar.
+5. El cliente recibe un email con el seguimiento y el pedido queda como enviado.
+
+La **factura** se crea sola al cobrar: serie F con NIF y serie S simplificada. La ves y la descargas en el propio pedido (recuadro Factura) o en **Facturas**.`,
+  },
+  {
+    id: "devoluciones",
+    titulo: "Devoluciones y cancelaciones",
+    enlace: { texto: "Ir a Devoluciones", ruta: "/devoluciones" },
+    texto: `El cliente las pide desde «Mi pedido» en la web. Aparecen en **Devoluciones** y también dentro de cada pedido, arriba.
+
+**Cancelación** (el pedido aún no ha salido):
+
+1. Abre la solicitud y pulsa **Cancelar pedido**.
+2. Deja marcado «Devolver … € al cliente ahora» para que el dinero vuelva a su tarjeta o Bizum.
+3. El cliente recibe un email. Se emite sola la factura rectificativa (serie R) y el stock vuelve.
+
+**Devolución** (el cliente ya lo tiene):
+
+1. Pulsa **Aprobar**: el cliente recibe por email las instrucciones y la dirección de envío. Si no procede, pulsa **Rechazar** y escribe el motivo; también se le avisa.
+2. Cuando llegue el paquete, revisa que está bien y pulsa **Ha llegado la devolución**.
+3. Con «Devolver … € al cliente ahora» marcado, se le reembolsa en el momento. Se emite la rectificativa y el producto vuelve al stock.
+
+Si no marcas el reembolso, queda pendiente: hazlo después desde el pedido o desde Stripe. En cosmética o higiene, rechaza la devolución si viene abierto, salvo que llegase dañado o defectuoso.`,
+  },
+  {
+    id: "productos",
+    titulo: "Productos",
+    enlace: { texto: "Ir a Productos", ruta: "/products" },
+    texto: `Para uno o dos productos, usa **Productos**. Para muchos a la vez, mejor **Importar productos**.
+
+1. **Productos → Crear**: título, subtítulo corto, descripción y el handle (la dirección web, en minúsculas y con guiones: \`champu-hidratante\`).
+2. Añade las fotos. La primera es la portada.
+3. Crea las opciones y sus variantes (Formato, Color, Talla…). Cada variante lleva SKU, precio con IVA incluido y stock.
+4. Elige la **colección** (la gama) y el **canal de venta** de tu tienda. Sin canal de venta, no sale en la web.
+5. Déjalo en **Borrador** mientras lo preparas y pásalo a **Publicado** cuando esté listo.
+
+**Datos extra** (Producto → Metadatos): \`marca\` (sale encima del título), \`etiqueta\` («Nuevo», «Oferta» en la foto) y \`stock_minimo\` (a partir de cuántas unidades avisa de stock bajo).
+
+**Stock:** variante → Inventario → cambia las unidades; la ficha lo refleja enseguida. **Precio:** variante → Precios, con IVA incluido.
+
+**Cuándo se ve en la web:** el stock de la ficha y el cobro van siempre al día. Los productos nuevos, fotos, textos y precios del catálogo se ven cuando se vuelve a publicar la web.`,
+  },
+  {
+    id: "importar",
+    titulo: "Importar desde Excel",
+    enlace: { texto: "Ir a Importar productos", ruta: "/importar" },
+    texto: `Para dar de alta muchos productos o cambiar precios y stock en bloque. Antes de cambiar nada, te enseña qué va a hacer.
+
+**Productos nuevos:**
+
+1. Pulsa **Descargar plantilla** y ábrela con Excel o Google Sheets.
+2. Una fila por variante. Las filas con el mismo handle son el mismo producto: título, descripción y gama solo en la primera.
+3. Guárdala como CSV y pulsa **Elegir archivo CSV**.
+4. Revisa la vista previa: lo nuevo, lo que cambia y los errores por línea. Corrige y vuelve a subir hasta que no haya errores.
+5. Pulsa **Importar**. Entran en borrador (salvo «publicado» en la columna estado).
+
+**Cambiar precios o stock de golpe:**
+
+1. Pulsa **Descargar catálogo actual**.
+2. Cambia \`precio\` o \`stock\` donde quieras. No toques el SKU: identifica cada variante.
+3. Súbelo, revisa los cambios (antes → después) y pulsa **Importar**.
+
+Precios con coma (29,90) e IVA incluido. Fotos como direcciones web (https://…).`,
+  },
+  {
+    id: "stock",
+    titulo: "Stock bajo",
+    enlace: { texto: "Ir a Stock bajo", ruta: "/stock" },
+    texto: `**Stock bajo** lista lo agotado y lo que tiene 3 unidades o menos (en almacén menos lo reservado por pedidos sin enviar). Puedes cambiar el umbral en la página.
+
+- Encima de **Productos** y **Pedidos** sale un aviso si hay algo agotado o bajo.
+- Cada mañana te llega un email solo si se ha agotado algo nuevo.
+- Para un producto que se vende mucho, pon en sus Metadatos \`stock_minimo\` (por ejemplo 10) y avisará antes.`,
+  },
+  {
+    id: "cestas",
+    titulo: "Cestas abandonadas",
+    enlace: { texto: "Ir a Cestas abandonadas", ruta: "/cestas" },
+    texto: `Clientes que dejaron su email en el pago y no terminaron. Dos horas después les llega un único email con su cesta; a quien ya compró después no se le escribe.
+
+- Cuántas cestas quedaron sin terminar y cuánto sumaban.
+- Cuántos recordatorios se enviaron y cuántas se recuperaron.
+- Cada cesta: email, productos, importe y cuándo.
+
+Con una cesta grande reciente, pulsa **Enviar ahora** o escribe tú al cliente con un trato más personal.`,
+  },
+  {
+    id: "clientes",
+    titulo: "Reseñas, descuentos y lista de espera",
+    texto: `**Reseñas.** Siete días después de enviar el pedido, el cliente recibe un email para opinar. Las nuevas llegan como «Por revisar»: **Publicar** para que salgan en la ficha u **Ocultar** si no procede. Puedes **Responder**; sale debajo, en la web.
+
+**Códigos de descuento.** **Promociones → Crear**: código (VERANO10), porcentaje o importe fijo y, si quieres, fechas y usos máximos. También en un enlace: \`https://tudominio.es/es?codigo=VERANO10\`.
+
+**Lista de espera.** Con un producto agotado, la ficha deja apuntarse. En **Lista de espera** ves quién y a qué. Cuando repongas, pulsa **Avisar a los pendientes**.`,
+  },
+  {
+    id: "numeros",
+    titulo: "Números, facturas y copias",
+    enlace: { texto: "Ir a Números", ruta: "/numeros" },
+    texto: `**Números**: elige el periodo (7, 30 o 90 días, este año o tus fechas) y la tienda. Ventas, pedidos, ticket medio y devoluciones comparados con el periodo anterior, la evolución y lo más vendido.
+
+**Facturas**: todas las emitidas entre dos fechas, con total e IVA. Descárgalo en CSV cada trimestre para la gestoría (cada factura tiene su PDF).
+
+**Copias de seguridad** (Configuración): se hacen solas cada noche, cifradas. **Hacer una copia ahora** antes de un cambio grande; **Comprobar que se restaura** una vez al mes.`,
+  },
+  {
+    id: "rutina",
+    titulo: "Rutina recomendada",
+    texto: `**Cada día** (10 minutos):
+
+- Pedidos nuevos: prepararlos y marcarlos como enviados con su seguimiento.
+- Devoluciones: aprobar o rechazar las nuevas y confirmar las que han llegado.
+- Aviso de stock: reponer o pedir al proveedor.
+
+**Cada semana:**
+
+- Reseñas por revisar: publicar y responder.
+- Números de los últimos 7 días y cestas abandonadas grandes.
+- Lista de espera: avisar si se ha repuesto algo.
+
+**Cada mes y cada trimestre:**
+
+- Comprobar que la última copia se restaura.
+- Al cerrar el trimestre, descargar las facturas para la gestoría.`,
+  },
+]
