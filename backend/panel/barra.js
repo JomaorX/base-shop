@@ -85,6 +85,7 @@
       .bp-btn:hover,.bp-btn[aria-expanded=true]{background:#f4f4f5;color:#18181b}
       .bp-tecla{font-size:11px;padding:1px 5px;border:1px solid #e4e4e7;border-radius:5px;color:#71717a}
       .bp-menu{position:absolute;top:38px;right:0;width:300px;background:#fff;border:1px solid #e4e4e7;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:6px}
+      .bp-compacta .bp-texto,.bp-compacta .bp-tecla{display:none}
       .bp-btn.bp-filtrado{background:#eef2ff;color:#3730a3}
       .dark .bp-btn.bp-filtrado{background:#1e1b4b;color:#c7d2fe}
       .bp-btn .bp-nombre{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -427,10 +428,42 @@
       cargarFavoritos().then(cargarTiendas);
     }
   };
+  // Se coloca justo a la izquierda de los iconos de Medusa de arriba a la derecha (personalizar, avisos).
+  // Se mide en vez de usar una distancia fija: con la barra de desplazamiento de Windows, el zoom
+  // o la escala de pantalla, esos iconos se mueven.
+  const colocar = () => {
+    if (!barra.isConnected) return;
+    const ancho = document.documentElement.clientWidth;
+    let izquierda = Infinity;
+    let centro = 0;
+    for (const e of document.querySelectorAll("button, a")) {
+      if (barra.contains(e) || e.closest(".bp-paleta")) continue;
+      const r = e.getBoundingClientRect();
+      if (!r.width || r.top > 60 || r.bottom < 0 || r.left < ancho * 0.55) continue;
+      if (r.left < izquierda) {
+        izquierda = r.left;
+        centro = r.top + r.height / 2;
+      }
+    }
+    if (izquierda === Infinity) return;
+    const derecha = Math.max(8, Math.round(ancho - izquierda + 12));
+    const top = Math.max(4, Math.round(centro - barra.offsetHeight / 2));
+    if (barra.style.right !== `${derecha}px`) barra.style.right = `${derecha}px`;
+    if (barra.style.top !== `${top}px`) barra.style.top = `${top}px`;
+    // Si no cabe con los textos (pantalla estrecha o mucho zoom), solo iconos: el nombre sale al pasar el ratón.
+    barra.classList.remove("bp-compacta");
+    const lateral = document.querySelector("aside")?.getBoundingClientRect().right || 0;
+    const libre = izquierda - 12 - lateral;
+    if (barra.offsetWidth > Math.max(0, libre) * 0.6) barra.classList.add("bp-compacta");
+  };
+  window.addEventListener("resize", colocar);
+
   const iniciar = () => {
     sincronizar();
+    colocar();
     let ultima = location.pathname;
     setInterval(() => {
+      colocar();
       if (location.pathname !== ultima) {
         ultima = location.pathname;
         cerrarMenu();
