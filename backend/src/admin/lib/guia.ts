@@ -43,6 +43,8 @@ En Configuración están además **Emails** (cómo son los emails que reciben lo
 4. En el pedido, en el recuadro **Envío** de la derecha: elige el transportista, pega el número de seguimiento (y el enlace, si lo tienes) y pulsa enviar.
 5. El cliente recibe un email con el seguimiento y el pedido queda como enviado.
 
+**Con Sendcloud conectado**, la etiqueta se hace desde el propio pedido: en **Envío**, comprueba el peso, pulsa **Ver transportistas**, elige uno (sale su precio y plazo) y **Crear etiqueta**. **Descargar etiqueta** te da el PDF para pegarlo en el paquete, y **Marcar como enviado** ya sale relleno con el seguimiento. Si te equivocas, **Anular** la quita: no se cobra si el transportista aún no la ha recogido.
+
 La **factura** se crea sola al cobrar: serie F con NIF y serie S simplificada. La ves y la descargas en el propio pedido (recuadro Factura) o en **Facturas**.`,
   },
   {

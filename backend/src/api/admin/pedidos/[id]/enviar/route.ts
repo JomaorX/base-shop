@@ -8,6 +8,8 @@ const Cuerpo = z.object({
   transportista: z.string().min(1),
   seguimiento: z.string().trim().min(3, "Escribe el número de seguimiento").max(60),
   url: z.string().url().optional().or(z.literal("")),
+  /** Nombre del transportista si no está en la lista (p. ej. el que devuelve Sendcloud). */
+  nombre: z.string().trim().max(60).optional(),
 })
 
 /** Envíos del pedido con su transportista y seguimiento. */
@@ -28,12 +30,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const datos = Cuerpo.safeParse(req.body ?? {})
   if (!datos.success) return res.status(400).json({ message: datos.error.issues[0]?.message ?? "Datos no válidos" })
-  const { transportista, seguimiento, url } = datos.data
+  const { transportista, seguimiento, url, nombre: nombreDado } = datos.data
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [pedido] } = await query.graph({
     entity: "order",
-    fields: ["id", "status", "items.id", "items.quantity", "items.detail.fulfilled_quantity"],
+    fields: ["id", "status", "metadata", "items.id", "items.quantity", "items.detail.fulfilled_quantity"],
     filters: { id: req.params.id },
   })
   if (!pedido) return res.status(404).json({ message: "Pedido no encontrado" })
@@ -44,8 +46,15 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     .filter((it) => it.quantity > 0)
   if (!items.length) return res.status(400).json({ message: "Este pedido ya está enviado" })
 
-  const nombre = TRANSPORTISTAS.find((t) => t.id === transportista)?.nombre ?? transportista
-  const etiqueta = { tracking_number: seguimiento, tracking_url: urlSeguimiento(transportista, seguimiento, url || undefined) || "", label_url: "" }
+  const enLista = TRANSPORTISTAS.find((t) => t.id === transportista)
+  const nombre = (enLista && enLista.id !== "otro" ? enLista.nombre : nombreDado) || enLista?.nombre || transportista
+  // Si la etiqueta se hizo con Sendcloud, el envío enlaza a su PDF.
+  const deSendcloud = (pedido as any).metadata?.etiqueta_envio?.seguimiento === seguimiento
+  const etiqueta = {
+    tracking_number: seguimiento,
+    tracking_url: urlSeguimiento(transportista, seguimiento, url || undefined) || "",
+    label_url: deSendcloud ? `/admin/pedidos/${pedido.id}/etiqueta/pdf` : "",
+  }
   const usuario = (req as any).auth_context?.actor_id
 
   const { result: envio } = await createOrderFulfillmentWorkflow(req.scope).run({

@@ -33,6 +33,14 @@ jobs:
       MEDUSA_BACKEND_URL: http://localhost:9000
       TIENDA_WEB_URL: http://localhost:8000
       COOKIE_SOLO_HTTPS: "false"   # el backend de pruebas va por http://localhost, sin HTTPS
+      # Etiquetas de envío contra un Sendcloud falso que arranca la propia prueba (pruebas/sendcloud-falso.ts).
+      SENDCLOUD_URL: http://localhost:9911/api/v3
+      SENDCLOUD_CLAVE_PUBLICA: prueba
+      SENDCLOUD_CLAVE_SECRETA: prueba
+      ENVIO_REMITENTE_NOMBRE: Tienda de prueba
+      ENVIO_REMITENTE_DIRECCION: Calle Mayor 1
+      ENVIO_REMITENTE_CP: "03690"
+      ENVIO_REMITENTE_CIUDAD: San Vicente del Raspeig
       # Pagos con Stripe en modo prueba: solo si pones estos secretos en el repositorio
       # (Settings → Secrets and variables → Actions). Sin ellos, esas pruebas se saltan.
       STRIPE_API_KEY: ${{ secrets.STRIPE_SECRET_KEY_TEST }}

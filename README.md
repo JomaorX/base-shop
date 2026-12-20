@@ -28,6 +28,7 @@ tienda/
 - Panel de Medusa para pedidos, envíos, devoluciones, stock, clientes y descuentos. Se puede poner en español desde tu perfil.
 - **Lista de espera**: si una variante se agota, la ficha ofrece "avísame cuando vuelva", y la portada tiene un bloque para apuntarse a la próxima serie, con el consentimiento de la RGPD. En el panel, en **Lista de espera** (y en la ficha de cada producto), ves quién se ha apuntado y a qué. Desde ahí puedes copiar los emails o mandarles el aviso con un botón.
 - **Envíos desde el panel**: en cada pedido, **Albarán** (PDF para preparar el paquete, con la personalización resaltada) y **Marcar como enviado** eligiendo transportista y número de seguimiento. El cliente recibe el email con el botón "Seguir el envío". La lista de transportistas y sus enlaces está en `backend/src/lib/transportistas.ts`. Cuando contrates uno, comprueba su enlace ahí.
+- **Etiquetas de envío con Sendcloud** (opcional): en cada pedido, **Envío → Ver transportistas** enseña los transportistas con su precio y plazo para ese paquete; eliges uno, **Crear etiqueta**, la descargas en PDF y **Marcar como enviado** ya sale relleno con el seguimiento. Se puede **anular** si te equivocas (no se cobra si no la han recogido). Sin cuenta de Sendcloud, el envío se marca a mano como siempre. Ver "Etiquetas de envío con Sendcloud".
 - **Reseñas de compradores**: 7 días después del envío, el cliente recibe un email con estrellas para opinar de lo que compró (solo puede opinar quien ha comprado). Las opiniones salen en la ficha con su media y reparto, con estrellas en las tarjetas y en Google (datos estructurados). En el panel, **Reseñas**, puedes responderlas u ocultar las que incumplan normas. Por ley no se pueden quitar las negativas sin más.
 - **Facturas**: cada pedido genera su factura al momento. Es simplificada (serie `S`) o completa (serie `F`) si el cliente marca en el pago "Necesito factura con NIF". El cliente la descarga en PDF desde el email de confirmación y desde la página de pedido confirmado. Las facturas no se pueden modificar ni borrar (lo impide la propia base de datos) y llevan una huella encadenada. Para corregir, se emiten **rectificativas** (serie `R`): desde la ficha del pedido en el panel (total o parcial) y automáticamente si cancelas un pedido. En el panel, en **Facturas**, ves el resumen del trimestre y descargas el listado en Excel para tu gestoría.
 - **Seguir mi pedido, sin cuenta**: en `/es/mi-pedido`, con el número de pedido y el email, el cliente ve en qué paso está, el botón de seguimiento, sus facturas y sus solicitudes. El email de confirmación y la página de "Gracias" llevan directos ahí.
@@ -318,8 +319,21 @@ Lo que hay que hacer, en orden, antes de cobrar el primer pedido real.
 - [ ] Probar Bizum real y una cancelación.
 - [ ] Ejecutar las pruebas en GitHub (Actions) y que estén en verde.
 
-**Más adelante**
-- [ ] Etiquetas de envío con Packlink o Sendcloud. Ahora el envío se marca a mano en el panel con su número de seguimiento.
+**Envíos**
+- [ ] Cuenta de Sendcloud (el plan gratuito vale: se paga cada etiqueta), claves en el servidor y dirección de remitente. Probar con `SENDCLOUD_PRUEBA=true` y quitarlo al empezar a vender.
+
+## Etiquetas de envío con Sendcloud
+
+Sendcloud es una plataforma de envíos con tarifas ya negociadas con Correos, Correos Express, SEUR, GLS, CTT y otros: no hace falta contrato con cada transportista. El plan gratuito sirve; solo pagas cada etiqueta, con saldo o tarjeta en tu cuenta de Sendcloud.
+
+1. Crea la cuenta en sendcloud.com y añade un método de pago.
+2. **Ajustes → Integraciones → Sendcloud API → Conectar**: te da la clave pública y la secreta.
+3. En `backend/.env` (en el servidor, en `produccion/.env`): `SENDCLOUD_CLAVE_PUBLICA`, `SENDCLOUD_CLAVE_SECRETA` y la dirección desde la que envías (`ENVIO_REMITENTE_NOMBRE`, `_DIRECCION`, `_CP`, `_CIUDAD` y, si quieres, `_TELEFONO`).
+4. Con `SENDCLOUD_PRUEBA=true` solo sale la «carta sin franqueo» de Sendcloud, que no se cobra: sirve para probar todo el recorrido. Quítalo cuando empieces a vender.
+
+En cada pedido, caja **Envío**: pon el peso (lo calcula si los productos tienen peso en gramos; si no, usa `PESO_PAQUETE_KG`), **Ver transportistas**, elige y **Crear etiqueta**. Luego **Descargar etiqueta** (PDF A6, para impresora de etiquetas o para recortar de un folio) y **Marcar como enviado**: el cliente recibe el email con el enlace de seguimiento. **Anular** la quita y Sendcloud no la cobra si el transportista no la ha recogido.
+
+Las pruebas usan un Sendcloud falso (`pruebas/sendcloud-falso.ts`), así que no se crea ninguna etiqueta real.
 
 ## Créditos
 

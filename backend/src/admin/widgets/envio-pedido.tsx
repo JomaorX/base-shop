@@ -5,8 +5,16 @@ import { useEffect, useState } from "react"
 import { abrirArchivo } from "../lib/facturas"
 
 type Transportista = { id: string; nombre: string; url: string }
+type Opcion = { codigo: string; nombre: string; transportista: { codigo: string; nombre: string }; contrato?: number; precio?: number; plazoHoras?: number }
+type Etiqueta = { envio_id: string; seguimiento: string; url_seguimiento: string; transportista: { codigo: string; nombre: string }; precio?: number; peso_kg: number; prueba: boolean }
 
-/** En cada pedido: albarán para prepararlo y "marcar como enviado" con transportista y seguimiento. */
+const eur = (n?: number) => (n === undefined ? "" : n.toLocaleString("es-ES", { style: "currency", currency: "EUR" }))
+const plazo = (h?: number) => (!h ? "" : h <= 24 ? "24 h" : `${Math.round(h / 24)} días`)
+
+/**
+ * En cada pedido: albarán para prepararlo, etiqueta de envío con Sendcloud (si está conectado)
+ * y "marcar como enviado" con transportista y seguimiento.
+ */
 const EnvioPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
   const [transportistas, setTransportistas] = useState<Transportista[]>([])
   const [transportista, setTransportista] = useState(() => localStorage.getItem("ultimo_transportista") ?? "correos")
@@ -15,6 +23,22 @@ const EnvioPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
   const [ocupado, setOcupado] = useState(false)
 
   const [envios, setEnvios] = useState<any[]>([])
+  // Etiqueta con Sendcloud
+  const [sc, setSc] = useState<{ activo: boolean; prueba: boolean; etiqueta: Etiqueta | null; peso_kg: number } | null>(null)
+  const [peso, setPeso] = useState("")
+  const [opciones, setOpciones] = useState<Opcion[] | null>(null)
+  const [elegida, setElegida] = useState("")
+  const [ocupadoEtiqueta, setOcupadoEtiqueta] = useState(false)
+
+  /** Rellena «marcar como enviado» con lo que dio Sendcloud. */
+  const rellenarDesde = (e: Etiqueta, lista: Transportista[]) => {
+    const id = e.transportista.codigo.replace(/_/g, "-")
+    const conocido = lista.find((t) => t.id === id && t.id !== "otro")
+    setTransportista(conocido ? conocido.id : "otro")
+    setSeguimiento(e.seguimiento)
+    setUrl(e.url_seguimiento)
+  }
+
   useEffect(() => {
     fetch("/admin/transportistas", { credentials: "include" })
       .then((r) => r.json())
@@ -22,7 +46,76 @@ const EnvioPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
     fetch(`/admin/pedidos/${pedido.id}/enviar`, { credentials: "include" })
       .then((r) => r.json())
       .then((d) => setEnvios(d.envios ?? []))
+    fetch(`/admin/pedidos/${pedido.id}/etiqueta`, { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => {
+        setSc(d)
+        setPeso(String(d.peso_kg ?? 1).replace(".", ","))
+      })
+      .catch(() => {})
   }, [pedido.id])
+
+  // Con etiqueta hecha, el formulario de envío sale ya relleno.
+  useEffect(() => {
+    if (sc?.etiqueta && transportistas.length) rellenarDesde(sc.etiqueta, transportistas)
+  }, [sc?.etiqueta, transportistas])
+
+  const pesoKg = Number(peso.replace(",", "."))
+  const verOpciones = async () => {
+    setOcupadoEtiqueta(true)
+    setOpciones(null)
+    try {
+      const r = await fetch(`/admin/pedidos/${pedido.id}/etiqueta/opciones?peso_kg=${pesoKg}`, { credentials: "include" })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.message)
+      setOpciones(d.opciones)
+      setElegida(d.opciones[0]?.codigo ?? "")
+      if (!d.opciones.length) toast.error("Sendcloud no tiene transportistas para este destino y peso.")
+    } catch (e: any) {
+      toast.error(e.message)
+    } finally {
+      setOcupadoEtiqueta(false)
+    }
+  }
+  const crearEtiqueta = async () => {
+    const o = opciones?.find((x) => x.codigo === elegida)
+    if (!o) return
+    setOcupadoEtiqueta(true)
+    try {
+      const r = await fetch(`/admin/pedidos/${pedido.id}/etiqueta`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ opcion: o.codigo, contrato: o.contrato, precio: o.precio, peso_kg: pesoKg }),
+      })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.message)
+      setSc((x) => (x ? { ...x, etiqueta: d.etiqueta } : x))
+      setOpciones(null)
+      toast.success("Etiqueta creada. Descárgala, pégala en el paquete y marca el pedido como enviado.")
+    } catch (e: any) {
+      toast.error(e.message)
+    } finally {
+      setOcupadoEtiqueta(false)
+    }
+  }
+  const anularEtiqueta = async () => {
+    if (!confirm("¿Anular la etiqueta? Si el transportista aún no la ha recogido, Sendcloud no la cobra.")) return
+    setOcupadoEtiqueta(true)
+    try {
+      const r = await fetch(`/admin/pedidos/${pedido.id}/etiqueta`, { method: "DELETE", credentials: "include" })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.message)
+      setSc((x) => (x ? { ...x, etiqueta: null } : x))
+      setSeguimiento("")
+      setUrl("")
+      toast.success(d.estado === "en_cola" ? "Anulación pedida: Sendcloud la confirma en unos minutos." : "Etiqueta anulada.")
+    } catch (e: any) {
+      toast.error(e.message)
+    } finally {
+      setOcupadoEtiqueta(false)
+    }
+  }
 
   const enviado = pedido.fulfillment_status === "shipped" || pedido.fulfillment_status === "delivered" || pedido.fulfillment_status === "partially_shipped"
   const cancelado = pedido.status === "canceled"
@@ -34,7 +127,13 @@ const EnvioPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transportista, seguimiento, url: transportista === "otro" ? url : "" }),
+        body: JSON.stringify({
+          transportista,
+          seguimiento,
+          // Con etiqueta de Sendcloud, su enlace de seguimiento va directo al envío.
+          url: transportista === "otro" || (sc?.etiqueta && sc.etiqueta.seguimiento === seguimiento) ? url : "",
+          ...(sc?.etiqueta && transportista === "otro" ? { nombre: sc.etiqueta.transportista.nombre } : {}),
+        }),
       })
       const d = await r.json()
       if (!r.ok) throw new Error(d.message)
@@ -72,10 +171,67 @@ const EnvioPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
                 ) : (
                   l.tracking_number
                 )}
+                {l.label_url && (
+                  <>
+                    {" · "}
+                    <button type="button" className="text-ui-fg-interactive" onClick={() => abrirArchivo(l.label_url).catch((e) => toast.error(e.message))}>Etiqueta</button>
+                  </>
+                )}
               </Text>
             ))}
           </div>
         ))}
+      {!enviado && !cancelado && sc?.activo && (
+        <div className="flex flex-col gap-3 px-6 py-4" data-etiqueta-envio>
+          <div className="flex items-center gap-2">
+            <Text size="small" weight="plus">Etiqueta</Text>
+            {sc.prueba && <Badge size="2xsmall" color="orange">Prueba: no se cobra</Badge>}
+          </div>
+          {sc.etiqueta ? (
+            <>
+              <Text size="small">
+                {sc.etiqueta.transportista.nombre} · {sc.etiqueta.seguimiento}
+                {sc.etiqueta.precio !== undefined ? ` · ${eur(sc.etiqueta.precio)}` : ""}
+              </Text>
+              <div className="flex gap-2">
+                <Button size="small" variant="secondary" onClick={() => abrirArchivo(`/admin/pedidos/${pedido.id}/etiqueta/pdf`).catch((e) => toast.error(e.message))}>
+                  Descargar etiqueta
+                </Button>
+                <Button size="small" variant="transparent" isLoading={ocupadoEtiqueta} onClick={anularEtiqueta}>Anular</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-end gap-2">
+                <div className="w-24">
+                  <Label size="xsmall" htmlFor="peso-paquete">Peso (kg)</Label>
+                  <Input id="peso-paquete" size="small" inputMode="decimal" value={peso} onChange={(e) => (setPeso(e.target.value), setOpciones(null))} />
+                </div>
+                <Button size="small" variant="secondary" isLoading={ocupadoEtiqueta && !opciones} disabled={!(pesoKg > 0)} onClick={verOpciones}>
+                  Ver transportistas
+                </Button>
+              </div>
+              {opciones && opciones.length > 0 && (
+                <>
+                  <div role="radiogroup" aria-label="Transportista" className="flex flex-col gap-1">
+                    {opciones.slice(0, 8).map((o) => (
+                      <label key={o.codigo} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-ui-bg-subtle-hover">
+                        <input type="radio" name="opcion-envio" value={o.codigo} checked={elegida === o.codigo} onChange={() => setElegida(o.codigo)} />
+                        <span className="flex-1 text-sm">{o.nombre}</span>
+                        <span className="text-ui-fg-subtle text-xs">{plazo(o.plazoHoras)}</span>
+                        <span className="text-sm font-medium">{eur(o.precio)}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <Button size="small" isLoading={ocupadoEtiqueta} disabled={!elegida} onClick={crearEtiqueta}>
+                    Crear etiqueta {eur(opciones.find((o) => o.codigo === elegida)?.precio)}
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {!enviado && !cancelado && (
         <div className="flex flex-col gap-3 px-6 py-4">
           <div>
@@ -103,6 +259,9 @@ const EnvioPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
             Marcar como enviado
           </Button>
           <Text size="xsmall" className="text-ui-fg-subtle">Se envía todo lo pendiente del pedido y el cliente recibe un email con el seguimiento.</Text>
+          {sc && !sc.activo && (
+            <Text size="xsmall" className="text-ui-fg-muted">Si conectas Sendcloud, aquí mismo puedes crear y descargar la etiqueta (ver la Guía).</Text>
+          )}
         </div>
       )}
     </Container>
