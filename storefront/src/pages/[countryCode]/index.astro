@@ -7,7 +7,7 @@ import { gamasDe, opinionesDe, productosDe, tarjetasDe } from "@lib/data/catalog
 import TarjetaProducto from "@modules/products/components/tarjeta/TarjetaProducto.astro";
 import FiltroGamas from "@modules/products/components/tarjeta/FiltroGamas.astro";
 import Confianza from "@modules/common/Confianza.astro";
-import { FormListaEspera } from "@modules/common/FormListaEspera";
+import { FormNewsletter } from "@modules/common/FormNewsletter";
 import { ESCAPARATE } from "@lib/escaparate";
 import { tienda } from "@tiendas";
 import { enfasis } from "@lib/utils/enfasis";
@@ -249,7 +249,7 @@ const img = tienda.imagenes;
     )
   }
 
-  <!-- Novedades -->
+  <!-- Novedades: la newsletter (con código de bienvenida si el backend lo da) -->
   <section class="envoltorio pb-20 lg:pb-28">
     <div class="grid overflow-hidden rounded-[3px] lg:grid-cols-2">
       <div class="bg-oscuro px-6 py-14 text-oscuro-tinta sm:px-12 lg:px-16 lg:py-20">
@@ -260,7 +260,7 @@ const img = tienda.imagenes;
           {ESCAPARATE ? (
             <p class="text-[15px] text-oscuro-tinta/75">Esta es una tienda de demostración: aquí no se guardan emails.</p>
           ) : (
-            <FormListaEspera client:visible countryCode={countryCode!} boton="Apuntarme" oscuro />
+            <FormNewsletter client:visible countryCode={countryCode!} origen="portada" oscuro />
           )}
         </div>
       </div>

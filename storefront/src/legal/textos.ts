@@ -78,6 +78,12 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
           ],
         },
         {
+          h: "Newsletter",
+          p: [
+            "Si te apuntas a la newsletter, te mandamos un email para confirmar que la dirección es tuya. Al confirmar te escribimos con novedades y ofertas de la tienda y, si hay código de bienvenida, te lo enviamos. La base legal es tu consentimiento. Cada email lleva un enlace para darte de baja, y también puedes pedirlo respondiendo a cualquiera de nuestros emails. Guardamos tu email mientras sigas suscrito.",
+          ],
+        },
+        {
           h: "Lista de espera",
           p: [
             "Si nos dejas tu email para que te avisemos de un producto o de una nueva serie, lo usamos solo para eso. La base legal es tu consentimiento, que puedes retirar cuando quieras respondiendo a cualquiera de nuestros emails.",

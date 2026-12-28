@@ -1,5 +1,6 @@
 ---
 import { ESCAPARATE } from "@lib/escaparate";
+import { FormNewsletter } from "@modules/common/FormNewsletter";
 import { tienda } from "@tiendas";
 
 interface Props {
@@ -8,6 +9,11 @@ interface Props {
 const { countryCode } = Astro.props;
 const c = `/${countryCode}`;
 const anio = new Date().getFullYear();
+// Newsletter en el pie de todas las páginas menos la portada (que ya tiene su bloque grande),
+// el pago (para no distraer) y la propia página de la newsletter. En el escaparate no se guardan emails.
+const ruta = Astro.url.pathname.replace(/\/$/, "");
+const conNewsletter = !ESCAPARATE && ruta !== c && !ruta.startsWith(`${c}/checkout`) && !ruta.startsWith(`${c}/newsletter`);
+const paisNewsletter = countryCode;
 const hayCookies = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID || import.meta.env.PUBLIC_TIKTOK_PIXEL_ID);
 
 const columnas = [
@@ -48,6 +54,19 @@ const columnas = [
 ---
 
 <footer class="overflow-hidden bg-oscuro text-oscuro-tinta">
+  {
+    conNewsletter && (
+      <div class="border-b border-white/10">
+        <div class="envoltorio grid items-center gap-6 py-10 md:grid-cols-[1fr_1.2fr]">
+          <div>
+            <p class="etiqueta text-oscuro-tinta/50">Newsletter</p>
+            <p class="mt-3 font-titulos text-[26px] leading-tight">{tienda.listaEspera?.titulo ?? "Novedades y ofertas"}</p>
+          </div>
+          <FormNewsletter client:visible countryCode={paisNewsletter} origen="pie" oscuro />
+        </div>
+      </div>
+    )
+  }
   <div class="envoltorio grid gap-12 pb-14 pt-20 md:grid-cols-[1.5fr_repeat(3,1fr)]">
     <div class="max-w-sm">
       <p class="font-titulos text-[34px] leading-[1.05]">{tienda.lema}.</p>

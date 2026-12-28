@@ -18,13 +18,13 @@ El menú de la izquierda va por grupos: al entrar en uno se despliegan sus pági
 | Pedidos | Devoluciones (y cancelaciones) y Facturas |
 | Productos | Colecciones, Categorías, Stock bajo, Importar productos, Reseñas y Lista de espera |
 | Inventario | Stock por almacén y reservas |
-| Clientes | Grupos de clientes y Cestas abandonadas |
+| Clientes | Grupos de clientes, Cestas abandonadas y Newsletter |
 | Promociones | Códigos de descuento y campañas |
 | Números | Ventas, pedidos, ticket medio y lo más vendido |
 
 Arriba a la derecha tienes estos atajos, en todas las páginas:
 
-- **Tienda** (solo si tienes más de una): elige una y el panel muestra solo lo suyo: productos, pedidos, stock bajo, cestas, devoluciones, facturas (también el Excel para la gestoría), reseñas, lista de espera y números. El botón se pone de color mientras filtras, para que no se te olvide. «Todas las tiendas» lo quita. Se guarda en tu usuario.
+- **Tienda** (solo si tienes más de una): elige una y el panel muestra solo lo suyo: productos, pedidos, stock bajo, cestas, newsletter, devoluciones, facturas (también el Excel para la gestoría), reseñas, lista de espera y números. El botón se pone de color mientras filtras, para que no se te olvide. «Todas las tiendas» lo quita. Se guarda en tu usuario.
 - **Buscar** (o **Ctrl + K**, **⌘ + K** en Mac): escribe el nombre de una página, un número de pedido, un email, un producto o un cliente y pulsa Intro para ir directo. Con las flechas eliges entre los resultados y con Esc cierras.
 - **Favoritos**: en la página que más uses, pulsa Favoritos → «Añadir esta página a favoritos». Luego la abres desde ahí con un clic, y también sale la primera en el buscador. La × la quita. Se guardan en tu usuario, así que te siguen en cualquier ordenador.
 - **Guía**: esta misma guía.
@@ -132,6 +132,21 @@ Precios con coma (29,90) e IVA incluido. Fotos como direcciones web (https://…
 - Cada cesta: email, productos, importe y cuándo.
 
 Con una cesta grande reciente, pulsa **Enviar ahora** o escribe tú al cliente con un trato más personal.`,
+  },
+  {
+    id: "newsletter",
+    titulo: "Newsletter",
+    enlace: { texto: "Ir a Newsletter", ruta: "/newsletter" },
+    texto: `La gente se apunta en la portada o en el pie de cualquier página. Le llega un email para confirmar y, al confirmar, recibe su **código de bienvenida** (10 % por defecto): de un solo uso, solo para esta tienda y uno por persona. Cada email lleva un enlace para darse de baja.
+
+En **Clientes → Newsletter** ves:
+
+- Cuántos hay activos, sin confirmar y de baja, y cuántos códigos se han usado.
+- Cada persona: estado, cuándo se apuntó, su código (y si lo usó) y desde dónde se apuntó.
+
+**Descargar activos (CSV)** te da la lista para mandarles emails con una herramienta como Brevo o Mailchimp. **Borrar** elimina a alguien del todo; úsalo solo si te pide que borréis sus datos (para dejar de escribirle basta con la baja).
+
+Los códigos de bienvenida salen en **Promociones**, dentro de la campaña «Newsletter · tu tienda». El porcentaje se cambia con \`NEWSLETTER_DESCUENTO\` en el servidor (0 = sin código).`,
   },
   {
     id: "clientes",

@@ -33,6 +33,8 @@ jobs:
       MEDUSA_BACKEND_URL: http://localhost:9000
       TIENDA_WEB_URL: http://localhost:8000
       COOKIE_SOLO_HTTPS: "false"   # el backend de pruebas va por http://localhost, sin HTTPS
+      # Buzón de pruebas: el backend guarda cada email como archivo y las pruebas leen sus enlaces.
+      EMAILS_CARPETA: /tmp/emails-pruebas
       # Etiquetas de envío contra un Sendcloud falso que arranca la propia prueba (pruebas/sendcloud-falso.ts).
       SENDCLOUD_URL: http://localhost:9911/api/v3
       SENDCLOUD_CLAVE_PUBLICA: prueba

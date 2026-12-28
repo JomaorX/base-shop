@@ -10,7 +10,7 @@ test.describe.serial("Cuenta de cliente", () => {
     await page.getByRole("button", { name: "Crear una cuenta" }).click();
     await page.getByLabel("Nombre", { exact: true }).fill("Lucía");
     await page.getByLabel("Apellidos").fill("Prueba");
-    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Contraseña").fill("corta");
     await page.getByRole("button", { name: "Crear cuenta" }).click();
     await expect(page.getByRole("alert")).toContainText("8 caracteres");
@@ -18,7 +18,7 @@ test.describe.serial("Cuenta de cliente", () => {
     await page.getByRole("button", { name: "Crear cuenta" }).click();
     await expect(page.getByRole("heading", { name: "Hola, Lucía" })).toBeVisible();
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
-    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Contraseña").fill("no-es-esta");
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page.getByRole("alert")).toContainText("no son correctos");
@@ -29,7 +29,7 @@ test.describe.serial("Cuenta de cliente", () => {
 
   test("guardar una dirección y que el pago salga ya rellenado", async ({ page }) => {
     await page.goto(`/${PAIS}/cuenta`);
-    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Contraseña").fill(clave);
     await page.getByRole("button", { name: "Entrar" }).click();
     await page.getByRole("tab", { name: "Direcciones" }).click();
@@ -57,7 +57,7 @@ test.describe.serial("Cuenta de cliente", () => {
   test("pedir una contraseña nueva responde sin dar pistas", async ({ page }) => {
     await page.goto(`/${PAIS}/cuenta`);
     await page.getByRole("button", { name: "He olvidado la contraseña" }).click();
-    await page.getByLabel("Email").fill("no-existe@ejemplo.com");
+    await page.getByLabel("Email", { exact: true }).fill("no-existe@ejemplo.com");
     await page.getByRole("button", { name: "Enviar enlace" }).click();
     await expect(page.getByRole("status")).toContainText("Si hay una cuenta con ese email");
   });

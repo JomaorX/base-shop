@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { emailCestaAbandonada, emailPedidoConfirmado, emailPedidoEnviado, emailPideResena } from "../../../../lib/emails"
+import { descuentoNewsletter, emailBienvenidaNewsletter, emailConfirmarNewsletter } from "../../../../lib/newsletter"
 
 /** Vista previa de un email con los datos del último pedido, envío o cesta. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
@@ -35,6 +36,14 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         const id = await ultimo("order")
         if (!id) return res.status(404).send("Aún no hay pedidos.")
         email = await emailPideResena(req.scope, id)
+        break
+      }
+      case "newsletter-confirmar":
+      case "newsletter-bienvenida": {
+        // Con datos de ejemplo: no hace falta ningún suscriptor real.
+        const { data } = await query.graph({ entity: "sales_channel", fields: ["id"], pagination: { take: 1 } })
+        const ejemplo = { email: "cliente@ejemplo.com", sales_channel_id: (data[0] as any)?.id, token: "ejemplo", codigo: descuentoNewsletter() ? "HOLA-EJ3MPL" : null }
+        email = req.params.tipo === "newsletter-confirmar" ? await emailConfirmarNewsletter(req.scope, ejemplo) : await emailBienvenidaNewsletter(req.scope, ejemplo)
         break
       }
       default:

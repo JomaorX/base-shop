@@ -1,0 +1,21 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { ESCAPARATE } from "@lib/escaparate";
+import { getRegionParamsTienda } from "@lib/params/region-params";
+import { PaginaNewsletter } from "@modules/common/PaginaNewsletter";
+export const getStaticPaths = getRegionParamsTienda;
+const { countryCode } = Astro.params;
+---
+
+<!-- Enlaces de los emails de la newsletter: confirmar el email (y ver el código) o darse de baja. -->
+<Layout title="Newsletter" noindex>
+  <div class="envoltorio max-w-2xl py-24 text-center">
+    {
+      ESCAPARATE ? (
+        <p class="text-suave">Esta es una tienda de demostración: aquí no se guardan emails.</p>
+      ) : (
+        <PaginaNewsletter client:load countryCode={countryCode!} />
+      )
+    }
+  </div>
+</Layout>

@@ -17,3 +17,4 @@ _to_delete/
 /produccion/web-ensayo/
 /produccion/.ensayo-ci.env
 /web-ondas/
+backend/emails-enviados/

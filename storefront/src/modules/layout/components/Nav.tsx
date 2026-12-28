@@ -59,6 +59,19 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
     }
   }, [regionId]);
 
+  // Con la navegación sin recarga, un enlace interno con ?codigo= (por ejemplo, el botón de la
+  // página de la newsletter) no vuelve a montar la barra: se lee también al cambiar de página.
+  useEffect(() => {
+    const alCambiar = () => {
+      const codigo = new URLSearchParams(location.search).get("codigo");
+      if (!codigo) return;
+      recordarCodigo(codigo);
+      if (!ESCAPARATE) aplicarCodigoPendiente();
+    };
+    document.addEventListener("astro:page-load", alCambiar);
+    return () => document.removeEventListener("astro:page-load", alCambiar);
+  }, []);
+
   useEffect(() => {
     const f = () => setScroll(window.scrollY > 8);
     f();

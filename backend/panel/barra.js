@@ -27,6 +27,7 @@
     ["Inventario", "/inventory", "stock almacén inventory"],
     ["Clientes", "/customers", "customers compradores"],
     ["Cestas abandonadas", "/cestas", "carritos recordatorio"],
+    ["Newsletter", "/newsletter", "suscriptores emails boletín cupón bienvenida"],
     ["Promociones", "/promotions", "descuentos códigos cupones"],
     ["Listas de precios", "/price-lists", "ofertas rebajas"],
     ["Guía", "/guia", "ayuda manual cómo"],
@@ -239,7 +240,7 @@
       el("h3", {}, "Ver en el panel"),
       opcion("", "Todas las tiendas"),
       tiendas.map((t) => opcion(t.id, t.name)),
-      el("div", { class: "bp-vacio", style: "padding:6px 8px 4px" }, "Filtra productos, pedidos, stock, cestas, devoluciones, facturas, reseñas, lista de espera y números.")
+      el("div", { class: "bp-vacio", style: "padding:6px 8px 4px" }, "Filtra productos, pedidos, stock, cestas, newsletter, devoluciones, facturas, reseñas, lista de espera y números.")
     );
     envTienda.append(menuTienda);
     bTienda.setAttribute("aria-expanded", "true");

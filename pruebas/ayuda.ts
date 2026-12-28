@@ -92,3 +92,24 @@ export async function pagar(page: Page) {
   await page.waitForURL(`**/${PAIS}/pedido/confirmado**`);
   return page.evaluate(() => sessionStorage.getItem("pedido_id"));
 }
+
+/**
+ * Último email guardado para una dirección (el backend tiene que arrancar con EMAILS_CARPETA,
+ * la misma carpeta que ve la prueba). Devuelve null si no hay buzón de pruebas.
+ */
+export async function ultimoEmail(para: string, { asunto, esperaMs = 10_000 }: { asunto?: RegExp; esperaMs?: number } = {}) {
+  const carpeta = process.env.EMAILS_CARPETA;
+  if (!carpeta) return null;
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const hasta = Date.now() + esperaMs;
+  while (Date.now() < hasta) {
+    const archivos = fs.existsSync(carpeta) ? fs.readdirSync(carpeta).filter((f) => f.endsWith(".json")).sort().reverse() : [];
+    for (const f of archivos) {
+      const e = JSON.parse(fs.readFileSync(path.join(carpeta, f), "utf8")) as { para: string; asunto: string; html: string };
+      if (e.para === para && (!asunto || asunto.test(e.asunto))) return e;
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`No ha llegado ningún email a ${para}${asunto ? ` con asunto ${asunto}` : ""}`);
+}
