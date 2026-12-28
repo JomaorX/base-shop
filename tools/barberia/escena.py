@@ -65,7 +65,7 @@ def disc(r,p,loc,rot=0,tilt=(0,0,0)):
 def tin(kind,r,h,loc,rot=0):
     x,y,z=loc
     lathe('tin',rcyl(r,0,h*.62,.015),matte,loc); lathe('lid',rcyl(r*1.02,h*.6,h,.018),matte,loc)
-    disc(r*.93,fAQUI+'/c/t_{kind}.png',(x,y,z+h+.0015),rot); label('ls'+kind,r*1.003,h*.06,h*.56,2.6,fAQUI+'/c/l_{kind}.png',loc,F+rot)
+    disc(r*.93,AQUI+f'/c/t_{kind}.png',(x,y,z+h+.0015),rot); label('ls'+kind,r*1.003,h*.06,h*.56,2.6,AQUI+f'/c/l_{kind}.png',loc,F+rot)
 def champu(loc,rot=0):
     r,h=.36,1.35
     lathe('b',rcyl(r,0,h,.06,8),matte,loc); lathe('n',rcyl(.13,h-.01,h+.06,.01),black,loc); lathe('c',rcyl(.2,h+.05,h+.34,.02),cap,loc)
