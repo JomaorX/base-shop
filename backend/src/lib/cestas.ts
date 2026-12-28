@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { enviarEmail } from "./email"
 import { emailCestaAbandonada } from "./emails"
+import { esRegalo } from "./regalo"
 
 /**
  * Cestas abandonadas: quien dejó su email en el pago y no terminó la compra.
@@ -32,7 +33,7 @@ export async function listarCestas(container: MedusaContainer, { dias = 30, minu
   const espera = minutos !== undefined ? minutos * 60_000 : horasEspera() * HORA
   const { data } = await query.graph({
     entity: "cart",
-    fields: ["id", "email", "metadata", "updated_at", "completed_at", "sales_channel.name", "items.quantity", "items.unit_price", "items.product_title", "items.title"],
+    fields: ["id", "email", "metadata", "updated_at", "completed_at", "sales_channel.name", "items.quantity", "items.unit_price", "items.product_title", "items.title", "items.metadata"],
     filters: { email: { $ne: null }, updated_at: { $gt: new Date(ahora - dias * 24 * HORA) }, ...(canal ? { sales_channel_id: canal } : {}) } as any,
     pagination: { order: { updated_at: "DESC" }, take: 1000 },
   })
@@ -51,9 +52,9 @@ export async function listarCestas(container: MedusaContainer, { dias = 30, minu
       id: c.id,
       email: c.email,
       tienda: c.sales_channel?.name ?? "",
-      articulos: c.items.reduce((n: number, i: any) => n + Number(i.quantity), 0),
+      articulos: c.items.reduce((n: number, i: any) => n + (esRegalo(i) ? 0 : Number(i.quantity)), 0),
       importe: c.items.reduce((n: number, i: any) => n + Number(i.unit_price) * Number(i.quantity), 0),
-      productos: [...new Set<string>(c.items.map((i: any) => i.product_title ?? i.title))],
+      productos: [...new Set<string>(c.items.filter((i: any) => !esRegalo(i)).map((i: any) => i.product_title ?? i.title))],
       actualizada: new Date(c.updated_at).toISOString(),
       avisada,
       recuperada: !!avisada && !!c.completed_at,

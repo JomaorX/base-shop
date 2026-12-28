@@ -10,7 +10,8 @@ export const listProducts = async (regionId: string) => {
     );
     // Orden definido al crear la tienda (metadata.orden); si no hay, el de Medusa.
     const orden = (p: HttpTypes.StoreProduct) => Number((p.metadata as any)?.orden ?? 999);
-    return productos.sort((a, b) => orden(a) - orden(b));
+    // Las muestras que solo se regalan no salen en la web.
+    return productos.filter((p) => !(p.metadata as any)?.solo_regalo).sort((a, b) => orden(a) - orden(b));
   } catch (error) {
     console.error(error);
     throw new Error("No se pudieron cargar los productos");

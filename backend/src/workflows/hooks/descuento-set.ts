@@ -1,6 +1,7 @@
 import { Modules } from "@medusajs/framework/utils"
 import { StepResponse } from "@medusajs/framework/workflows-sdk"
 import { updateCartPromotionsWorkflow } from "@medusajs/medusa/core-flows"
+import { esRegalo } from "../../lib/regalo"
 import { esCodigoSet, nivelesDe, nivelPara } from "../../lib/sets"
 
 /**
@@ -24,6 +25,6 @@ updateCartPromotionsWorkflow.hooks.setPromotionContext(async ({ cart, action, pr
     if (manuales.length) return ninguno
   }
 
-  const unidades = (((cart as any).items ?? []) as any[]).reduce((n, i) => n + Number(i?.quantity ?? 0), 0)
+  const unidades = (((cart as any).items ?? []) as any[]).reduce((n, i) => n + (esRegalo(i) ? 0 : Number(i?.quantity ?? 0)), 0)
   return new StepResponse({ nivel_set: nivelPara(niveles, unidades)?.codigo ?? "ninguno" })
 })

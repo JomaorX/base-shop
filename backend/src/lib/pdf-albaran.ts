@@ -1,3 +1,4 @@
+import { esRegalo, extrasDe } from "./regalo"
 import PDFDocument from "pdfkit"
 
 /** Albarán para preparar el paquete: dirección grande, artículos con SKU y personalización, sin precios. */
@@ -40,7 +41,8 @@ export function pdfAlbaran(p: any, tienda: string): Promise<Buffer> {
     for (const it of p.items ?? []) {
       doc.rect(x0, y + 1, 11, 11).strokeColor(tinta).lineWidth(0.8).stroke()
       const extras = [
-        ...Object.entries(it.metadata ?? {}).map(([k, v]) => `${k}: "${v}"`),
+        ...(esRegalo(it) ? ["REGALO"] : []),
+        ...extrasDe(it.metadata).map(([k, v]) => `${k}: "${v}"`),
         numeros[it.id] ? `Unidad nº ${numeros[it.id]}` : "",
       ].filter(Boolean)
       doc.font("Helvetica-Bold").fontSize(11).fillColor(tinta).text(`${it.product_title ?? it.title}`, x0 + 26, y, { width: ancho - 220 })

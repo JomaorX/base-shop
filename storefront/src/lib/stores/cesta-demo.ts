@@ -5,6 +5,7 @@
  */
 import { tienda } from "@tiendas";
 import { centimos, descuentoVisible, nivelActual } from "@lib/sets";
+import { esRegalo } from "@lib/regalo";
 import type { StoreCart } from "@medusajs/types";
 
 const CLAVE = "cesta_demo";
@@ -46,15 +47,33 @@ export function opcionesEnvioDemo(itemTotal: number): OpcionEnvioDemo[] {
   ];
 }
 
+const lineaRegalo = (r: { titulo: string; variante: string; imagen: { src: string } }) => ({
+  id: "item_demo_regalo",
+  variant_id: "demo-regalo",
+  product_id: "demo-regalo",
+  product_title: r.titulo,
+  title: r.variante,
+  variant_title: r.variante,
+  thumbnail: r.imagen.src,
+  unit_price: 0,
+  quantity: 1,
+  subtotal: 0,
+  total: 0,
+  metadata: { regalo: true },
+});
+
 /** Recalcula los totales (precios con IVA incluido, como en la tienda real). */
 function totales(c: any): StoreCart {
-  const items = (c.items ?? []).map((i: any) => ({ ...i, subtotal: i.unit_price * i.quantity, total: i.unit_price * i.quantity }));
-  const bruto = items.reduce((n: number, i: any) => n + i.total, 0);
+  const comprados = (c.items ?? []).filter((i: any) => !esRegalo(i)).map((i: any) => ({ ...i, subtotal: i.unit_price * i.quantity, total: i.unit_price * i.quantity }));
+  const bruto = comprados.reduce((n: number, i: any) => n + i.total, 0);
   // Descuento por set, como lo haría el servidor.
-  const unidades = items.reduce((n: number, i: any) => n + i.quantity, 0);
+  const unidades = comprados.reduce((n: number, i: any) => n + i.quantity, 0);
   const nivel = nivelActual(tienda.sets?.niveles ?? [], unidades);
   const itemTotal = centimos(bruto * (1 - (nivel?.porcentaje ?? 0) / 100));
   const descuento = descuentoVisible(bruto, itemTotal);
+  // Regalo por importe, como lo haría el servidor.
+  const r = tienda.regalo;
+  const items = r && itemTotal >= r.desde ? [...comprados, lineaRegalo(r)] : comprados;
   // Si el envío elegido cambia de precio con el importe (gratis desde X), se actualiza.
   const metodo = c.shipping_methods?.[0];
   const opcion = metodo && opcionesEnvioDemo(itemTotal).find((o) => o.id === metodo.shipping_option_id);
@@ -115,7 +134,7 @@ export function cambiarCantidadDemo(itemId: string, cantidad: number) {
   const c: any = leerCestaDemo();
   if (!c) return null;
   c.items = cantidad > 0 ? c.items.map((i: any) => (i.id === itemId ? { ...i, quantity: cantidad } : i)) : c.items.filter((i: any) => i.id !== itemId);
-  if (!c.items.length) return guardar(null);
+  if (!c.items.some((i: any) => !esRegalo(i))) return guardar(null);
   return guardar(totales(c));
 }
 

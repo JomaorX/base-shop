@@ -162,6 +162,7 @@ PRODUCTOS_DEF = [
     ("aceite-argan", "gotero", "Brisa", "Aceite\nde Argán", [("50 ml", 0.85), ("100 ml", 1.0)]),
     ("serum-anticaida", "gotero", "Nórdica Pro", "Sérum\nAnticaída", [("100 ml", 1.0)]),
     ("cera-mate", "lata", "Brisa", "Cera\nMate", [("100 ml", 1.0)]),
+    ("muestra-champu-hidratante", "bote", "Raíz Botanics", "Champú\nHidratante", [("50 ml", 0.5)]),
     ("protector-termico", "spray", "Brisa", "Protector\nTérmico", [("200 ml", 1.0)]),
 ]
 

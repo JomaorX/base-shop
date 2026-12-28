@@ -11,7 +11,7 @@ export type Pedido = {
   direccion: { nombre: string; linea: string; cp: string; ciudad: string };
   metodo_envio: string | null;
   envios: { transportista: string | null; seguimiento: { numero: string; url: string | null }[] }[];
-  items: { id: string; titulo: string; variante: string | null; handle: string | null; miniatura: string | null; cantidad: number; precio: number; importe: number; personalizacion: Record<string, string>; personalizado: boolean; devolvible: number }[];
+  items: { id: string; titulo: string; variante: string | null; handle: string | null; miniatura: string | null; cantidad: number; precio: number; importe: number; personalizacion: Record<string, string>; personalizado: boolean; regalo?: boolean; devolvible: number }[];
   facturas: { numero: string; tipo: string; total: number; url: string }[];
   factura: { numero: string; url: string } | null;
   solicitudes: { id: string; tipo: string; estado: string; motivo: string; items: { titulo: string; cantidad: number }[]; importe: number; respuesta: string | null; fecha: string; reembolso: string | null }[];

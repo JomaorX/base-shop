@@ -30,6 +30,7 @@
     ["Newsletter", "/newsletter", "suscriptores emails boletín cupón bienvenida"],
     ["Promociones", "/promotions", "descuentos códigos cupones"],
     ["Crea tu set", "/sets", "packs lotes descuento varios productos niveles"],
+    ["Regalo por importe", "/regalo", "obsequio muestra gratis"],
     ["Listas de precios", "/price-lists", "ofertas rebajas"],
     ["Guía", "/guia", "ayuda manual cómo"],
     ["Configuración", "/settings", "ajustes settings"],

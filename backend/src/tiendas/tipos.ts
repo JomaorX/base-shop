@@ -8,6 +8,8 @@ export type ProductoTienda = {
   subtitulo?: string
   descripcion: string
   coleccion?: string
+  /** No se vende ni sale en la web: solo se regala (muestras). */
+  soloRegalo?: boolean
   /** Rutas de imágenes dentro de backend/demo (o URLs absolutas). */
   imagenes: string[]
   /** Nombre de la opción principal (ej. "Esfera", "Color") y sus variantes: cada una con su foto. */
@@ -39,6 +41,8 @@ export type ProductoTienda = {
     /** Etiqueta corta en la foto: "Nuevo", "Edición limitada"... */
     etiqueta?: string
     serie?: { total: number; vendidos?: number }
+    /** Preguntas frecuentes del producto. Se editan en el panel, en la página del producto. */
+    preguntas?: { p: string; r: string }[]
     [k: string]: unknown
   }
 }
@@ -73,6 +77,8 @@ export type DefinicionTienda = {
   envio?: { precio: number; gratisDesde: number }
   /** Descuento por set: 3 productos, 10 %… Luego se cambia en el panel → Crea tu set. */
   sets?: { unidades: number; porcentaje: number }[]
+  /** Regalo a partir de un importe, por SKU. Luego se cambia en el panel → Regalo por importe. */
+  regalo?: { desde: number; sku: string }
   gamas?: GamaTienda[]
   productos: ProductoTienda[]
 }

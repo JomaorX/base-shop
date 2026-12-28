@@ -19,7 +19,7 @@ interface Props {
   type?: "website" | "product";
   noindex?: boolean;
   /** Datos estructurados (schema.org) de la página. */
-  jsonLd?: Record<string, unknown>;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const {
@@ -140,7 +140,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     <meta property="og:locale" content="es_ES" />
     <meta property="og:image" content={imagenOg} />
     <meta name="twitter:card" content="summary_large_image" />
-    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
   </head>
   <body class="flex min-h-screen flex-col bg-fondo text-tinta">
     {
@@ -176,7 +176,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
       <slot />
     </main>
     <Footer countryCode={countryCode} />
-    <CartSidebar client:idle countryCode={countryCode} catalogo={catalogo} gratisDesde={tienda.envios.gratisDesde} sets={tienda.sets?.niveles} />
+    <CartSidebar client:idle countryCode={countryCode} catalogo={catalogo} gratisDesde={tienda.envios.gratisDesde} sets={tienda.sets?.niveles} regaloDemo={ESCAPARATE && tienda.regalo ? { desde: tienda.regalo.desde, titulo: tienda.regalo.titulo, imagen: tienda.regalo.imagen.src } : undefined} />
     <Cookies />
     <script type="application/json" id="fotos-cesta" set:html={JSON.stringify(fotosCesta)} />
     <script type="application/json" id="catalogo-tienda" set:html={JSON.stringify(catalogo)} />

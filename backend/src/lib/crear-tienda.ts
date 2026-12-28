@@ -17,6 +17,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 import type { DefinicionTienda, ProductoTienda } from "../tiendas/tipos"
 import { crearEnvioTienda } from "./envio-tienda"
+import { guardarRegalo } from "./regalo"
 import { guardarNiveles } from "./sets"
 
 const MIME: Record<string, string> = {
@@ -114,9 +115,34 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
     result.forEach((c) => colecciones.set(c.title, c.id))
   }
 
-  // Productos
+  const creados = await crearProductos(container, def, canal.id, def.productos, colecciones)
+  if (def.regalo) await activarRegalo(container, canal.id, def.regalo)
+
+  logger.info(`Tienda "${def.nombre}" creada con ${creados.length} productos.`)
+  logger.info(`Clave pública (PUBLIC_MEDUSA_PUBLISHABLE_KEY): ${clave.token}`)
+
+  // Guarda las claves en un archivo para no tener que buscarlas en el panel.
+  const destino = path.resolve(process.cwd(), ".claves-tiendas.json")
+  const actuales = fs.existsSync(destino) ? JSON.parse(fs.readFileSync(destino, "utf8")) : {}
+  actuales[def.slug] = { nombre: def.nombre, canal: canal.id, clave_publica: clave.token }
+  fs.writeFileSync(destino, JSON.stringify(actuales, null, 2))
+
+  return { canal, clave }
+}
+
+/** Pone el regalo por importe de una tienda a partir del SKU. */
+export async function activarRegalo(container: MedusaContainer, canal: string, regalo: { desde: number; sku: string }) {
+  const [v] = await container.resolve(Modules.PRODUCT).listProductVariants({ sku: regalo.sku }, { select: ["id"] })
+  if (v) await guardarRegalo(container, canal, { variante: v.id, desde: regalo.desde })
+}
+
+/** Crea productos en una tienda, con sus fotos y su stock. */
+export async function crearProductos(container: MedusaContainer, def: DefinicionTienda, canal: string, lista: ProductoTienda[], colecciones = new Map<string, string>()) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: [stockLocation] } = await query.graph({ entity: "stock_location", fields: ["id"] })
+  const { data: [shippingProfile] } = await query.graph({ entity: "shipping_profile", fields: ["id"] })
   const productos = []
-  for (const [orden, p] of def.productos.entries()) {
+  for (const [orden, p] of lista.entries()) {
     const urls = []
     for (const img of p.imagenes) urls.push(await subirImagen(container, img))
     productos.push({
@@ -134,13 +160,14 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
         orden,
         opcion_principal: p.opcion,
         ...(p.metadata ?? {}),
+        ...(p.soloRegalo ? { solo_regalo: true } : {}),
         // Qué foto enseñar al elegir cada variante, y su color de muestra.
         imagenes_variante: Object.fromEntries(
           p.variantes.filter((v) => v.imagen !== undefined).map((v) => [v.valor, v.imagen])
         ),
         colores_variante: Object.fromEntries(p.variantes.filter((v) => v.color).map((v) => [v.valor, v.color])),
       },
-      sales_channels: [{ id: canal.id }],
+      sales_channels: [{ id: canal }],
       options: [
         { title: p.opcion, values: p.variantes.map((v) => v.valor) },
         ...(p.opcion2 ? [{ title: p.opcion2.nombre, values: p.opcion2.valores }] : []),
@@ -160,7 +187,7 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
   })
 
   // Stock inicial
-  const skus = new Map(def.productos.flatMap((p) => combinaciones(p).map((c) => [c.sku, c.stock] as const)))
+  const skus = new Map(lista.flatMap((p) => combinaciones(p).map((c) => [c.sku, c.stock] as const)))
   const { data: items } = await query.graph({
     entity: "inventory_item",
     fields: ["id", "sku"],
@@ -175,15 +202,5 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
       })),
     },
   })
-
-  logger.info(`Tienda "${def.nombre}" creada con ${creados.length} productos.`)
-  logger.info(`Clave pública (PUBLIC_MEDUSA_PUBLISHABLE_KEY): ${clave.token}`)
-
-  // Guarda las claves en un archivo para no tener que buscarlas en el panel.
-  const destino = path.resolve(process.cwd(), ".claves-tiendas.json")
-  const actuales = fs.existsSync(destino) ? JSON.parse(fs.readFileSync(destino, "utf8")) : {}
-  actuales[def.slug] = { nombre: def.nombre, canal: canal.id, clave_publica: clave.token }
-  fs.writeFileSync(destino, JSON.stringify(actuales, null, 2))
-
-  return { canal, clave }
+  return creados
 }

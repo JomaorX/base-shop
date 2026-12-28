@@ -1,3 +1,4 @@
+import regalo from "../assets/ondas/muestra-regalo.webp";
 import type { ConfigTienda } from "./tipos";
 import portada from "../assets/ondas/portada.webp";
 import og from "../assets/ondas/og.jpg";
@@ -151,6 +152,7 @@ const ondas: ConfigTienda = {
     { p: "¿Puedo devolver un producto?", r: "Sí, en 14 días si está sin abrir y con su precinto. Si llega dañado, te lo cambiamos." },
     { p: "¿Cuánto tarda en llegar?", r: "Lo preparamos en 24 horas y llega en 24–72 horas. Por ahora, solo a la Península." },
   ],
+  regalo: { desde: 50, titulo: "Muestra Champú Hidratante", variante: "50 ml", imagen: regalo },
   contacto: { email: "hola@ondas-ejemplo.es", instagram: "https://instagram.com/" },
   legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", email: "hola@ondas-ejemplo.es" },
   envios: {

@@ -193,7 +193,7 @@ export const DetallePedido = ({ p, alCambiar }: { p: Pedido; alCambiar: () => vo
             <div className="flex-1">
               <div className="flex justify-between gap-3">
                 <p className="font-titulos text-[22px] leading-tight">{i.titulo}</p>
-                <p className="tabular-nums">{eur(i.importe)}</p>
+                <p className="tabular-nums">{i.regalo ? "Regalo" : eur(i.importe)}</p>
               </div>
               <p className="text-[14px] text-suave">
                 {i.variante}

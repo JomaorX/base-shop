@@ -19,7 +19,7 @@ El menú de la izquierda va por grupos: al entrar en uno se despliegan sus pági
 | Productos | Colecciones, Categorías, Stock bajo, Importar productos, Reseñas y Lista de espera |
 | Inventario | Stock por almacén y reservas |
 | Clientes | Grupos de clientes, Cestas abandonadas y Newsletter |
-| Promociones | Códigos de descuento, campañas y Crea tu set |
+| Promociones | Códigos de descuento, campañas, Crea tu set y Regalo por importe |
 | Números | Ventas, pedidos, ticket medio y lo más vendido |
 
 Arriba a la derecha tienes estos atajos, en todas las páginas:
@@ -156,6 +156,10 @@ Los códigos de bienvenida salen en **Promociones**, dentro de la campaña «New
 **Códigos de descuento.** **Promociones → Crear**: código (VERANO10), porcentaje o importe fijo y, si quieres, fechas y usos máximos. También en un enlace: \`https://tudominio.es/es?codigo=VERANO10\`.
 
 **Crea tu set.** En **Promociones → Crea tu set** eliges, para cada tienda, desde cuántos productos y qué descuento (por ejemplo 3 → 10 %, 5 → 15 %). Se aplica solo en la cesta. No se suma a los códigos: el cliente se queda con el mejor de los dos. Sin niveles, no hay descuento.
+
+**Regalo por importe.** En **Promociones → Regalo por importe** eliges, para cada tienda, un producto y desde cuántos euros. Entra solo en la cesta a 0 €, gasta stock y sale en el pedido y el albarán. Si se agota, deja de regalarse. Para una muestra que no vendes: crea el producto, déjalo en borrador y elígelo ahí; no saldrá en la web.
+
+**Preguntas de un producto.** Al final de la página de cada producto, en **Preguntas frecuentes**. Salen en su ficha la próxima vez que publiques la web.
 
 **Lista de espera.** Con un producto agotado, la ficha deja apuntarse. En **Lista de espera** ves quién y a qué. Cuando repongas, pulsa **Avisar a los pendientes**.`,
   },

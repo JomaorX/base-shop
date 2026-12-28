@@ -1,7 +1,8 @@
 import { ESCAPARATE } from "@lib/escaparate";
 import { medusaFetch } from "@lib/medusa";
 import { descuentoVisible, nivelActual, nivelSiguiente, nombreCodigo, type Nivel } from "@lib/sets";
-import { $avisoCesta, $cart, $isCartSidebarOpen, $nivelesSet, closeCartSidebar, removeFromCart, updateLineItemQuantity } from "@lib/stores/cart";
+import { $avisoCesta, $cart, $isCartSidebarOpen, $nivelesSet, $regalo, closeCartSidebar, removeFromCart, updateLineItemQuantity } from "@lib/stores/cart";
+import { esRegalo, unidadesDe, type Regalo } from "@lib/regalo";
 import { convertToLocale } from "@lib/utils/money";
 import { LineaCesta } from "@modules/common/LineaCesta";
 import { useStore } from "@nanostores/react";
@@ -37,9 +38,11 @@ interface Props {
   gratisDesde: number;
   /** Solo si la tienda tiene «Crea tu set»: sus niveles según la configuración (los buenos llegan del backend). */
   sets?: Nivel[];
+  /** Solo en el escaparate: su regalo por importe. */
+  regaloDemo?: Regalo;
 }
 
-export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets }: Props) => {
+export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets, regaloDemo }: Props) => {
   const montado = useMontado();
   const cartStore = useStore($cart);
   const abiertoStore = useStore($isCartSidebarOpen);
@@ -70,6 +73,9 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets }: Props)
   const niveles = useStore($nivelesSet);
   const aviso = useStore($avisoCesta);
   useEffect(() => {
+    if (regaloDemo) $regalo.set(regaloDemo);
+  }, []);
+  useEffect(() => {
     if (!sets) return;
     if (ESCAPARATE) return $nivelesSet.set(sets);
     medusaFetch<{ niveles: Nivel[] }>("/store/sets")
@@ -82,7 +88,9 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets }: Props)
 
   const moneda = cart?.currency_code || "eur";
   const items = cart?.items ?? [];
-  const unidades = items.reduce((n, i) => n + i.quantity, 0);
+  const unidades = unidadesDe(cart);
+  const regalo = useStore($regalo);
+  const faltaRegalo = regalo ? Math.round((regalo.desde - (cart?.item_total ?? 0)) * 100) / 100 : 0;
   const codigos: string[] = ((cart as any)?.promotions ?? []).map((p: any) => p.code).filter(Boolean);
   const nivel = nivelActual(niveles, unidades);
   const siguiente = nivelSiguiente(niveles, unidades);
@@ -133,7 +141,7 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets }: Props)
                   <LineaCesta
                     item={item}
                     moneda={moneda}
-                    acciones={
+                    acciones={esRegalo(item) ? undefined :
                       <div className="mt-3 flex items-center gap-4">
                         <div className="flex items-center rounded-full border border-linea">
                           <button className="h-10 w-10" disabled={ocupado === item.id} onClick={() => cambiar(item.id, item.quantity - 1)} aria-label="Quitar uno">
@@ -161,6 +169,14 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets }: Props)
         {items.length > 0 && (
           <div className="space-y-3 border-t border-linea px-6 py-6">
             {gratisDesde > 0 && <ProgresoEnvio total={cart?.item_total ?? 0} desde={gratisDesde} moneda={moneda} />}
+            {regalo && faltaRegalo > 0 && (
+              <p className="flex items-center gap-3 text-[14.5px]" data-pista-regalo>
+                {regalo.imagen && <img src={regalo.imagen} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-[3px] bg-foto object-contain" />}
+                <span>
+                  Te faltan <strong className="tabular-nums">{convertToLocale({ amount: faltaRegalo, currencyCode: moneda })}</strong> para llevarte de regalo: {regalo.titulo}
+                </span>
+              </p>
+            )}
             {siguiente && (
               <p className="text-[14.5px] text-suave" data-pista-set>
                 {siguiente.unidades - unidades === 1 ? "Con 1 producto más" : `Con ${siguiente.unidades - unidades} productos más`} tienes un {siguiente.porcentaje} %{nivel ? ` en vez del ${nivel.porcentaje} %` : " de descuento"}.{" "}

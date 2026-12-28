@@ -334,3 +334,43 @@ test("crea tu set: niveles por tienda en el panel, y la web los aplica", async (
   }
   expect((await leer()).find((t) => t.nombre.startsWith("Ondas"))!.niveles).toEqual(original);
 });
+
+test("regalo por importe y preguntas de un producto, desde el panel", async ({ page, request }) => {
+  const headers = { Authorization: `Bearer ${await tokenAdmin(request)}` };
+  const leer = async () => ((await (await request.get(`${BACKEND}/admin/regalo`, { headers })).json()).tiendas as any[]).find((t) => t.nombre.startsWith("Ondas"));
+  const antes = await leer();
+  test.skip(!antes?.regalo, "La tienda Ondas no tiene regalo");
+  const { products } = await (await request.get(`${BACKEND}/admin/products?handle=aceite-argan&fields=id,metadata`, { headers })).json();
+  try {
+    await page.goto(`${BACKEND}/app/login`);
+    await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+    await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+    await page.locator("button[type=submit]").click();
+    await page.waitForURL(/\/app(?!\/login)/);
+    await page.goto(`${BACKEND}/app/regalo`);
+    const caja = page.locator("[data-regalo-tienda^='Ondas']");
+    await expect(caja.getByText("Activo")).toBeVisible();
+    await caja.getByLabel("Desde (€)").fill("62,50");
+    await caja.getByRole("button", { name: "Guardar" }).click();
+    await expect.poll(async () => (await leer()).regalo.desde).toBe(62.5);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/regalo.png` });
+    await caja.getByRole("button", { name: "Quitar regalo" }).click();
+    await expect(caja.getByText("Sin regalo")).toBeVisible();
+    expect((await leer()).regalo).toBeNull();
+
+    await page.goto(`${BACKEND}/app/products/${products[0].id}`);
+    const faq = page.locator("[data-preguntas-producto]");
+    await faq.getByRole("button", { name: "Añadir", exact: true }).click();
+    await faq.getByLabel("Pregunta 1", { exact: true }).fill("¿Engrasa?");
+    await faq.getByLabel("Respuesta 1").fill("No, con dos gotas.");
+    if (process.env.CAPTURAS) await faq.screenshot({ path: `${process.env.CAPTURAS}/faq.png` });
+    await faq.getByRole("button", { name: "Guardar" }).click();
+    await expect(faq.getByText("No, con dos gotas.")).toBeVisible();
+    const { product } = await (await request.get(`${BACKEND}/admin/products/${products[0].id}?fields=id,metadata`, { headers })).json();
+    expect(product.metadata.preguntas).toEqual([{ p: "¿Engrasa?", r: "No, con dos gotas." }]);
+    expect(product.metadata.marca).toBe(products[0].metadata.marca);
+  } finally {
+    await request.post(`${BACKEND}/admin/regalo`, { headers, data: { canal: antes.canal, regalo: { variante: antes.regalo.variante, desde: 50 } } });
+    await request.post(`${BACKEND}/admin/products/${products[0].id}`, { headers, data: { metadata: { ...products[0].metadata, preguntas: "" } } });
+  }
+});

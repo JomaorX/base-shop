@@ -2,6 +2,7 @@ import { cargarSdk, medusaFetch } from "@lib/medusa";
 import { ESCAPARATE } from "@lib/escaparate";
 import { anadirDemo, cambiarCantidadDemo, datosDemo, envioDemo, leerCestaDemo, vaciarDemo, type InfoDemo } from "./cesta-demo";
 import { esCodigoSet, nivelActual, type Nivel } from "@lib/sets";
+import { esRegalo, unidadesDe, type Regalo } from "@lib/regalo";
 import type { StoreCart } from "@medusajs/types";
 import { atom, computed } from "nanostores";
 
@@ -22,8 +23,7 @@ export const $regionId = atom<string | null>(null);
 
 // Computed cart item count
 export const $cartItemCount = computed($cart, (cart) => {
-  if (!cart?.items) return 0;
-  return cart.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+  return unidadesDe(cart);
 });
 
 /** Niveles de descuento por set de la tienda (vacío si no tiene). Los carga la cesta lateral. */
@@ -31,7 +31,9 @@ export const $nivelesSet = atom<Nivel[]>([]);
 /** Aviso corto en la cesta (por ejemplo, al cambiar un código por el descuento del set). */
 export const $avisoCesta = atom<string>("");
 
-const unidadesDe = (cart: any) => (cart?.items ?? []).reduce((n: number, i: any) => n + (i.quantity || 0), 0);
+/** Regalo por importe de la tienda (null si no hay). Se carga con la primera cesta. */
+export const $regalo = atom<Regalo | null>(null);
+
 const codigosManuales = (cart: any): string[] => (cart?.promotions ?? []).map((p: any) => p.code).filter((c: string) => c && !esCodigoSet(c));
 
 /**
@@ -86,6 +88,51 @@ $cart.listen(() => {
   version++;
 });
 let iniciando: Promise<void> | null = null;
+
+// ---------- Regalo por importe ----------
+let regaloPedido = false;
+let repasando = false;
+let ultimoRepaso = "";
+
+/**
+ * Con cada cambio de la cesta: si le falta el regalo (o le sobra), se lo dice al servidor, que es
+ * quien decide, y recarga la cesta. Si falla, no pasa nada: el servidor lo repasa al cerrar el pedido.
+ */
+async function repasarRegalo(): Promise<void> {
+  if (ESCAPARATE || !$cart.get()?.items?.length) return;
+  if (!regaloPedido) {
+    regaloPedido = true;
+    await medusaFetch<{ regalo: Regalo | null }>("/store/regalo")
+      .then((r) => $regalo.set(r.regalo))
+      .catch(() => (regaloPedido = false));
+  }
+  const cart: any = $cart.get();
+  if (repasando || !cart?.items?.length) return;
+  const regalo = $regalo.get();
+  const puestos = cart.items.filter(esRegalo);
+  const toca = Boolean(regalo && (cart.item_total ?? 0) >= regalo.desde);
+  if (toca ? puestos.length === 1 && puestos[0].quantity === 1 : !puestos.length) return;
+  // La misma cesta no se pregunta dos veces (por ejemplo, si el regalo se acaba de agotar).
+  const huella = JSON.stringify([cart.id, cart.item_total, puestos.map((i: any) => i.id)]);
+  if (huella === ultimoRepaso) return;
+  ultimoRepaso = huella;
+  repasando = true;
+  try {
+    const v = version;
+    const { cambiado } = await medusaFetch<{ cambiado: boolean }>("/store/regalo", { method: "POST", body: { cesta: cart.id } });
+    if (cambiado) {
+      const { cart: nueva } = await medusaFetch<{ cart: StoreCart }>(`/store/carts/${cart.id}`, { query: { fields: CART_FIELDS } });
+      // Si la cesta ha cambiado mientras tanto, esa versión es más nueva: se repasa otra vez.
+      if (version === v) $cart.set(nueva);
+      else ultimoRepaso = "";
+    }
+  } catch {
+  } finally {
+    repasando = false;
+  }
+  void repasarRegalo();
+}
+$cart.listen(() => void repasarRegalo());
 
 /**
  * Carga la cesta guardada. Con crear=true, si no hay ninguna, la crea: solo hace falta al

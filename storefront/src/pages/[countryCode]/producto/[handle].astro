@@ -75,7 +75,10 @@ const miniaturas = await Promise.all(
 );
 const gama = product.collection?.title;
 
-const jsonLd = {
+// Preguntas frecuentes del producto (panel → producto → Preguntas frecuentes).
+const preguntas = (Array.isArray((meta as any).preguntas) ? (meta as any).preguntas : []).filter((x: any) => x?.p && x?.r) as { p: string; r: string }[];
+
+const jsonLdProducto = {
   "@context": "https://schema.org",
   "@type": "Product",
   name: product.title,
@@ -96,6 +99,12 @@ const jsonLd = {
     url,
   })),
 };
+const jsonLd = preguntas.length
+  ? [
+      jsonLdProducto,
+      { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: preguntas.map((x) => ({ "@type": "Question", name: x.p, acceptedAnswer: { "@type": "Answer", text: x.r } })) },
+    ]
+  : jsonLdProducto;
 ---
 
 <Layout title={product.title!} description={product.description ?? undefined} image={product.images?.[0]?.url} type="product" jsonLd={jsonLd}>
@@ -277,6 +286,30 @@ const jsonLd = {
               </div>
             )}
           </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    preguntas.length > 0 && (
+      <section class="envoltorio grid gap-10 py-20 lg:grid-cols-[1fr_1.6fr] lg:gap-20 lg:py-24" data-preguntas-producto>
+        <div>
+          <h2 class="text-[clamp(38px,4.6vw,60px)]">Preguntas frecuentes</h2>
+          <p class="mt-5 max-w-[38ch] text-[15.5px] leading-relaxed text-suave">
+            ¿Otra duda? Escríbenos a <a class="text-tinta underline underline-offset-4" href={`mailto:${tienda.contacto.email}`}>{tienda.contacto.email}</a>.
+          </p>
+        </div>
+        <div class="divide-y divide-linea border-y border-linea">
+          {preguntas.map((x) => (
+            <details class="group">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium">
+                {x.p}
+                <span class="relative h-3.5 w-3.5 shrink-0" aria-hidden="true"><span class="absolute top-1/2 h-px w-3.5 bg-tinta" /><span class="absolute top-1/2 h-px w-3.5 rotate-90 bg-tinta transition-transform group-open:rotate-0" /></span>
+              </summary>
+              <p class="-mt-1 whitespace-pre-line pb-6 text-[15.5px] leading-relaxed text-tinta/75">{x.r}</p>
+            </details>
+          ))}
         </div>
       </section>
     )

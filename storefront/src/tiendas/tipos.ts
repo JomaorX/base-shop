@@ -124,6 +124,8 @@ export type ConfigTienda = {
     /** Combinaciones hechas, por handle de producto. */
     sugeridos: { nombre: string; texto: string; productos: string[] }[];
   };
+  /** Regalo por importe del escaparate, que no tiene backend. En la tienda real manda el panel → Regalo por importe. */
+  regalo?: { desde: number; titulo: string; variante: string; imagen: ImageMetadata };
   contacto: { email: string; instagram?: string; tiktok?: string };
   legal: { titular: string; nif: string; direccion: string; email: string };
   envios: {

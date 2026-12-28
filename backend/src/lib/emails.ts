@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { escapar, euros } from "./email"
 import { enlaceFactura } from "./facturar"
 import { descuentoVisible } from "../modules/facturacion/service"
+import { esRegalo, extrasDe } from "./regalo"
 import { tokenResena } from "./resenas"
 import { bloqueInfo, emailHtml, marcaDe, tablaArticulos, tablaTotales, urlAbsoluta } from "./plantilla-email"
 
@@ -29,7 +30,8 @@ const fotoDe = (p: any, variante?: string | null) => {
 }
 const extras = (meta: Record<string, unknown> | null | undefined, numero?: string) =>
   [
-    ...Object.entries(meta ?? {}).map(([k, v]) => `${escapar(k)}: “${escapar(v)}”`),
+    ...(esRegalo({ metadata: meta }) ? ["Regalo por tu compra"] : []),
+    ...extrasDe(meta).map(([k, v]) => `${escapar(k)}: “${escapar(v)}”`),
     numero ? `Unidad nº ${escapar(numero)}` : "",
   ]
     .filter(Boolean)
@@ -156,7 +158,7 @@ export async function emailPideResena(container: MedusaContainer, orderId: strin
   })
   if (!p) throw new Error("Pedido no encontrado")
   const m = await marcaDe(container, p.sales_channel_id)
-  const items = ((p.items ?? []) as any[]).filter((it, i, arr) => arr.findIndex((x) => x.product_id === it.product_id) === i)
+  const items = ((p.items ?? []) as any[]).filter((it) => !esRegalo(it)).filter((it, i, arr) => arr.findIndex((x) => x.product_id === it.product_id) === i)
   const prods = await fotos(container, items.map((i) => i.product_id))
   const base = `${m.web}/${m.pais}/opinar?o=${encodeURIComponent(p.id)}&t=${tokenResena(p.id)}`
   const c = m.colores

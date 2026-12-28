@@ -110,4 +110,45 @@ test.describe("Tienda Ondas (peluquería)", () => {
     await expect(set.locator("[data-set-pista]")).toHaveText("Tienes el descuento máximo: 15 %.");
     await expect(set.locator("[data-set-total]")).toHaveText(/72,68/);
   });
+
+  test("regalo por importe: entra solo a partir de 50 €, no se puede tocar y sale en el pedido", async ({ page }) => {
+    const errores = vigilarErrores(page);
+    const cesta = page.getByRole("dialog");
+    await page.goto(`/${PAIS}/producto/champu-hidratante`);
+    await page.getByRole("group", { name: /Formato/ }).getByRole("button", { name: "1000 ml" }).click();
+    await page.getByRole("button", { name: "Añadir a la cesta" }).click();
+    await expect(cesta.locator("[data-pista-regalo]")).toContainText("10,10 €");
+    // Dos botes (79,80 €): llega el regalo, a 0 € y sin botones de cantidad.
+    await cesta.getByRole("button", { name: "Añadir uno" }).click();
+    const linea = cesta.getByRole("listitem").filter({ hasText: "Muestra Champú Hidratante" });
+    await expect(linea).toContainText("Regalo");
+    await expect(linea.getByRole("button")).toHaveCount(0);
+    await expect(cesta.locator("[data-pista-regalo]")).toHaveCount(0);
+    // El regalo no cuenta para el set: con 2 productos falta 1.
+    await expect(cesta.locator("[data-pista-set]")).toContainText("Con 1 producto más");
+    // Si baja del importe, se va.
+    await cesta.getByRole("button", { name: "Quitar uno" }).click();
+    await expect(linea).toHaveCount(0);
+    await cesta.getByRole("button", { name: "Añadir uno" }).click();
+    await expect(linea).toHaveCount(1);
+    await cesta.getByRole("link", { name: "Tramitar pedido" }).click();
+    await expect(page.getByRole("complementary").getByText("Muestra Champú Hidratante")).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("79,80 €").first()).toBeVisible();
+    // La muestra no se vende: ni en el catálogo ni con ficha propia.
+    await page.goto(`/${PAIS}/productos`);
+    await expect(page.locator("#rejilla")).not.toContainText("Muestra");
+    expect((await page.request.get(`/${PAIS}/producto/muestra-champu-hidratante`)).status()).toBe(404);
+    expect(errores).toEqual([]);
+  });
+
+  test("preguntas frecuentes del producto en su ficha", async ({ page }) => {
+    await page.goto(`/${PAIS}/producto/champu-hidratante`);
+    const bloque = page.locator("[data-preguntas-producto]");
+    await bloque.getByText("¿Sirve para pelo teñido?").click();
+    await expect(bloque.getByText(/acompáñalo de la Mascarilla Color/)).toBeVisible();
+    expect(await page.locator("script[type='application/ld+json']").first().textContent()).toContain("FAQPage");
+    // Un producto sin preguntas no enseña el bloque.
+    await page.goto(`/${PAIS}/producto/aceite-argan`);
+    await expect(page.locator("[data-preguntas-producto]")).toHaveCount(0);
+  });
 });

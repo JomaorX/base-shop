@@ -6,6 +6,7 @@ import type DevolucionesService from "../modules/devoluciones/service"
 import { FACTURACION } from "../modules/facturacion"
 import type FacturacionService from "../modules/facturacion/service"
 import { descuentoVisible } from "../modules/facturacion/service"
+import { esRegalo, extrasDe } from "./regalo"
 import { enlaceFactura } from "./facturar"
 
 /** Días para devolver desde que sale el pedido (30 de ley de desistimiento + unos días de transporte). */
@@ -30,7 +31,7 @@ export const tokenPedidoValido = (orderId: string, t: unknown) => {
 }
 
 /** Un artículo está personalizado (grabado…) si lleva datos de personalización. */
-const personalizado = (it: any) => Object.keys(it.metadata ?? {}).length > 0
+const personalizado = (it: any) => extrasDe(it.metadata).length > 0
 
 /** Busca un pedido por número visible y email (para el seguimiento sin cuenta). */
 export async function buscarPedido(container: MedusaContainer, numero: number, email: string) {
@@ -98,9 +99,11 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
       cantidad,
       precio: Number(it.unit_price),
       importe: Math.round(Number(it.unit_price) * cantidad * (1 - ratio) * 100) / 100,
-      personalizacion: it.metadata ?? {},
+      personalizacion: Object.fromEntries(extrasDe(it.metadata)),
+      regalo: esRegalo(it),
       personalizado: personalizado(it),
-      devolvible: estado === "enviado" || estado === "entregado" ? devolvible : 0,
+      // El regalo no se devuelve por separado: no hay nada que reembolsar.
+      devolvible: esRegalo(it) ? 0 : estado === "enviado" || estado === "entregado" ? devolvible : 0,
     }
   })
   const fOriginal = fOrig

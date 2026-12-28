@@ -1,3 +1,4 @@
+import { esRegalo, extrasDe } from "./regalo"
 import { esCodigoSet } from "./sets"
 import { createHmac } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
@@ -63,7 +64,7 @@ export async function emitirFacturaPedido(container: MedusaContainer, orderId: s
   const tipoIva = Number((p.items as any[])?.[0]?.tax_lines?.[0]?.rate ?? 21)
   const lineas: Linea[] = [
     ...((p.items ?? []) as any[]).map((it) => {
-      const extras = Object.entries(it.metadata ?? {}).map(([k, v]) => `${k}: "${v}"`).join(" · ")
+      const extras = [...(esRegalo(it) ? ["regalo"] : []), ...extrasDe(it.metadata).map(([k, v]) => `${k}: "${v}"`)].join(" · ")
       // Precio sin descuento; los descuentos van en su propia línea.
       const bruto = Number(it.original_total ?? it.total)
       return {

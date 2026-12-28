@@ -28,6 +28,7 @@ const ondas: DefinicionTienda = {
     { unidades: 3, porcentaje: 10 },
     { unidades: 5, porcentaje: 15 },
   ],
+  regalo: { desde: 50, sku: "RAIZ-MUE-50ML" },
   descripcion: "Productos profesionales de peluquería para cuidar el pelo en casa.",
   marca: {
     web: process.env.TIENDA_WEB_URL_ONDAS || "http://localhost:8002",
@@ -52,6 +53,11 @@ const ondas: DefinicionTienda = {
       imagenes: ["peluqueria/champu-hidratante-250ml.webp", "peluqueria/champu-hidratante-1000ml.webp"],
       variantes: formatos("RAIZ-CHH", [["250 ml", 14.9, 24], ["1000 ml", 39.9, 10]]),
       metadata: {
+        preguntas: [
+          { p: "¿Lo puedo usar todos los días?", r: "Sí. No lleva sulfatos y limpia con suavidad, así que sirve para lavados frecuentes." },
+          { p: "¿Cuánto dura el formato de 1000 ml?", r: "Con dos o tres lavados por semana en melena media, unos cuatro o cinco meses." },
+          { p: "¿Sirve para pelo teñido?", r: "Sí. Si quieres cuidar sobre todo el color, acompáñalo de la Mascarilla Color." },
+        ],
         marca: "Raíz Botanics",
         specs: [["Tipo de cabello", "Seco o dañado"], ["Sin sulfatos", "Sí"], ["Uso", "Diario"], ["Origen", "Fabricado en España"]],
         cosmetico: {
@@ -179,6 +185,10 @@ const ondas: DefinicionTienda = {
       imagenes: ["peluqueria/cera-mate-100ml.webp"],
       variantes: [{ valor: "100 ml", sku: "BRISA-CER-100ML", precio: 15.9, stock: 16, imagen: 0 }],
       metadata: {
+        preguntas: [
+          { p: "¿Se nota pegajosa?", r: "No, si usas poca cantidad y la calientas antes entre las manos." },
+          { p: "¿Cómo se retira?", r: "Con tu champú habitual. No hace falta lavar dos veces." },
+        ],
         marca: "Brisa",
         specs: [["Fijación", "Media"], ["Acabado", "Mate"], ["Tipo de cabello", "Corto o medio"]],
         cosmetico: {
@@ -211,6 +221,17 @@ const ondas: DefinicionTienda = {
           origen: "España",
         },
       },
+    }),
+    // Muestra: no se vende, solo se regala.
+    producto({
+      titulo: "Muestra Champú Hidratante",
+      handle: "muestra-champu-hidratante",
+      subtitulo: "Tamaño viaje",
+      descripcion: "Muestra de regalo del Champú Hidratante.",
+      soloRegalo: true,
+      imagenes: ["peluqueria/muestra-champu-hidratante-50ml.webp"],
+      variantes: [{ valor: "50 ml", sku: "RAIZ-MUE-50ML", precio: 3.9, stock: 60, imagen: 0 }],
+      metadata: { marca: "Raíz Botanics" },
     }),
   ],
 }

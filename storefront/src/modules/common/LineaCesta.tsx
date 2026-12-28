@@ -1,4 +1,5 @@
 import type { StoreCartLineItem } from "@medusajs/types";
+import { esRegalo } from "@lib/regalo";
 import { convertToLocale } from "@lib/utils/money";
 import { fotoDeLinea } from "@lib/utils/fotos-cesta";
 import { textoVariante } from "@lib/utils/catalogo-cliente";
@@ -30,7 +31,7 @@ export const LineaCesta = ({
         <div className="flex justify-between gap-3">
           <p className="font-titulos text-[22px] leading-tight">{nombre}</p>
           <p className="shrink-0 text-[15px] font-medium tabular-nums">
-            {convertToLocale({ amount: (item.unit_price ?? 0) * (item.quantity ?? 1), currencyCode: moneda })}
+            {esRegalo(item) ? <span className="text-ok">Regalo</span> : convertToLocale({ amount: (item.unit_price ?? 0) * (item.quantity ?? 1), currencyCode: moneda })}
           </p>
         </div>
         {variante && <p className="text-sm text-suave">{textoVariante(variante)}</p>}
