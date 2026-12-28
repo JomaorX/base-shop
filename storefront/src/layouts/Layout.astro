@@ -171,12 +171,12 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
         </aside>
       )
     }
-    <Nav client:idle countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} />
+    <Nav client:idle countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} sets={tienda.sets?.titulo} />
     <main id="contenido" class="flex-1">
       <slot />
     </main>
     <Footer countryCode={countryCode} />
-    <CartSidebar client:idle countryCode={countryCode} catalogo={catalogo} />
+    <CartSidebar client:idle countryCode={countryCode} catalogo={catalogo} gratisDesde={tienda.envios.gratisDesde} sets={tienda.sets?.niveles} />
     <Cookies />
     <script type="application/json" id="fotos-cesta" set:html={JSON.stringify(fotosCesta)} />
     <script type="application/json" id="catalogo-tienda" set:html={JSON.stringify(catalogo)} />

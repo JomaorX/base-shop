@@ -1,0 +1,47 @@
+---
+import { getImage } from "astro:assets";
+import Layout from "@layouts/Layout.astro";
+import { getRegion } from "@lib/data/regions";
+import { getRegionParams } from "@lib/params/region-params";
+import { productosSetDe, productosDe } from "@lib/data/catalogo";
+import { ESCAPARATE } from "@lib/escaparate";
+import { sdk } from "@lib/sdk";
+import type { Nivel } from "@lib/sets";
+import Confianza from "@modules/common/Confianza.astro";
+import { CreaSet } from "@modules/sets/CreaSet";
+import { tienda } from "@tiendas";
+
+// Solo existe en las tiendas que tienen «sets» en su configuración.
+export const getStaticPaths = async () => (tienda.sets ? getRegionParams() : []);
+
+const { countryCode } = Astro.params;
+const region = await getRegion(countryCode!);
+const productos = productosSetDe(region ? await productosDe(region.id) : [], countryCode!);
+// Fotos a su tamaño (y copiadas a la web: el escaparate no tiene backend del que cargarlas).
+const foto = async (src?: string) => (src ? (await getImage({ src, width: 640, height: 640, format: "webp", quality: 76 })).src : undefined);
+for (const p of productos) {
+  p.imagen = await foto(p.imagen);
+  for (const v of p.variantes) v.imagen = await foto(v.imagen);
+}
+const { titulo, texto, sugeridos, niveles: deConfig } = tienda.sets!;
+// Los descuentos de ahora mismo; la página los vuelve a pedir al abrirse por si han cambiado.
+const niveles = ESCAPARATE
+  ? deConfig
+  : await sdk.client.fetch<{ niveles: Nivel[] }>("/store/sets").then((r) => r.niveles).catch(() => deConfig);
+---
+
+<Layout title={titulo} description={`${titulo} en ${tienda.nombre}. ${texto}`}>
+  <section class="envoltorio pb-10 pt-12 lg:pt-16">
+    <nav class="text-[13px] text-suave" aria-label="Migas de pan">
+      <a href={`/${countryCode}`} class="hover:text-tinta">Inicio</a><span class="mx-2">/</span><span class="text-tinta">{titulo}</span>
+    </nav>
+    <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
+      <h1 class="text-[clamp(52px,7vw,104px)] leading-[0.95]">{titulo}</h1>
+      <p class="max-w-[52ch] text-[16px] leading-relaxed text-suave lg:justify-self-end">{texto}</p>
+    </div>
+  </section>
+  <section class="envoltorio pb-24">
+    <CreaSet client:load productos={productos} niveles={niveles} sugeridos={sugeridos} gratisDesde={tienda.envios.gratisDesde} />
+  </section>
+  <Confianza />
+</Layout>

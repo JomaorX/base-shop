@@ -128,6 +128,19 @@ const ondas: ConfigTienda = {
     { titulo: "Lo elegimos", texto: "Solo lo que funciona y tiene buena relación calidad-precio." },
     { titulo: "Te lo enviamos", texto: "En 24–72 horas, con muestras de regalo." },
   ],
+  sets: {
+    titulo: "Crea tu set",
+    texto: "Elige lo que necesita tu pelo. Con 3 productos o más, el descuento se aplica solo.",
+    niveles: [
+      { unidades: 3, porcentaje: 10 },
+      { unidades: 5, porcentaje: 15 },
+    ],
+    sugeridos: [
+      { nombre: "Pelo seco", texto: "Hidrata, repara y sella las puntas.", productos: ["champu-hidratante", "mascarilla-reparadora", "aceite-argan"] },
+      { nombre: "Pelo teñido", texto: "Para que el color dure más.", productos: ["champu-hidratante", "mascarilla-color", "aceite-argan"] },
+      { nombre: "Raíz grasa", texto: "Limpia a fondo, cuida la raíz y peina sin brillo.", productos: ["champu-purificante", "serum-anticaida", "cera-mate"] },
+    ],
+  },
   listaEspera: {
     titulo: "Ofertas y novedades",
     texto: "Te avisamos de los productos nuevos y de las ofertas del mes. Sin spam.",

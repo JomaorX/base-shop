@@ -1,10 +1,11 @@
 import { aplicarCodigo, quitarCodigo } from "@lib/stores/cart";
+import { esCodigoSet } from "@lib/sets";
 import type { StoreCart } from "@medusajs/types";
 import { useState } from "react";
 
 /** Campo para meter un código de descuento y lista de los aplicados. */
 export const CodigoDescuento = ({ cart }: { cart: StoreCart }) => {
-  const codigos: string[] = ((cart as any).promotions ?? []).map((p: any) => p.code).filter(Boolean);
+  const codigos: string[] = ((cart as any).promotions ?? []).map((p: any) => p.code).filter((c: string) => c && !esCodigoSet(c));
   const [abierto, setAbierto] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState("");

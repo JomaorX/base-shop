@@ -23,6 +23,11 @@ const ondas: DefinicionTienda = {
   nombre: "Ondas Peluquería",
   // El panel enseña la «Ficha de cosmético» en sus productos.
   cosmetico: true,
+  envio: { precio: 4.95, gratisDesde: 35 },
+  sets: [
+    { unidades: 3, porcentaje: 10 },
+    { unidades: 5, porcentaje: 15 },
+  ],
   descripcion: "Productos profesionales de peluquería para cuidar el pelo en casa.",
   marca: {
     web: process.env.TIENDA_WEB_URL_ONDAS || "http://localhost:8002",

@@ -1,5 +1,6 @@
 import { convertToLocale } from "@lib/utils/money";
 import { LineaCesta } from "@modules/common/LineaCesta";
+import { descuentoVisible, nombreCodigo } from "@lib/sets";
 import type { StoreCart } from "@medusajs/types";
 import { CodigoDescuento } from "./CodigoDescuento";
 
@@ -15,8 +16,8 @@ export const OrderSummary = ({ cart }: { cart: StoreCart }) => {
       </span>
     </div>
   );
-  const descuento = (cart as any).discount_total ?? 0;
-  const codigos = ((cart as any).promotions ?? []).map((p: any) => p.code).filter(Boolean).join(", ");
+  const descuento = (cart as any).discount_total > 0 ? descuentoVisible((cart as any).original_item_total ?? 0, cart.item_total ?? 0) : 0;
+  const codigos = ((cart as any).promotions ?? []).map((p: any) => p.code).filter(Boolean).map(nombreCodigo).join(", ");
 
   return (
     <aside className="rounded-md bg-superficie p-6 lg:sticky lg:top-28">

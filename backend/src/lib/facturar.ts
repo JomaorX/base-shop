@@ -1,3 +1,4 @@
+import { esCodigoSet } from "./sets"
 import { createHmac } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
@@ -79,9 +80,11 @@ export async function emitirFacturaPedido(container: MedusaContainer, orderId: s
   ]
   // Descuentos (códigos promocionales), IVA incluido.
   const items = (p.items ?? []) as any[]
-  const descuento = redondear(items.reduce((s, it) => s + Number(it.original_total ?? it.total) - Number(it.total), 0))
+  // Bruto menos neto, ya redondeados: así las líneas suman el total de la factura al céntimo.
+  const suma = (f: (it: any) => number) => redondear(items.reduce((s, it) => s + f(it), 0))
+  const descuento = redondear(suma((it) => Number(it.original_total ?? it.total)) - suma((it) => Number(it.total)))
   if (descuento > 0) {
-    const codigos = [...new Set(items.flatMap((it) => (it.adjustments ?? []).map((a: any) => a.code)).filter(Boolean))]
+    const codigos = [...new Set(items.flatMap((it) => (it.adjustments ?? []).map((a: any) => (esCodigoSet(a.code) ? "set" : a.code))).filter(Boolean))]
     lineas.push({ concepto: `Descuento${codigos.length ? ` (${codigos.join(", ")})` : ""}`, cantidad: 1, precio: -descuento, total: -descuento, iva: tipoIva })
   }
   const total = redondear(Number(p.total))

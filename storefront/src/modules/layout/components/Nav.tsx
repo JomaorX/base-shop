@@ -25,6 +25,8 @@ interface NavProps {
   catalogo: { ruta: string; titulo: string; plural: string; todos: string; variante: { singular: string; plural: string } };
   /** Frase del desplegable de gamas. */
   lemaGamas?: string;
+  /** Título de la página «Crea tu set», si la tienda la tiene. */
+  sets?: string;
 }
 
 /** Logotipo de texto: el nombre en mayúsculas espaciadas, como en la esfera. */
@@ -38,7 +40,7 @@ const Flecha = ({ className = "h-4 w-4" }: { className?: string }) => (
   </svg>
 );
 
-export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaGamas }: NavProps) => {
+export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaGamas, sets }: NavProps) => {
   const montado = useMontado();
   const total = useStore($cartItemCount);
   const count = montado ? total : 0;
@@ -154,6 +156,11 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </button>
+            )}
+            {sets && (
+              <a href={`${c}/crea-tu-set`} className={enlace} onMouseEnter={cerrarPanel}>
+                {sets}
+              </a>
             )}
             <a href={`${c}#nosotros`} className={enlace} onMouseEnter={cerrarPanel}>
               Nosotros
@@ -286,6 +293,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
           <ul className="mt-8 divide-y divide-linea border-y border-linea">
             {[
               { href: `${c}/${catalogo.ruta}`, texto: catalogo.todos },
+              ...(sets ? [{ href: `${c}/crea-tu-set`, texto: sets }] : []),
               ...(ESCAPARATE ? [] : [{ href: `${c}/cuenta`, texto: "Mi cuenta" }, { href: `${c}/mi-pedido`, texto: "Seguir mi pedido" }]),
               { href: `${c}#nosotros`, texto: "Nosotros" },
               { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },

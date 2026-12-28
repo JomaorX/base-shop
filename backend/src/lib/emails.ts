@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { escapar, euros } from "./email"
 import { enlaceFactura } from "./facturar"
+import { descuentoVisible } from "../modules/facturacion/service"
 import { tokenResena } from "./resenas"
 import { bloqueInfo, emailHtml, marcaDe, tablaArticulos, tablaTotales, urlAbsoluta } from "./plantilla-email"
 
@@ -59,7 +60,7 @@ export async function emailPedidoConfirmado(container: MedusaContainer, orderId:
   )
   const totales: [string, string, boolean?][] = [
     ["Subtotal", euros(Number((p as any).original_item_total ?? 0))],
-    ...(Number((p as any).discount_total) > 0 ? [["Descuento", `−${euros(Number((p as any).discount_total))}`] as [string, string]] : []),
+    ...(Number((p as any).discount_total) > 0 ? [["Descuento", `−${euros(descuentoVisible(p))}`] as [string, string]] : []),
     ["Envío", Number(p.shipping_total) ? euros(Number(p.shipping_total)) : "Gratis"],
     ["Total", euros(Number(p.total)), true],
     ["IVA incluido", euros(Number(p.tax_total))],
@@ -141,7 +142,7 @@ export async function emailCestaAbandonada(container: MedusaContainer, cartId: s
       ),
     ],
     boton: { texto: "Volver a mi cesta", url },
-    nota: "Solo te enviamos este recordatorio una vez. Envío gratis y 30 días para devolverlo.",
+    nota: "Solo te enviamos este recordatorio una vez.",
   })
   return { para: (cart as any).email, asunto: `Tu cesta te espera · ${m.nombre}`, html }
 }

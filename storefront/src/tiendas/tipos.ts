@@ -113,6 +113,17 @@ export type ConfigTienda = {
   preguntas?: { p: string; r: string }[];
   /** Bloque para apuntarse a novedades. */
   listaEspera?: { titulo: string; texto: string };
+  /**
+   * Página «Crea tu set». Los descuentos los manda el backend (panel → Crea tu set); «niveles» solo
+   * se usa en el escaparate, que no tiene backend.
+   */
+  sets?: {
+    titulo: string;
+    texto: string;
+    niveles: { unidades: number; porcentaje: number }[];
+    /** Combinaciones hechas, por handle de producto. */
+    sugeridos: { nombre: string; texto: string; productos: string[] }[];
+  };
   contacto: { email: string; instagram?: string; tiktok?: string };
   legal: { titular: string; nif: string; direccion: string; email: string };
   envios: {

@@ -16,6 +16,8 @@ import {
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows"
 import type { DefinicionTienda, ProductoTienda } from "../tiendas/tipos"
+import { crearEnvioTienda } from "./envio-tienda"
+import { guardarNiveles } from "./sets"
 
 const MIME: Record<string, string> = {
   ".webp": "image/webp",
@@ -89,6 +91,9 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
   await linkSalesChannelsToStockLocationWorkflow(container).run({
     input: { id: stockLocation.id, add: [canal.id] },
   })
+
+  if (def.envio) await crearEnvioTienda(container, canal.id, def.nombre, def.envio)
+  if (def.sets?.length) await guardarNiveles(container, canal.id, def.sets)
 
   // Colecciones
   const nombresColeccion = [...new Set(def.productos.map((p) => p.coleccion).filter(Boolean))] as string[]

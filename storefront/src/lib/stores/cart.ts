@@ -1,6 +1,7 @@
 import { cargarSdk, medusaFetch } from "@lib/medusa";
 import { ESCAPARATE } from "@lib/escaparate";
 import { anadirDemo, cambiarCantidadDemo, datosDemo, envioDemo, leerCestaDemo, vaciarDemo, type InfoDemo } from "./cesta-demo";
+import { esCodigoSet, nivelActual, type Nivel } from "@lib/sets";
 import type { StoreCart } from "@medusajs/types";
 import { atom, computed } from "nanostores";
 
@@ -24,6 +25,28 @@ export const $cartItemCount = computed($cart, (cart) => {
   if (!cart?.items) return 0;
   return cart.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
 });
+
+/** Niveles de descuento por set de la tienda (vacío si no tiene). Los carga la cesta lateral. */
+export const $nivelesSet = atom<Nivel[]>([]);
+/** Aviso corto en la cesta (por ejemplo, al cambiar un código por el descuento del set). */
+export const $avisoCesta = atom<string>("");
+
+const unidadesDe = (cart: any) => (cart?.items ?? []).reduce((n: number, i: any) => n + (i.quantity || 0), 0);
+const codigosManuales = (cart: any): string[] => (cart?.promotions ?? []).map((p: any) => p.code).filter((c: string) => c && !esCodigoSet(c));
+
+/**
+ * El descuento del set y los códigos no se suman, y con un código puesto manda el código. Si al
+ * añadir productos el set ya descuenta más, se quita el código para que el cliente pague menos.
+ */
+async function quedarseConElMejor() {
+  const cart: any = $cart.get();
+  const codigos = codigosManuales(cart);
+  const nivel = nivelActual($nivelesSet.get(), unidadesDe(cart));
+  if (!codigos.length || !nivel) return;
+  if (((cart.original_item_total ?? 0) * nivel.porcentaje) / 100 <= (cart.discount_total ?? 0) + 0.01) return;
+  for (const c of codigos) await quitarCodigo(c);
+  $avisoCesta.set(`Hemos quitado el código ${codigos.join(", ")}: con el set pagas menos. Los descuentos no se suman.`);
+}
 
 // Cart ID storage key
 const CART_ID_KEY = "cart_id";
@@ -183,12 +206,34 @@ export async function addToCart(
 
     $cart.set(updatedCart);
     await aplicarCodigoPendiente();
+    await quedarseConElMejor().catch(() => {});
     // Open sidebar after adding item
     $isCartSidebarOpen.set(true);
   } catch (error) {
     console.error("Failed to add item to cart:", error);
     throw error;
   }
+}
+
+/** Añade varios productos de una vez (un set) y abre la cesta al terminar. */
+export async function anadirVarios(lineas: { variantId: string; cantidad: number; info: InfoDemo }[]): Promise<void> {
+  if (ESCAPARATE) {
+    for (const l of lineas) $cart.set(anadirDemo(l.variantId, l.cantidad, l.info));
+    $isCartSidebarOpen.set(true);
+    return;
+  }
+  if (!$cart.get()) await initCart(true);
+  const cart = $cart.get();
+  if (!cart) throw new Error("Cart not initialized");
+  const sdk = await cargarSdk();
+  // Uno detrás de otro: el servidor bloquea la cesta mientras recalcula cada cambio.
+  for (const l of lineas) {
+    const { cart: c } = await sdk.store.cart.createLineItem(cart.id, { variant_id: l.variantId, quantity: l.cantidad }, { fields: CART_FIELDS });
+    $cart.set(c);
+  }
+  await aplicarCodigoPendiente();
+  await quedarseConElMejor().catch(() => {});
+  $isCartSidebarOpen.set(true);
 }
 
 /**
@@ -256,6 +301,7 @@ export async function updateLineItemQuantity(
     );
 
     $cart.set(updatedCart);
+    await quedarseConElMejor().catch(() => {});
   } catch (error) {
     console.error("Failed to update line item quantity:", error);
     throw error;
@@ -338,20 +384,22 @@ export async function aplicarCodigo(codigo: string): Promise<void> {
   if (!cart) throw new Error("Cesta no iniciada");
   const limpio = codigo.trim().toUpperCase();
   if (!limpio) return;
+  const conSet = ((cart as any).promotions ?? []).some((p: any) => esCodigoSet(p.code));
+  const antes = (cart as any).discount_total ?? 0;
+  let actualizado: any;
   try {
-    const { cart: actualizado } = await (await cargarSdk()).store.cart.update(
-      cart.id,
-      { promo_codes: [...((cart as any).promotions ?? []).map((p: any) => p.code).filter(Boolean), limpio] } as any,
-      { fields: CART_FIELDS },
-    );
-    $cart.set(actualizado);
-    if (!(actualizado as any).promotions?.some((p: any) => p.code?.toUpperCase() === limpio)) {
-      throw new Error("Ese código no se puede usar con esta cesta");
-    }
+    ({ cart: actualizado } = await (await cargarSdk()).store.cart.update(cart.id, { promo_codes: [...codigosManuales(cart), limpio] } as any, { fields: CART_FIELDS }));
   } catch (e: any) {
-    if (/invalid|no se puede/i.test(String(e?.message))) throw new Error(e.message.startsWith("Ese") ? e.message : "Ese código no existe o ha caducado");
-    throw new Error("No se pudo aplicar el código. Inténtalo de nuevo.");
+    throw new Error(/invalid/i.test(String(e?.message)) ? "Ese código no existe o ha caducado" : "No se pudo aplicar el código. Inténtalo de nuevo.");
   }
+  $cart.set(actualizado);
+  const aplicado = actualizado.promotions?.some((p: any) => p.code?.toUpperCase() === limpio);
+  // Con un set en la cesta, el código lo sustituye: solo compensa si descuenta más.
+  if (conSet && (!aplicado || (actualizado.discount_total ?? 0) <= antes)) {
+    await quitarCodigo(limpio);
+    throw new Error(aplicado ? "Tu set ya tiene un descuento igual o mejor. Los descuentos no se suman." : "Ese código no se puede usar con esta cesta");
+  }
+  if (!aplicado) throw new Error("Ese código no se puede usar con esta cesta");
 }
 
 const CLAVE_CODIGO = "codigo_descuento";

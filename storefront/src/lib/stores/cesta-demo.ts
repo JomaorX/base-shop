@@ -4,6 +4,7 @@
  * funcionen igual. Nunca se crea un pedido ni se cobra nada.
  */
 import { tienda } from "@tiendas";
+import { centimos, descuentoVisible, nivelActual } from "@lib/sets";
 import type { StoreCart } from "@medusajs/types";
 
 const CLAVE = "cesta_demo";
@@ -48,7 +49,12 @@ export function opcionesEnvioDemo(itemTotal: number): OpcionEnvioDemo[] {
 /** Recalcula los totales (precios con IVA incluido, como en la tienda real). */
 function totales(c: any): StoreCart {
   const items = (c.items ?? []).map((i: any) => ({ ...i, subtotal: i.unit_price * i.quantity, total: i.unit_price * i.quantity }));
-  const itemTotal = items.reduce((n: number, i: any) => n + i.total, 0);
+  const bruto = items.reduce((n: number, i: any) => n + i.total, 0);
+  // Descuento por set, como lo haría el servidor.
+  const unidades = items.reduce((n: number, i: any) => n + i.quantity, 0);
+  const nivel = nivelActual(tienda.sets?.niveles ?? [], unidades);
+  const itemTotal = centimos(bruto * (1 - (nivel?.porcentaje ?? 0) / 100));
+  const descuento = descuentoVisible(bruto, itemTotal);
   // Si el envío elegido cambia de precio con el importe (gratis desde X), se actualiza.
   const metodo = c.shipping_methods?.[0];
   const opcion = metodo && opcionesEnvioDemo(itemTotal).find((o) => o.id === metodo.shipping_option_id);
@@ -60,10 +66,11 @@ function totales(c: any): StoreCart {
     items,
     shipping_methods,
     item_total: itemTotal,
-    original_item_total: itemTotal,
+    original_item_total: bruto,
     subtotal: itemTotal,
     shipping_total: envio,
-    discount_total: 0,
+    discount_total: descuento,
+    promotions: nivel ? [{ code: `SET-DEMO-${nivel.unidades}` }] : [],
     total,
     tax_total: Math.round((total - total / (1 + IVA)) * 100) / 100,
   } as StoreCart;

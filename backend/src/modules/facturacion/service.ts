@@ -19,7 +19,14 @@ export type DatosFactura = {
 }
 
 const SERIES = { simplificada: "S", completa: "F", rectificativa: "R" } as const
-export const redondear = (n: number) => Math.round((Number(n) + Number.EPSILON) * 100) / 100
+/** A céntimos, con el medio céntimo hacia arriba, igual que el cobro con Stripe (72,675 → 72,68). */
+export const redondear = (n: number) => Math.round(Number((Number(n) * 100).toFixed(4))) / 100
+
+/** Descuento de un pedido tal como se enseña: bruto menos neto ya redondeados, para que la resta cuadre. */
+export const descuentoVisible = (p: any) => {
+  const bruto = Number(p.original_item_total ?? 0)
+  return redondear(redondear(bruto) - redondear(bruto - Number(p.discount_total ?? 0)))
+}
 
 class FacturacionService extends MedusaService({ Factura }) {
   /**

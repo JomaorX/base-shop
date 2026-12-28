@@ -29,6 +29,7 @@
     ["Cestas abandonadas", "/cestas", "carritos recordatorio"],
     ["Newsletter", "/newsletter", "suscriptores emails boletín cupón bienvenida"],
     ["Promociones", "/promotions", "descuentos códigos cupones"],
+    ["Crea tu set", "/sets", "packs lotes descuento varios productos niveles"],
     ["Listas de precios", "/price-lists", "ofertas rebajas"],
     ["Guía", "/guia", "ayuda manual cómo"],
     ["Configuración", "/settings", "ajustes settings"],
@@ -211,6 +212,8 @@
   const envTienda = el("div", { style: "position:relative;display:none" }, bTienda);
   barra.append(envTienda, bBuscar, envFav, bGuia);
 
+  /** Página en la que se abrió el último menú. */
+  let rutaMenu = "";
   let menuTienda = null;
   const cerrarMenuTienda = () => {
     menuTienda?.remove();
@@ -227,6 +230,7 @@
     bTienda.classList.toggle("bp-filtrado", !!nombre);
   }
   const abrirMenuTienda = () => {
+    rutaMenu = location.pathname;
     cerrarMenu();
     const opcion = (id, nombre) =>
       el(
@@ -258,6 +262,7 @@
     bFav.setAttribute("aria-expanded", "false");
   };
   const pintarMenu = () => {
+    rutaMenu = location.pathname;
     menu?.remove();
     const ruta = rutaActual();
     const yaEsta = favoritos.some((f) => f.ruta === ruta);
@@ -467,8 +472,11 @@
       colocar();
       if (location.pathname !== ultima) {
         ultima = location.pathname;
-        cerrarMenu();
-        cerrarMenuTienda();
+        // Un menú abierto ya en esta página (antes de que se notara el cambio) se queda abierto.
+        if (rutaMenu !== ultima) {
+          cerrarMenu();
+          cerrarMenuTienda();
+        }
         sincronizar();
         aplicarEnLista("");
       }

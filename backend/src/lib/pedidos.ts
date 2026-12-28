@@ -5,6 +5,7 @@ import { DEVOLUCIONES } from "../modules/devoluciones"
 import type DevolucionesService from "../modules/devoluciones/service"
 import { FACTURACION } from "../modules/facturacion"
 import type FacturacionService from "../modules/facturacion/service"
+import { descuentoVisible } from "../modules/facturacion/service"
 import { enlaceFactura } from "./facturar"
 
 /** Días para devolver desde que sale el pedido (30 de ley de desistimiento + unos días de transporte). */
@@ -123,7 +124,7 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
         }
       : {
           subtotal: bruto,
-          descuento: Number((p as any).discount_total ?? 0),
+          descuento: descuentoVisible(p),
           envio: Number(p.shipping_total ?? 0),
           total: Number(p.total ?? 0),
           iva: Number(p.tax_total ?? 0),

@@ -301,3 +301,36 @@ test("ficha de cosmético: importar, reimportar y editar en el panel", async ({ 
     await request.delete(`${BACKEND}/admin/products/${p.id}`, { headers: a });
   }
 });
+
+test("crea tu set: niveles por tienda en el panel, y la web los aplica", async ({ page, request }) => {
+  const token = await tokenAdmin(request);
+  const headers = { Authorization: `Bearer ${token}` };
+  const leer = async () => (await (await request.get(`${BACKEND}/admin/sets`, { headers })).json()).tiendas as { canal: string; nombre: string; niveles: any[] }[];
+  const ondas = (await leer()).find((t) => t.nombre.startsWith("Ondas"));
+  test.skip(!ondas, "La tienda Ondas no está creada");
+  const original = [{ unidades: 3, porcentaje: 10 }, { unidades: 5, porcentaje: 15 }];
+  const guardar = (niveles: any[]) => request.post(`${BACKEND}/admin/sets`, { headers, data: { canal: ondas!.canal, niveles } });
+  try {
+    expect((await guardar(original)).ok()).toBeTruthy();
+    // Con más productos, el descuento no puede ser menor.
+    const mal = await guardar([{ unidades: 3, porcentaje: 10 }, { unidades: 5, porcentaje: 8 }]);
+    expect(mal.status()).toBe(400);
+    expect((await mal.json()).message).toContain("el descuento tiene que ser mayor");
+
+    await page.goto(`${BACKEND}/app/login`);
+    await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+    await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+    await page.locator("button[type=submit]").click();
+    await page.waitForURL(/\/app(?!\/login)/);
+    await page.goto(`${BACKEND}/app/sets`);
+    const caja = page.locator("[data-sets-tienda^='Ondas']");
+    await expect(caja.getByLabel("Desde (productos)")).toHaveCount(2);
+    await caja.getByLabel("Descuento (%)").nth(1).fill("20");
+    await caja.getByRole("button", { name: "Guardar" }).click();
+    await expect.poll(async () => (await leer()).find((t) => t.nombre.startsWith("Ondas"))!.niveles).toEqual([original[0], { unidades: 5, porcentaje: 20 }]);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/sets.png` });
+  } finally {
+    await guardar(original);
+  }
+  expect((await leer()).find((t) => t.nombre.startsWith("Ondas"))!.niveles).toEqual(original);
+});

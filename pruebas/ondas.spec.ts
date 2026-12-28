@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { PAIS, vigilarErrores } from "./ayuda";
+import { PAIS, rellenarEnvio, vigilarErrores } from "./ayuda";
 
 /**
  * Tercera tienda (Ondas, peluquería): una tarjeta por producto con precio «desde», marcas y
@@ -62,5 +62,52 @@ test.describe("Tienda Ondas (peluquería)", () => {
   test("agotado: el protector térmico no se puede comprar", async ({ page }) => {
     await page.goto(`/${PAIS}/producto/protector-termico`);
     await expect(page.getByRole("button", { name: "Agotado" }).first()).toBeDisabled();
+  });
+
+  test("crea tu set: niveles, descuento en la cesta y envío gratis desde 35 €", async ({ page }) => {
+    const errores = vigilarErrores(page);
+    await page.goto(`/${PAIS}/crea-tu-set`);
+    const set = page.getByRole("complementary", { name: "Tu set" });
+    const cesta = page.getByRole("dialog");
+    await expect(set.locator("[data-set-pista]")).toHaveText("Con 3 productos, un 10 %.");
+    await expect(page.getByRole("button", { name: "Protector Térmico, agotado" })).toBeDisabled();
+
+    // Un producto: sin descuento, y la cesta dice cuánto falta para el envío gratis.
+    await page.getByRole("button", { name: "Añadir Champú Purificante al set" }).click();
+    await expect(set.locator("[data-set-pista]")).toHaveText("Con 2 productos más, un 10 %.");
+    await set.getByRole("button", { name: /Añadir a la cesta/ }).click();
+    await expect(cesta.locator("[data-progreso-envio]")).toContainText("22,50 €");
+    await expect(cesta.locator("[data-pista-set]")).toContainText("Con 2 productos más");
+    await cesta.getByRole("button", { name: "Cerrar la cesta" }).click();
+
+    // Dos más: 10 % (12,50 + 12,50 + 15,90 = 40,90 → 36,81) y envío gratis.
+    await page.getByRole("button", { name: "Añadir Champú Purificante al set" }).click();
+    await page.getByRole("button", { name: "Añadir Cera Mate al set" }).click();
+    await set.getByRole("button", { name: /Añadir a la cesta/ }).click();
+    await expect(cesta.getByText("Descuento (set)")).toBeVisible();
+    await expect(cesta.getByText("−4,09 €")).toBeVisible();
+    await expect(cesta.getByText("36,81 €")).toBeVisible();
+    await expect(cesta.locator("[data-progreso-envio]")).toContainText("envío gratis");
+
+    // En el pago: el descuento sigue y el envío estándar es gratis.
+    await cesta.getByRole("link", { name: "Tramitar pedido" }).click();
+    await rellenarEnvio(page);
+    await page.getByRole("button", { name: /Continuar/ }).first().click();
+    await expect(page.getByText("Descuento (set)").first()).toBeVisible();
+    await expect(page.getByText("36,81 €").first()).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  test("crea tu set: una combinación hecha rellena el set y con cinco sube al 15 %", async ({ page }) => {
+    await page.goto(`/${PAIS}/crea-tu-set`);
+    const set = page.getByRole("complementary", { name: "Tu set" });
+    await page.getByRole("button", { name: "Montar el set Pelo seco" }).click();
+    await expect(set.locator("[data-set-cuenta]")).toHaveText("3 productos");
+    await expect(set.locator("[data-set-total]")).toHaveText("48,33 €");
+    await page.getByRole("button", { name: "Añadir Cera Mate al set" }).click();
+    await page.getByRole("button", { name: "Añadir uno: Cera Mate", exact: true }).click();
+    // 53,70 + 31,80 = 85,50 → 15 % menos.
+    await expect(set.locator("[data-set-pista]")).toHaveText("Tienes el descuento máximo: 15 %.");
+    await expect(set.locator("[data-set-total]")).toHaveText(/72,68/);
   });
 });

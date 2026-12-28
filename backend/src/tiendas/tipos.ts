@@ -69,6 +69,10 @@ export type DefinicionTienda = {
   marca?: MarcaTienda
   /** Vende cosméticos: el panel enseña la «Ficha de cosmético» (ingredientes, modo de uso…) en sus productos. */
   cosmetico?: boolean
+  /** Envío estándar propio (si no, usa el general, que es gratis). Que coincida con «envios» en storefront/src/tiendas. */
+  envio?: { precio: number; gratisDesde: number }
+  /** Descuento por set: 3 productos, 10 %… Luego se cambia en el panel → Crea tu set. */
+  sets?: { unidades: number; porcentaje: number }[]
   gamas?: GamaTienda[]
   productos: ProductoTienda[]
 }

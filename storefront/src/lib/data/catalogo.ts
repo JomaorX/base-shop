@@ -4,6 +4,7 @@ import { listProducts } from "./products";
 import { convertToLocale } from "@lib/utils/money";
 import { tienda } from "@tiendas";
 import { sdk } from "@lib/sdk";
+import type { ProductoSet } from "@lib/sets";
 
 export type Opiniones = { media: number; total: number };
 let resumenCache: Promise<Record<string, Opiniones>> | null = null;
@@ -196,3 +197,35 @@ export const marcasDe = (tarjetas: Tarjeta[]) => {
   }
   return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 };
+
+/** Productos para «Crea tu set», con sus formatos de menor a mayor precio. */
+export const productosSetDe = (productos: HttpTypes.StoreProduct[], countryCode: string): ProductoSet[] =>
+  productos.map((p) => {
+    const meta = (p.metadata ?? {}) as Meta;
+    const imgs = p.images ?? [];
+    const variantes = ((p.variants ?? []) as any[])
+      .map((v) => {
+        const idx = meta.imagenes_variante?.[valorPrincipal(p, v)];
+        return {
+          id: v.id as string,
+          titulo: (v.title ?? "") as string,
+          precio: Number(v.calculated_price?.calculated_amount ?? 0),
+          stock: v.manage_inventory === false ? 99 : Math.max(0, v.inventory_quantity ?? 0),
+          imagen: idx !== undefined ? imgs[idx]?.url : undefined,
+        };
+      })
+      .filter((v) => v.precio > 0)
+      .sort((a, b) => a.precio - b.precio);
+    return {
+      id: p.id!,
+      handle: p.handle!,
+      titulo: p.title!,
+      subtitulo: p.subtitle,
+      marca: meta.marca,
+      gama: p.collection?.title,
+      fondo: fondoDe(p),
+      url: urlProducto(countryCode, p.handle!),
+      imagen: p.thumbnail ?? imgs[0]?.url,
+      variantes,
+    };
+  });
