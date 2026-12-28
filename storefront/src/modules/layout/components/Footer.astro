@@ -23,8 +23,9 @@ const columnas = [
       { href: `${c}/${tienda.catalogo.ruta}`, texto: tienda.catalogo.todos },
       ...(tienda.sets ? [{ href: `${c}/crea-tu-set`, texto: tienda.sets.titulo }] : []),
       ...(tienda.profesionales ? [{ href: `${c}/profesionales`, texto: tienda.profesionales.titulo }] : []),
-      { href: `${c}#gamas`, texto: "Gamas" },
-      { href: `${c}#nosotros`, texto: "Nosotros" },
+      ...(tienda.aspecto === "sombra" ? [] : [{ href: `${c}#gamas`, texto: "Gamas" }]),
+      ...(tienda.rutina ? [{ href: `${c}#rutina`, texto: "Tu rutina" }] : []),
+      ...(tienda.historia || tienda.aspecto === "sombra" ? [{ href: `${c}#nosotros`, texto: "Nosotros" }] : []),
       { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },
     ],
   },
@@ -55,7 +56,7 @@ const columnas = [
 ];
 ---
 
-<footer class="overflow-hidden bg-oscuro text-oscuro-tinta">
+<footer class="pie overflow-hidden bg-oscuro text-oscuro-tinta">
   {
     conNewsletter && (
       <div class="border-b border-white/10">
@@ -95,7 +96,7 @@ const columnas = [
     }
   </div>
   <div class="envoltorio" aria-hidden="true">
-    <p class="select-none text-center font-titulos text-[19.5vw] uppercase leading-[0.8] tracking-[0.12em] text-white/[0.06] before:content-[attr(data-marca)] lg:text-[17.5vw]" data-marca={tienda.nombre}></p>
+    <p class:list={["select-none text-center font-titulos text-white/[0.06] before:content-[attr(data-marca)]", tienda.aspecto === "sombra" ? "whitespace-nowrap text-[21.5vw] leading-[1.16] tracking-[-0.03em]" : "text-[19.5vw] uppercase leading-[0.8] tracking-[0.12em] lg:text-[17.5vw]"]} data-marca={tienda.nombre}></p>
   </div>
   <div class="border-t border-white/10">
     <div class="envoltorio flex flex-wrap items-center justify-between gap-4 py-6 text-[12.5px] text-oscuro-tinta/55">

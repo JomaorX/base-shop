@@ -24,7 +24,7 @@ export const LineaCesta = ({
 
   return (
     <div className="flex gap-4">
-      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-[3px] bg-foto" style={fondo ? { background: fondo } : undefined}>
+      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-foto bg-foto" style={fondo ? { background: fondo } : undefined}>
         {foto && <img src={foto} alt="" width={96} height={96} className="h-full w-full scale-110 object-contain" loading="lazy" />}
       </div>
       <div className="min-w-0 flex-1">

@@ -2,10 +2,12 @@
 import Layout from "@layouts/Layout.astro";
 import { getRegion } from "@lib/data/regions";
 import { getRegionParams } from "@lib/params/region-params";
-import { gamasDe, marcasDe, opinionesDe, productosDe, tarjetasDe } from "@lib/data/catalogo";
+import { getImage } from "astro:assets";
+import { gamasDe, marcasDe, rapidosDe, opinionesDe, productosDe, tarjetasDe } from "@lib/data/catalogo";
 import TarjetaProducto from "@modules/products/components/tarjeta/TarjetaProducto.astro";
 import FiltroGamas from "@modules/products/components/tarjeta/FiltroGamas.astro";
 import Confianza from "@modules/common/Confianza.astro";
+import TarjetaSombra from "@modules/sombra/TarjetaSombra.astro";
 import { tienda } from "@tiendas";
 
 // Una sola página de catálogo, con la dirección que diga la tienda: /es/relojes, /es/camisetas…
@@ -19,6 +21,10 @@ const productos = region ? await productosDe(region.id) : [];
 const gamas = gamasDe(productos);
 const tarjetas = tarjetasDe(productos, countryCode!, await opinionesDe());
 const marcas = marcasDe(tarjetas);
+const sombra = tienda.aspecto === "sombra";
+const rapidos = sombra
+  ? await Promise.all(rapidosDe(productos, countryCode!).map(async (r) => ({ ...r, imagen: r.imagen ? (await getImage({ src: r.imagen, width: 200, height: 230, format: "webp", quality: 76 })).src : undefined })))
+  : [];
 ---
 
 <Layout title={titulo} description={`${tienda.catalogo.todos} de ${tienda.nombre}. ${tienda.descripcion}`}>
@@ -36,7 +42,7 @@ const marcas = marcasDe(tarjetas);
     </div>
   </section>
 
-  <div class="sticky top-[72px] z-20 border-y border-linea bg-fondo/95 backdrop-blur lg:top-20">
+  <div class:list={[!sombra && "sticky top-[72px] z-20 border-y border-linea bg-fondo/95 backdrop-blur lg:top-20"]}>
     <div class="envoltorio flex items-center justify-between gap-6 py-3">
       <FiltroGamas gamas={gamas} total={tarjetas.length} objetivo="rejilla" enUrl marcas={marcas} />
       <p class="shrink-0 text-[13.5px] text-suave max-md:hidden" data-cuenta data-singular={singular} data-plural={plural}>{tarjetas.length} {plural}</p>
@@ -45,13 +51,26 @@ const marcas = marcasDe(tarjetas);
 
   <section class="envoltorio pb-24 pt-10">
     <h2 class="sr-only">{titulo}: todos los modelos</h2>
-    <ul id="rejilla" class="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
+    <ul id="rejilla" class:list={["grid", sombra ? "gap-5 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4"]}>
       {
         tarjetas.map((t, i) => (
           <li data-item-gama={t.gamaSlug} data-item-marca={t.marcaSlug}>
-            <TarjetaProducto t={t} priority={i < 4} />
+            {sombra ? <TarjetaSombra t={t} rapido={rapidos.find((r) => r.handle === t.handle)} priority={i < 3} /> : <TarjetaProducto t={t} priority={i < 4} />}
           </li>
         ))
+      }
+      {
+        sombra && tienda.rutina && (
+          <li data-ayuda>
+            <a href={`/${countryCode}#rutina`} class="sombra-burdeos flex h-full min-h-[380px] flex-col justify-between gap-10 rounded-[30px] px-9 py-10">
+              <span class="font-titulos text-[clamp(40px,3.8vw,54px)] leading-[1.02]">¿No sabes cuál te va?</span>
+              <span>
+                <span class="mb-6 block max-w-[28ch] text-[17px] leading-relaxed opacity-85">{tienda.rutina.preguntas.length === 3 ? "Tres preguntas" : "Unas preguntas"} y te montamos la rutina.</span>
+                <span class="btn sombra-crema">Empezar</span>
+              </span>
+            </a>
+          </li>
+        )
       }
     </ul>
     {tarjetas.length === 0 && <p class="py-20 text-center text-suave">Pronto habrá {plural} aquí.</p>}
@@ -74,7 +93,7 @@ const marcas = marcasDe(tarjetas);
       titulo.textContent = g ? g.nombre : titulo.dataset.porDefecto;
       texto.textContent = g?.descripcion || texto.dataset.porDefecto;
       requestAnimationFrame(() => {
-        const n = rejilla.querySelectorAll(":scope > li:not([hidden])").length;
+        const n = rejilla.querySelectorAll(":scope > li[data-item-gama]:not([hidden])").length;
         if (cuenta) cuenta.textContent = `${n} ${n === 1 ? cuenta.dataset.singular : cuenta.dataset.plural}`;
       });
     };

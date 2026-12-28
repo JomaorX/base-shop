@@ -375,3 +375,38 @@ test("regalo por importe y preguntas de un producto, desde el panel", async ({ p
     await request.post(`${BACKEND}/admin/products/${products[0].id}`, { headers, data: { metadata: { ...products[0].metadata, preguntas: "" } } });
   }
 });
+
+test("extras de la ficha (medidores, pasos y va bien con), desde el panel", async ({ page, request }) => {
+  const headers = { Authorization: `Bearer ${await tokenAdmin(request)}` };
+  const { products } = await (await request.get(`${BACKEND}/admin/products?handle=champu-diario&fields=id,metadata`, { headers })).json();
+  test.skip(!products[0], "La tienda Contrapelo no está creada");
+  const url = `${BACKEND}/admin/products/${products[0].id}`;
+  try {
+    await page.goto(`${BACKEND}/app/login`);
+    await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+    await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+    await page.locator("button[type=submit]").click();
+    await page.waitForURL(/\/app(?!\/login)/);
+    await page.goto(`${BACKEND}/app/products/${products[0].id}`);
+    const caja = page.locator("[data-extras-ficha]");
+    await expect(caja.getByText("Va bien con: Cera Mate Fuerte, Bálsamo de Barba")).toBeVisible();
+    await caja.getByRole("button", { name: "Editar" }).click();
+    await caja.getByRole("button", { name: "Añadir medidor" }).click();
+    await caja.getByLabel("Nombre del medidor 1").fill("Espuma");
+    await caja.getByLabel("Valor del medidor 1").fill("9"); // como mucho, 5
+    await caja.getByRole("button", { name: "Quitar Bálsamo de Barba" }).click();
+    await caja.getByRole("combobox").click();
+    // Solo salen los productos de su tienda, sin la muestra de regalo.
+    await expect(page.getByRole("option")).toHaveCount(3);
+    await page.getByRole("option", { name: "Aceite de Barba" }).click();
+    if (process.env.CAPTURAS) await caja.screenshot({ path: `${process.env.CAPTURAS}/extras.png` });
+    await caja.getByRole("button", { name: "Guardar" }).click();
+    await expect(caja.getByText("Espuma: 5 de 5")).toBeVisible();
+    const { product } = await (await request.get(`${url}?fields=id,metadata`, { headers })).json();
+    expect(product.metadata.medidores).toEqual([["Espuma", 5]]);
+    expect(product.metadata.combina).toEqual(["cera-mate-fuerte", "aceite-de-barba"]);
+    expect(product.metadata.cosmetico).toEqual(products[0].metadata.cosmetico);
+  } finally {
+    await request.post(url, { headers, data: { metadata: { ...products[0].metadata, medidores: "" } } });
+  }
+});

@@ -42,6 +42,7 @@ tienda/
 - **Crea tu set** (`/crea-tu-set`): el cliente combina productos y, según cuántos lleve, tiene un descuento que se aplica solo en la cesta. Los niveles de cada tienda se cambian en el panel → **Promociones → Crea tu set**; la página, sus textos y las combinaciones hechas, en `sets` de `storefront/src/tiendas/<tienda>.ts` (sin `sets`, no hay página). No se suma a los códigos: se queda el mejor de los dos.
 - **Zona profesional** (`/profesionales`): un negocio pide acceso con su NIF, se aprueba en el panel → **Clientes → Profesionales** y, al entrar con su cuenta, ve y paga sus precios. Por debajo es un grupo de clientes y una lista de precios de Medusa por tienda (`backend/src/lib/profesionales.ts`). Se activa con `profesionales` en `backend/src/tiendas/<tienda>.ts` (o en el panel) y los textos van en `profesionales` de `storefront/src/tiendas/<tienda>.ts`; sin ellos no hay página. No se junta con sets, regalo ni el código de la newsletter.
 - **Regalo por importe**: a partir de X € entra solo en la cesta un producto a 0 €. Se elige en el panel → **Promociones → Regalo por importe**. Lo pone y lo quita el servidor (`backend/src/lib/regalo.ts`), que lo repasa al cerrar el pedido; nunca cambia el total. Un producto con `metadata.solo_regalo` no sale en la web.
+- **Extras de la ficha** (en cualquier tienda): en cada producto del panel, medidores de 1 a 5 (`metadata.medidores`: fijación, brillo…), «Cómo se usa» en pasos (`metadata.pasos_uso`) y «Va bien con» (`metadata.combina`), que ofrece llevarlos juntos con el descuento de «Crea tu set».
 - **Preguntas frecuentes por producto**: se escriben en el panel, en la página del producto (`metadata.preguntas`), y salen en su ficha con los datos para Google.
 - **Envío propio por tienda y barra de envío gratis**: `envio: { precio, gratisDesde }` en `backend/src/tiendas/<tienda>.ts`. La cesta enseña cuánto falta para el envío gratis. Sin `envio`, la tienda usa el envío general.
 - **Newsletter con código de bienvenida**: formulario en la portada y en el pie de todas las páginas (menos en el pago). Doble confirmación por email y, al confirmar, un código único de `NEWSLETTER_DESCUENTO` % (10 por defecto; 0 = sin código), de un solo uso, solo para esa tienda y que se aplica solo con el botón del email. Cada email lleva su enlace de baja. Panel → **Clientes → Newsletter**: activos, sin confirmar, bajas, códigos usados, exportar a CSV y borrar datos. Los códigos se agrupan en la campaña «Newsletter · tienda» de **Promociones**.
@@ -71,7 +72,7 @@ Sin Stripe configurado, el pago usa un método de prueba que no cobra. Sirve par
 
 ## Pruebas automáticas
 
-Hay unas 60 pruebas que usan la tienda como una persona. Hacen compras normales (también en móvil y con verificación 3D Secure), con código de descuento y con NIF. Comprueban el bloqueo a Canarias, las facturas y rectificativas, devoluciones, el envío con seguimiento, las opiniones, los emails, la navegación en móvil, el SEO, las copias de seguridad, el panel (cestas abandonadas, stock bajo, importar productos, buscador, favoritos y selector de tienda), la accesibilidad, el escaparate y los pagos con Stripe en modo prueba (si hay claves). Las de la segunda tienda (Hilo: color y talla, y que cada web vea solo sus productos) se pasan si está arrancada con `npm run dev -- hilo`; si no, se saltan. Pásalas antes de publicar cualquier cambio.
+Hay unas 60 pruebas que usan la tienda como una persona. Hacen compras normales (también en móvil y con verificación 3D Secure), con código de descuento y con NIF. Comprueban el bloqueo a Canarias, las facturas y rectificativas, devoluciones, el envío con seguimiento, las opiniones, los emails, la navegación en móvil, el SEO, las copias de seguridad, el panel (cestas abandonadas, stock bajo, importar productos, buscador, favoritos y selector de tienda), la accesibilidad, el escaparate y los pagos con Stripe en modo prueba (si hay claves). Las de Contrapelo (el aspecto «sombra») se pasan si su web está en el puerto 8004 (o donde diga `CONTRAPELO_URL`). Las de la segunda tienda (Hilo: color y talla, y que cada web vea solo sus productos) se pasan si está arrancada con `npm run dev -- hilo`; si no, se saltan. Pásalas antes de publicar cualquier cambio.
 
 Con la tienda arrancada (`npm run dev` o `arrancar.bat`), en otra terminal:
 
@@ -99,16 +100,23 @@ Al subir el código a GitHub, `.github/workflows/pruebas.yml` hace lo mismo en c
 
 **Las imágenes de la portada** (`storefront/src/assets/`) salen de `tools/componer_portada.py`, y las de producto de `tools/render_catalogo.py`. Cuando tengas fotos reales, cámbialas: las de producto mejor en PNG o WebP **con fondo transparente** y el reloj centrado, para que luzcan sobre el color de su gama.
 
-**Hay dos tiendas de ejemplo** sobre la misma base, para comprobar que vale para cualquier producto:
+**Hay cuatro tiendas de ejemplo** sobre la misma base, para comprobar que vale para cualquier producto:
 
-| | Yunque | Hilo | Ondas |
-|---|---|---|---|
-| Producto | relojes automáticos | camisetas de algodón orgánico | peluquería (varias marcas) |
-| Variantes | una opción (esfera) | dos opciones (color × talla) | formato por volumen (250 ml / 1 L) |
-| Tarjetas del catálogo | una por esfera | una por color | una por producto, «Desde …» |
-| Catálogo | `/es/relojes` | `/es/camisetas` | `/es/productos` |
-| En tu ordenador | http://localhost:8000 | `npm run dev -- hilo` → :8001 | `npm run dev -- hilo ondas` → :8002 |
-| Configuración | `*/src/tiendas/yunque.ts` | `*/src/tiendas/hilo.ts` | `*/src/tiendas/ondas.ts` |
+| | Yunque | Hilo | Ondas | Contrapelo |
+|---|---|---|---|---|
+| Producto | relojes automáticos | camisetas de algodón orgánico | peluquería (varias marcas) | barbería (cinco productos) |
+| Variantes | una opción (esfera) | dos opciones (color × talla) | formato por volumen (250 ml / 1 L) | un solo formato |
+| Tarjetas del catálogo | una por esfera | una por color | una por producto, «Desde …» | una por producto, con botón «+» |
+| Catálogo | `/es/relojes` | `/es/camisetas` | `/es/productos` | `/es/productos` |
+| Aspecto | clásico | clásico | clásico | sombra |
+| En tu ordenador | http://localhost:8000 | `npm run dev -- hilo` → :8001 | `npm run dev -- hilo ondas` → :8002 | `npm run dev -- contrapelo` → :8001 |
+| Configuración | `*/src/tiendas/yunque.ts` | `*/src/tiendas/hilo.ts` | `*/src/tiendas/ondas.ts` | `*/src/tiendas/contrapelo.ts` |
+
+**Dos aspectos para elegir** (`aspecto` en `storefront/src/tiendas/<tienda>.ts`):
+- `"clasico"` (el de siempre, si no pones nada): editorial, esquinas casi rectas y fotos de producto con fondo transparente.
+- `"sombra"` (lo estrena Contrapelo): tono medio, curvas grandes, cabecera y cesta flotantes y **fotos de ambiente** que llenan su marco (las de producto, con su fondo, algo más altas que anchas). Las formas están en `storefront/src/styles/sombra.css` y la portada y las tarjetas en `storefront/src/modules/sombra/`. Para aclarar u oscurecer la página, cambia `tema.fondo` y `tema.superficie`: `#A8948A` y `#CFC0B5` es el tono actual; `#C6B6AB` y `#DDD0C6`, uno más claro. Si los cambias, pasa las pruebas de accesibilidad: miran que todo se lea bien.
+
+  Además de lo normal, su portada admite: `portada.puntos` (puntos sobre la foto que enseñan un producto; la posición va en % de la foto), `rutina` (preguntas cortas que montan un set y lo meten en la cesta con su descuento) y `locales` (tus tiendas o salones, con foto si la hay).
 
 **Ondas** es la plantilla para una tienda de peluquería o cosmética (marcas, productos e ingredientes inventados):
 - **Marca** de cada producto (metadato `marca`): sale en la tarjeta y en la ficha, y el catálogo tiene un desplegable para filtrar por marca, que se combina con el de gama.

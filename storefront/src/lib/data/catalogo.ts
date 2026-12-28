@@ -236,3 +236,36 @@ export const productosSetDe = (productos: HttpTypes.StoreProduct[], countryCode:
       variantes,
     };
   });
+
+/** Un producto con lo justo para enseñarlo y añadirlo de un toque (puntos de la portada, rutina…). */
+export type ProductoRapido = {
+  id: string;
+  handle: string;
+  url: string;
+  titulo: string;
+  texto?: string | null;
+  imagen?: string;
+  /** El formato más barato que quede. */
+  variante: { id: string; titulo: string; precio: number; stock: number };
+  /** Tiene más de un formato: conviene elegirlo en su ficha. */
+  varios: boolean;
+  unidad?: string | null;
+};
+
+export const rapidosDe = (productos: HttpTypes.StoreProduct[], countryCode: string): ProductoRapido[] =>
+  productosSetDe(productos, countryCode)
+    .filter((p) => p.variantes.length > 0)
+    .map((p) => {
+      const variante = p.variantes.find((v) => v.stock > 0) ?? p.variantes[0];
+      return {
+        id: p.id,
+        handle: p.handle,
+        url: p.url,
+        titulo: p.titulo,
+        texto: p.subtitulo,
+        imagen: variante.imagen ?? p.imagen,
+        variante: { id: variante.id, titulo: variante.titulo, precio: variante.precio, stock: variante.stock },
+        varios: p.variantes.length > 1,
+        unidad: precioPorUnidad(variante.titulo, variante.precio),
+      };
+    });

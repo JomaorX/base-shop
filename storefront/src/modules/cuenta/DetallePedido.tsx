@@ -187,7 +187,7 @@ export const DetallePedido = ({ p, alCambiar }: { p: Pedido; alCambiar: () => vo
       <ul className="mt-8 divide-y divide-linea border-y border-linea">
         {p.items.map((i) => (
           <li key={i.id} className="flex gap-4 py-4">
-            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[3px] bg-foto">
+            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-foto bg-foto">
               {i.miniatura && <img src={i.miniatura} alt="" className="h-full w-full scale-110 object-contain" loading="lazy" />}
             </div>
             <div className="flex-1">

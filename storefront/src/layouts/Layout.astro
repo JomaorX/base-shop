@@ -20,6 +20,8 @@ interface Props {
   type?: "website" | "product";
   noindex?: boolean;
   /** Datos estructurados (schema.org) de la página. */
+  /** Aspecto «sombra»: la cabecera flota encima de la foto de portada. */
+  sobrePortada?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
@@ -30,7 +32,9 @@ const {
   type = "website",
   noindex = false,
   jsonLd,
+  sobrePortada = false,
 } = Astro.props;
+const sombra = tienda.aspecto === "sombra";
 
 // Imagen para redes sociales: la de la página o, si no hay, la de portada.
 // En el escaparate no hay backend: la imagen para compartir (WhatsApp, redes) se copia a la web al compilar.
@@ -102,7 +106,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
 ---
 
 <!doctype html>
-<html lang="es" style={vars}>
+<html lang="es" style={vars} data-aspecto={tienda.aspecto ?? "clasico"} data-sobre-portada={sobrePortada ? "" : undefined}>
   <head>
     <ClientRouter />
     <meta charset="UTF-8" />
@@ -157,7 +161,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
     </a>
     {
       tienda.avisos?.length && (
-        <aside class="overflow-hidden bg-oscuro text-oscuro-tinta" aria-label="Ventajas">
+        <aside class:list={["overflow-hidden", sombra ? "bg-boton text-boton-tinta" : "bg-oscuro text-oscuro-tinta"]} aria-label="Ventajas">
           <div class="flex w-max animate-desfile py-2.5 hover:[animation-play-state:paused]">
             {[0, 1].map((copia) => (
               <ul class="flex shrink-0" aria-hidden={copia === 1 ? "true" : undefined}>
@@ -173,7 +177,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
         </aside>
       )
     }
-    <Nav client:idle countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} sets={tienda.sets?.titulo} profesionales={tienda.profesionales?.titulo} />
+    <Nav client:idle flotante={sombra} rutina={sombra && Boolean(tienda.rutina)} countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} sets={tienda.sets?.titulo} profesionales={tienda.profesionales?.titulo} />
     <main id="contenido" class="flex-1">
       <slot />
     </main>

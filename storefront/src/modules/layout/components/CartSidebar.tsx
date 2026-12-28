@@ -123,7 +123,7 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets, regaloDe
         aria-modal="true"
         aria-label="Cesta"
         aria-hidden={!abierto}
-        className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col bg-fondo transition-[transform,box-shadow,visibility] duration-300 ${abierto ? "translate-x-0 shadow-2xl" : "invisible translate-x-full"}`}
+        className={`cajon fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col bg-fondo transition-[transform,box-shadow,visibility] duration-300 ${abierto ? "translate-x-0 shadow-2xl" : "invisible translate-x-full"}`}
       >
         <div className="flex items-center justify-between border-b border-linea px-6 py-5">
           <h2 className="text-[32px] leading-none">Tu cesta</h2>
@@ -173,11 +173,11 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets, regaloDe
         </div>
 
         {items.length > 0 && (
-          <div className="space-y-3 border-t border-linea px-6 py-6">
+          <div className="cajon-pie space-y-3 border-t border-linea px-6 py-6">
             {gratisDesde > 0 && <ProgresoEnvio total={cart?.item_total ?? 0} desde={gratisDesde} moneda={moneda} />}
             {regalo && faltaRegalo > 0 && (
               <p className="flex items-center gap-3 text-[14.5px]" data-pista-regalo>
-                {regalo.imagen && <img src={regalo.imagen} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-[3px] bg-foto object-contain" />}
+                {regalo.imagen && <img src={regalo.imagen} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-foto bg-foto object-contain" />}
                 <span>
                   Te faltan <strong className="tabular-nums">{convertToLocale({ amount: faltaRegalo, currencyCode: moneda })}</strong> para llevarte de regalo: {regalo.titulo}
                 </span>
@@ -189,7 +189,7 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets, regaloDe
                 <a href={`/${countryCode}/crea-tu-set`} onClick={closeCartSidebar} className="text-tinta underline">Crea tu set</a>
               </p>
             )}
-            {aviso && <p className="rounded-[3px] bg-superficie px-3 py-2 text-[13.5px]" role="status">{aviso}</p>}
+            {aviso && <p className="rounded-foto bg-superficie px-3 py-2 text-[13.5px]" role="status">{aviso}</p>}
             {((cart as any)?.discount_total ?? 0) > 0 && (
               <div className="flex justify-between text-[15px]">
                 <span className="text-suave">Descuento ({codigos.map(nombreCodigo).join(", ")})</span>

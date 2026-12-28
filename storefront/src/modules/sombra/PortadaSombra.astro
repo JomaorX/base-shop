@@ -1,0 +1,198 @@
+---
+import { Image, getImage } from "astro:assets";
+import { FormNewsletter } from "@modules/common/FormNewsletter";
+import { iconosConfianza } from "@modules/common/Iconos";
+import FiltroGamas from "@modules/products/components/tarjeta/FiltroGamas.astro";
+import { ESCAPARATE } from "@lib/escaparate";
+import { rapidosDe, type Gama, type ProductoRapido, type Tarjeta } from "@lib/data/catalogo";
+import type { HttpTypes } from "@medusajs/types";
+import { enfasis } from "@lib/utils/enfasis";
+import { tienda } from "@tiendas";
+import { PuntosPortada } from "./PuntosPortada";
+import { Rutina } from "./Rutina";
+import TarjetaSombra from "./TarjetaSombra.astro";
+
+/** Portada del aspecto «sombra». Cada bloque sale solo si la tienda lo tiene en su configuración. */
+interface Props {
+  countryCode: string;
+  productos: HttpTypes.StoreProduct[];
+  tarjetas: Tarjeta[];
+  gamas: Gama[];
+}
+const { countryCode, productos, tarjetas, gamas } = Astro.props;
+const c = `/${countryCode}`;
+const p = tienda.portada;
+const img = tienda.imagenes;
+const { ruta, todos } = tienda.catalogo;
+
+// Fotos pequeñas para los puntos y la rutina (copiadas a la web: el escaparate no tiene backend).
+const rapidos: ProductoRapido[] = await Promise.all(
+  rapidosDe(productos, countryCode).map(async (r) => ({ ...r, imagen: r.imagen ? (await getImage({ src: r.imagen, width: 200, height: 230, format: "webp", quality: 76 })).src : undefined })),
+);
+const deHandle = (h: string) => rapidos.find((r) => r.handle === h);
+const puntos = (p.puntos ?? []).flatMap((x) => {
+  const producto = deHandle(x.producto);
+  return producto ? [{ x: x.x, y: x.y, producto }] : [];
+});
+const enRutina = new Set(tienda.rutina?.pasos.flatMap((x) => x.opciones.map((o) => o.producto)));
+const h2 = "text-[clamp(42px,4.6vw,66px)]";
+---
+
+<section class="portada relative overflow-hidden rounded-b-[34px] text-oscuro-tinta lg:rounded-b-[48px]" style="background:#56443d">
+  <div class="relative z-[2] px-6 pt-32 lg:absolute lg:inset-y-0 lg:left-0 lg:flex lg:max-w-[600px] lg:flex-col lg:justify-center lg:pl-[58px] lg:pr-0 lg:pt-24">
+    <h1 class="max-w-[6em] text-[clamp(54px,6.3vw,104px)] leading-[0.96]" set:html={enfasis(p.titulo)} />
+    <p class="mt-6 max-w-[29ch] text-[18.5px] leading-relaxed">{p.texto}</p>
+    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <a href={`${c}/${ruta}`} class="btn sombra-crema min-h-[54px]">{p.boton}</a>
+      {p.botonSecundario && <a href={tienda.rutina ? "#rutina" : "#productos"} class="inline-flex min-h-12 items-center font-medium underline decoration-1 underline-offset-[7px] hover:no-underline">{p.botonSecundario}</a>}
+    </div>
+  </div>
+  <div class="foto-portada relative max-lg:-mt-24">
+    <picture>
+      {img.portadaMovil && <source media="(max-width: 1023px)" srcset={(await getImage({ src: img.portadaMovil, width: 1000, format: "webp", quality: 80 })).src} />}
+      <Image src={img.portada} alt={img.portadaAlt} widths={[1200, 1600, 2200]} sizes="100vw" loading="eager" fetchpriority="high" class="h-auto w-full max-lg:aspect-[3/4] max-lg:object-cover" />
+    </picture>
+    {puntos.length > 0 && <PuntosPortada client:idle puntos={puntos} />}
+  </div>
+</section>
+
+<section id="productos" class="scroll-mt-20 pt-20 lg:pt-[104px]">
+  <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 px-5 lg:px-[58px]">
+    <h2 class={h2}>{tienda.textosPortada?.gamas ?? tienda.catalogo.titulo}</h2>
+    <div class="flex items-center gap-6">
+      {gamas.length > 1 && <FiltroGamas gamas={gamas} total={tarjetas.length} objetivo="carril" />}
+      <div class="flex gap-2 max-lg:hidden">
+        {[[-1, "Anteriores", "m14 6-6 6 6 6"], [1, "Siguientes", "m10 6 6 6-6 6"]].map(([paso, texto, d]) => (
+          <button type="button" data-carril-paso={paso} class="flex h-12 w-12 items-center justify-center rounded-full border border-tinta/40 transition-colors hover:border-tinta disabled:opacity-40" aria-label={texto as string}>
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d={d as string} /></svg>
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+  <ul id="carril" class="mt-8 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-12 pt-1 [scrollbar-width:none] lg:scroll-px-[58px] lg:px-[58px]">
+    {tarjetas.map((t, i) => (
+      <li data-item-gama={t.gamaSlug} class="w-[286px] shrink-0 snap-start sm:w-[348px]">
+        <TarjetaSombra t={t} rapido={deHandle(t.handle)} priority={i < 2} sizes="348px" />
+      </li>
+    ))}
+  </ul>
+  <p class="px-5 lg:px-[58px]"><a href={`${c}/${ruta}`} class="enlace-flecha">Ver {todos.toLowerCase()}</a></p>
+</section>
+
+{
+  tienda.manifiesto && (
+    <section id="nosotros" class="grid scroll-mt-24 items-center gap-9 px-5 py-20 lg:grid-cols-2 lg:gap-[90px] lg:px-[58px] lg:py-[120px]">
+      {img.detalle && (
+        <div class="sombra-marco aparece">
+          <div class="overflow-hidden rounded-full">
+            <Image src={img.detalle} alt={img.detalleAlt ?? ""} widths={[500, 800, 1100]} sizes="(max-width: 1024px) 90vw, 45vw" class="aspect-square w-full scale-[1.24] object-cover" />
+          </div>
+        </div>
+      )}
+      <div class="aparece">
+        <h2 class="text-[clamp(46px,5.4vw,78px)]" set:html={enfasis(tienda.manifiesto.titulo)} />
+        <p class="mt-6 max-w-[44ch] text-[18px] leading-relaxed text-suave">{tienda.manifiesto.texto}</p>
+        <a href={`mailto:${tienda.contacto.email}`} class="btn-acento mt-8">Preguntar por email</a>
+      </div>
+    </section>
+  )
+}
+
+{
+  tienda.rutina && (
+    <section id="rutina" class="scroll-mt-24 px-2.5 lg:px-3.5">
+      <Rutina client:idle config={tienda.rutina} productos={rapidos.filter((r) => enRutina.has(r.handle))} niveles={tienda.sets?.niveles ?? []} />
+    </section>
+  )
+}
+
+<section class="px-5 py-16 lg:px-[58px] lg:py-[76px]" aria-label="Por qué comprar aquí">
+  <ul class="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
+    {tienda.confianza.map((x, i) => (
+      <li class="flex items-start gap-4">
+        <span class="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-superficie text-acento">
+          <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={iconosConfianza[i % iconosConfianza.length]} />
+        </span>
+        <span>
+          <span class="block font-titulos text-[23px] leading-tight">{x.titulo}</span>
+          <span class="mt-1 block text-[15.5px] leading-snug text-suave">{x.texto}</span>
+        </span>
+      </li>
+    ))}
+  </ul>
+</section>
+
+{
+  tienda.locales && (
+    <section id="locales" class="scroll-mt-24 px-5 pb-20 pt-6 lg:px-[58px] lg:pb-[110px]">
+      <div class="mb-9 flex flex-wrap items-end justify-between gap-x-14 gap-y-4">
+        <h2 class={h2}>{tienda.locales.titulo}</h2>
+        <p class="max-w-[42ch] text-[17px] leading-relaxed text-suave">{tienda.locales.texto}</p>
+      </div>
+      <ul class="grid gap-5 md:grid-cols-2">
+        {tienda.locales.lista.map((l) => (
+          <li class="sombra-tarjeta overflow-hidden">
+            {l.foto && <Image src={l.foto} alt={`${tienda.nombre} ${l.nombre}`} widths={[600, 900, 1200]} sizes="(max-width: 768px) 100vw, 50vw" class="aspect-[16/10] w-full object-cover" />}
+            <div class="flex flex-wrap items-center justify-between gap-4 px-7 py-7">
+              <div>
+                <h3 class="text-[31px]">{l.nombre}</h3>
+                <p class="mt-1.5 text-[16px] text-suave">{l.direccion}</p>
+                {l.horario && <p class="text-[16px] text-suave">{l.horario}</p>}
+              </div>
+              {l.mapa && <a href={l.mapa} class="btn-borde px-6" target="_blank" rel="noopener">Cómo llegar</a>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<section id="preguntas" class="grid scroll-mt-24 items-start gap-x-[90px] gap-y-14 px-5 pb-20 lg:grid-cols-2 lg:px-[58px] lg:pb-[110px]">
+  {tienda.preguntas && (
+    <div>
+      <h2 class="mb-4 text-[clamp(38px,3.8vw,54px)]">Lo que nos preguntan</h2>
+      {tienda.preguntas.map((q) => (
+        <details class="group border-b border-tinta/40">
+          <summary class="flex min-h-[68px] cursor-pointer list-none items-center justify-between gap-5 py-3 font-titulos text-[24px] leading-tight">
+            {q.p}
+            <span class="relative h-4 w-4 shrink-0 transition-transform duration-300 group-open:rotate-45" aria-hidden="true"><span class="absolute left-0 top-1/2 h-px w-4 bg-tinta" /><span class="absolute left-0 top-1/2 h-px w-4 rotate-90 bg-tinta" /></span>
+          </summary>
+          <p class="max-w-[60ch] pb-6 text-[16.5px] leading-relaxed text-suave">{q.r}</p>
+        </details>
+      ))}
+    </div>
+  )}
+  <div class="sombra-tarjeta px-6 py-9 lg:p-11">
+    <h2 class="text-[42px]">{tienda.listaEspera?.titulo ?? "Novedades"}</h2>
+    <p class="mb-6 mt-3.5 text-[17px] leading-relaxed text-suave">{tienda.listaEspera?.texto}</p>
+    {ESCAPARATE ? <p>Esta es una tienda de demostración: aquí no se guardan emails.</p> : <FormNewsletter client:visible countryCode={countryCode} origen="portada" />}
+  </div>
+</section>
+
+<style>
+  /* La foto se funde con el fondo por arriba (móvil) o por la izquierda (ordenador), para leer bien el texto. */
+  .foto-portada::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#56443d 2%, transparent 40%); }
+  @media (min-width: 1024px) {
+    /* La foto entera, pero sin pasar del alto de la pantalla: si sobra, se recorta más por arriba (los puntos van con ella). */
+    .portada { aspect-ratio: 2200 / 1238; max-height: max(620px, calc(100svh - 24px)); width: 100%; }
+    .foto-portada { position: absolute; inset-inline: 0; top: 66%; transform: translateY(-66%); }
+    .foto-portada::after { background: linear-gradient(90deg, rgb(66 48 41 / 0.78) 18%, rgb(66 48 41 / 0) 46%); }
+  }
+</style>
+
+<script>
+  const iniciar = () => {
+    const carril = document.getElementById("carril");
+    if (!carril || carril.dataset.listo) return;
+    carril.dataset.listo = "1";
+    const botones = [...document.querySelectorAll<HTMLButtonElement>("[data-carril-paso]")];
+    const estado = () => botones.forEach((b) => (b.disabled = b.dataset.carrilPaso === "1" ? carril.scrollLeft + carril.clientWidth >= carril.scrollWidth - 4 : carril.scrollLeft <= 4));
+    botones.forEach((b) => b.addEventListener("click", () => carril.scrollBy({ left: Number(b.dataset.carrilPaso) * 368, behavior: "smooth" })));
+    carril.addEventListener("scroll", estado, { passive: true });
+    carril.addEventListener("filtrado", () => requestAnimationFrame(estado));
+    estado();
+  };
+  document.addEventListener("astro:page-load", iniciar);
+</script>

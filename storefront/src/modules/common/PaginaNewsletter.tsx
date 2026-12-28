@@ -48,7 +48,7 @@ export const PaginaNewsletter = ({ countryCode }: { countryCode: string }) => {
         {r.codigo && !r.usado ? (
           <>
             <p className="mt-4 text-[17px] text-suave">Tu código de {r.descuento} % para tu primera compra (de un solo uso). También te lo hemos mandado por email.</p>
-            <div className="mx-auto mt-8 flex max-w-md items-center justify-between gap-3 rounded-[3px] border border-dashed border-tinta/40 px-5 py-4">
+            <div className="mx-auto mt-8 flex max-w-md items-center justify-between gap-3 rounded-foto border border-dashed border-tinta/40 px-5 py-4">
               <span className="font-mono text-[24px] font-bold tracking-[0.12em]" data-codigo>{r.codigo}</span>
               <button type="button" className="text-sm underline" onClick={() => copiar(r.codigo!)}>
                 {copiado ? "Copiado" : "Copiar"}

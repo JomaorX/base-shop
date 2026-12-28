@@ -120,13 +120,13 @@ async function repasarRegalo(): Promise<void> {
   repasando = true;
   try {
     const v = version;
-    const { cambiado } = await medusaFetch<{ cambiado: boolean }>("/store/regalo", { method: "POST", body: { cesta: cart.id } });
-    if (cambiado) {
-      const { cart: nueva } = await medusaFetch<{ cart: StoreCart }>(`/store/carts/${cart.id}`, { query: { fields: CART_FIELDS } });
-      // Si la cesta ha cambiado mientras tanto, esa versión es más nueva: se repasa otra vez.
-      if (version === v) $cart.set(nueva);
-      else ultimoRepaso = "";
-    }
+    await medusaFetch("/store/regalo", { method: "POST", body: { cesta: cart.id } });
+    // Se recarga siempre: al añadir varios productos seguidos, el servidor puede haber puesto ya el
+    // regalo en un repaso anterior cuya cesta no llegamos a guardar.
+    const { cart: nueva } = await medusaFetch<{ cart: StoreCart }>(`/store/carts/${cart.id}`, { query: { fields: CART_FIELDS } });
+    // Si la cesta ha cambiado mientras tanto, esa versión es más nueva: se repasa otra vez.
+    if (version === v) $cart.set(nueva);
+    else ultimoRepaso = "";
   } catch {
   } finally {
     repasando = false;

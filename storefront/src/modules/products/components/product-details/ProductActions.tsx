@@ -47,6 +47,8 @@ interface Props {
   /** Envío gratis a partir de este importe (0: siempre gratis). */
   envioGratisDesde?: number;
   countryCode: string;
+  /** Selector de cantidad junto al botón. */
+  conCantidad?: boolean;
 }
 
 /** Formatos (250 ml, 1 L, 500 g…) de menor a mayor; el resto (tallas, colores) como vienen. */
@@ -60,13 +62,13 @@ const enBase = (v: string) => {
 const ordenarValores = <T extends { value: string }>(vals: T[]) =>
   vals.every((v) => enBase(v.value) !== null) ? [...vals].sort((a, b) => enBase(a.value)! - enBase(b.value)!) : vals;
 
-const precio = (v?: Variant) =>
+const precio = (v?: Variant, n = 1) =>
   v?.calculated_price?.calculated_amount != null
     ? convertToLocale({
-        amount: v.calculated_price.calculated_amount,
+        amount: Math.round(v.calculated_price.calculated_amount * n * 100) / 100,
         currencyCode: v.calculated_price.currency_code ?? "eur",
-        minimumFractionDigits: Number.isInteger(v.calculated_price.calculated_amount) ? 0 : 2,
-        maximumFractionDigits: Number.isInteger(v.calculated_price.calculated_amount) ? 0 : 2,
+        minimumFractionDigits: Number.isInteger(v.calculated_price.calculated_amount * n) ? 0 : 2,
+        maximumFractionDigits: Number.isInteger(v.calculated_price.calculated_amount * n) ? 0 : 2,
       })
     : "";
 
@@ -100,6 +102,7 @@ export const ProductActions = ({
   opcionPrincipal,
   parametro = "variante",
   enlaceGuia,
+  conCantidad,
 }: Props) => {
   const principal = options.find((o) => o.title === opcionPrincipal) ?? options[0];
   // Con varias opciones (color y talla), la talla la elige el cliente: no la damos por hecha.
@@ -133,6 +136,7 @@ export const ProductActions = ({
   const [grabar, setGrabar] = useState(false);
   const [grabado, setGrabado] = useState("");
   const [anadiendo, setAnadiendo] = useState(false);
+  const [cantidad, setCantidad] = useState(1);
   const [error, setError] = useState("");
   const [barra, setBarra] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
@@ -221,14 +225,15 @@ export const ProductActions = ({
     setAnadiendo(true);
     try {
       const metadata = grabar && personalizacion ? { [personalizacion.etiqueta]: grabado.trim() } : undefined;
-      await addToCart(variante.id, 1, metadata, {
+      await addToCart(variante.id, cantidad, metadata, {
         productId,
         productTitle: titulo,
         variantTitle: variante.title ?? "",
         thumbnail: miniaturas?.[0],
         precio: variante.calculated_price?.calculated_amount ?? 0,
       });
-      medir("AddToCart", { content_ids: [productId], value: variante.calculated_price?.calculated_amount ?? undefined });
+      medir("AddToCart", { content_ids: [productId], value: (variante.calculated_price?.calculated_amount ?? 0) * cantidad || undefined });
+      setCantidad(1);
     } catch {
       setError("No se pudo añadir a la cesta. Inténtalo de nuevo.");
     } finally {
@@ -336,10 +341,19 @@ export const ProductActions = ({
       )}
 
       <div>
-        <button ref={boton} type="button" onClick={anadir} disabled={!variante || !hayStock || anadiendo || cargando} className="btn-acento min-h-14 w-full justify-between px-7 text-[15.5px]">
-          <span>{textoBoton}</span>
-          {variante && <span className="tabular-nums">{precio(variante)}</span>}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          {conCantidad && (
+            <div className="flex items-center rounded-full bg-tinta/10 px-1.5" role="group" aria-label="Cantidad">
+              <button type="button" className="h-14 w-11 text-xl" onClick={() => setCantidad((n) => Math.max(1, n - 1))} aria-label="Quitar uno">−</button>
+              <span className="w-6 text-center font-medium tabular-nums" aria-live="polite">{cantidad}</span>
+              <button type="button" className="h-14 w-11 text-xl" onClick={() => setCantidad((n) => Math.min(9, stock > 0 ? stock : 9, n + 1))} aria-label="Añadir otro">+</button>
+            </div>
+          )}
+          <button ref={boton} type="button" onClick={anadir} disabled={!variante || !hayStock || anadiendo || cargando} className={clsx("btn-acento min-h-14 justify-between px-7 text-[15.5px]", conCantidad ? "flex-[1_1_240px]" : "w-full")}>
+            <span>{textoBoton}</span>
+            {variante && <span className="tabular-nums">{precio(variante, cantidad)}</span>}
+          </button>
+        </div>
         {variante && precioPorUnidad(variante.title, variante.calculated_price?.calculated_amount) && (
           <p className="mt-2 text-right text-[13px] text-suave" data-precio-unidad>
             {precioPorUnidad(variante.title, variante.calculated_price?.calculated_amount)} · IVA incluido
@@ -386,7 +400,7 @@ export const ProductActions = ({
       >
         <div className="envoltorio flex items-center gap-4 py-3">
           {miniatura && (
-            <span className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-[3px] sm:block" style={{ background: fondo }}>
+            <span className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-foto sm:block" style={{ background: fondo }}>
               <img src={miniatura} alt="" className="h-full w-full scale-110 object-contain" />
             </span>
           )}

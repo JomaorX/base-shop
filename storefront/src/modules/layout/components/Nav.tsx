@@ -29,6 +29,10 @@ interface NavProps {
   sets?: string;
   /** Título de la zona profesional, si la tienda la tiene. */
   profesionales?: string;
+  /** Aspecto «sombra»: cabecera en forma de píldora que flota sobre la página. */
+  flotante?: boolean;
+  /** La portada tiene las preguntas que montan una rutina: enlace en el menú. */
+  rutina?: boolean;
 }
 
 /** Logotipo de texto: el nombre en mayúsculas espaciadas, como en la esfera. */
@@ -42,7 +46,7 @@ const Flecha = ({ className = "h-4 w-4" }: { className?: string }) => (
   </svg>
 );
 
-export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaGamas, sets, profesionales }: NavProps) => {
+export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaGamas, sets, profesionales, flotante, rutina }: NavProps) => {
   const montado = useMontado();
   const total = useStore($cartItemCount);
   const count = montado ? total : 0;
@@ -116,17 +120,21 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
     cierre.current = window.setTimeout(() => setPanel(false), 140);
   };
 
+  const marca = (tam: string) =>
+    flotante ? <span className="font-titulos text-[29px] leading-none lg:text-[32px]">{nombre}</span> : <Marca nombre={nombre} className={tam} />;
+
   const enlace = "relative py-2 text-[14.5px] font-medium after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform hover:after:scale-x-100";
 
   return (
     <header
       className={clsx(
-        "sticky top-0 z-30 bg-fondo transition-shadow",
-        scroll || panel ? "shadow-[0_1px_0_var(--color-linea)]" : "",
+        "cabecera z-30 bg-fondo transition-shadow",
+        flotante ? "sticky top-3 mx-2.5 mt-2.5 rounded-full lg:mx-7 lg:mt-4" : "sticky top-0",
+        !flotante && (scroll || panel) ? "shadow-[0_1px_0_var(--color-linea)]" : "",
       )}
       onMouseLeave={cerrarPanel}
     >
-      <div className="envoltorio grid h-[72px] grid-cols-[1fr_auto_1fr] items-center lg:h-20">
+      <div className={clsx("grid grid-cols-[1fr_auto_1fr] items-center", flotante ? "h-14 px-5 lg:h-16 lg:px-7" : "envoltorio h-[72px] lg:h-20")}>
         {/* Izquierda */}
         <div className="flex items-center gap-8">
           <button
@@ -164,7 +172,12 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
                 {sets}
               </a>
             )}
-            <a href={`${c}#nosotros`} className={enlace} onMouseEnter={cerrarPanel}>
+            {rutina && (
+              <a href={`${c}#rutina`} className={enlace} onMouseEnter={cerrarPanel}>
+                Tu rutina
+              </a>
+            )}
+            <a href={`${c}#nosotros`} className={clsx(enlace, rutina && sets && "hidden xl:block")} onMouseEnter={cerrarPanel}>
               Nosotros
             </a>
           </nav>
@@ -172,7 +185,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
 
         {/* Centro */}
         <a href={c} className="text-tinta" aria-label={`${nombre}, inicio`}>
-          <Marca nombre={nombre} className="text-[21px] sm:text-[25px]" />
+          {marca("text-[21px] sm:text-[25px]")}
         </a>
 
         {/* Derecha */}
@@ -223,7 +236,8 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
         <div
           id="panel-gamas"
           className={clsx(
-            "absolute inset-x-0 top-full hidden border-t border-linea bg-fondo shadow-[0_24px_40px_-24px_rgba(0,0,0,0.18)] transition-[opacity,transform] duration-200 lg:block",
+            "absolute inset-x-0 hidden bg-fondo shadow-[0_24px_40px_-24px_rgba(0,0,0,0.18)] transition-[opacity,transform] duration-200 lg:block",
+            flotante ? "top-[calc(100%+8px)] overflow-hidden rounded-[34px] before:absolute before:inset-x-0 before:-top-2 before:h-2" : "top-full border-t border-linea",
             panel ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0",
           )}
           onMouseEnter={abrirPanel}
@@ -242,7 +256,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
               {gamas.map((g) => (
                 <li key={g.id}>
                   <a href={`${c}/${catalogo.ruta}?gama=${g.slug}`} className="group block" tabIndex={panel ? 0 : -1}>
-                    <div className="aspect-[4/3] overflow-hidden rounded-[3px]" style={{ background: g.fondo }}>
+                    <div className="aspect-[4/3] overflow-hidden rounded-foto" style={{ background: g.fondo }}>
                       {g.imagen && (
                         <img src={g.imagen} alt="" className="h-full w-full scale-[1.32] object-contain transition-transform duration-500 group-hover:scale-[1.4]" loading="lazy" />
                       )}
@@ -275,7 +289,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
         aria-hidden={!menu}
       >
         <div className="flex h-[72px] items-center justify-between px-5">
-          <Marca nombre={nombre} className="text-[21px]" />
+          {marca("text-[21px]")}
           <button type="button" onClick={() => setMenu(false)} className="-mr-2.5 flex h-11 w-11 items-center justify-center" aria-label="Cerrar menú" tabIndex={menu ? 0 : -1}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M6 6l12 12M18 6 6 18" />
@@ -288,7 +302,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
             {gamas.map((g) => (
               <li key={g.id}>
                 <a href={`${c}/${catalogo.ruta}?gama=${g.slug}`} onClick={() => setMenu(false)} className="block" tabIndex={menu ? 0 : -1}>
-                  <div className="aspect-square overflow-hidden rounded-[3px]" style={{ background: g.fondo }}>
+                  <div className="aspect-square overflow-hidden rounded-foto" style={{ background: g.fondo }}>
                     {g.imagen && <img src={g.imagen} alt="" className="h-full w-full scale-[1.25] object-contain" loading="lazy" />}
                   </div>
                   <p className="mt-2 font-titulos text-[22px] leading-none">{g.nombre}</p>
@@ -300,6 +314,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
           <ul className="mt-8 divide-y divide-linea border-y border-linea">
             {[
               { href: `${c}/${catalogo.ruta}`, texto: catalogo.todos },
+              ...(rutina ? [{ href: `${c}#rutina`, texto: "Tu rutina" }] : []),
               ...(sets ? [{ href: `${c}/crea-tu-set`, texto: sets }] : []),
               ...(profesionales ? [{ href: `${c}/profesionales`, texto: profesionales }] : []),
               ...(ESCAPARATE ? [] : [{ href: `${c}/cuenta`, texto: "Mi cuenta" }, { href: `${c}/mi-pedido`, texto: "Seguir mi pedido" }]),

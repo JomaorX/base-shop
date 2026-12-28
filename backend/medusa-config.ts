@@ -109,7 +109,7 @@ if (REDIS_URL && IS_PROD) {
  * solas para no tener que tocar STORE_CORS. En producción solo vale lo que diga el .env.
  */
 const conWebsLocales = (lista?: string) =>
-  IS_PROD ? lista! : [...new Set([...(lista ?? "").split(",").filter(Boolean), "http://localhost:8000", "http://localhost:8001", "http://localhost:8002"])].join(",")
+  IS_PROD ? lista! : [...new Set([...(lista ?? "").split(",").filter(Boolean), "http://localhost:8000", "http://localhost:8001", "http://localhost:8002", "http://localhost:8004"])].join(",")
 
 module.exports = defineConfig({
   projectConfig: {

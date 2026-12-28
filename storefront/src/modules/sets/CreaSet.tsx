@@ -142,7 +142,7 @@ export const CreaSet = ({ productos: normales, niveles: iniciales, sugeridos, gr
           <h2 className="text-[34px] leading-none">Sets ya pensados</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-3">
             {hechos.map((s) => (
-              <li key={s.nombre} className="flex flex-col rounded-[3px] bg-superficie p-5">
+              <li key={s.nombre} className="flex flex-col rounded-foto bg-superficie p-5">
                 <h3 className="font-titulos text-[26px] leading-none">{s.nombre}</h3>
                 <p className="mt-2 text-[14.5px] text-suave">{s.texto}</p>
                 <p className="mt-3 text-[14.5px]">{s.productos.map((h) => productos.find((p) => p.handle === h)!.titulo).join(", ")}</p>
@@ -172,7 +172,7 @@ export const CreaSet = ({ productos: normales, niveles: iniciales, sugeridos, gr
               const agotado = !(stock[v.id] > 0);
               return (
                 <li key={p.id} className="flex flex-col" data-producto-set={p.handle}>
-                  <a href={p.url} className="relative block aspect-square overflow-hidden rounded-[3px]" style={{ background: p.fondo }} tabIndex={-1} aria-hidden="true">
+                  <a href={p.url} className="relative block aspect-square overflow-hidden rounded-foto" style={{ background: p.fondo }} tabIndex={-1} aria-hidden="true">
                     {(v.imagen ?? p.imagen) && <img src={v.imagen ?? p.imagen} alt="" loading="lazy" width={640} height={640} className="absolute inset-0 h-full w-full scale-[1.12] object-contain" />}
                   </a>
                   {p.marca && <p className="etiqueta mt-4 text-[11px] text-suave">{p.marca}</p>}
@@ -200,8 +200,8 @@ export const CreaSet = ({ productos: normales, niveles: iniciales, sugeridos, gr
                   <p className="mt-3 font-medium tabular-nums">{eur(v.precio)}</p>
                   <div className="mt-auto pt-3">
                     {n === 0 ? (
-                      <button type="button" className="btn-borde min-h-11 w-full px-3" disabled={agotado} onClick={() => cambiar(v.id, 1)} aria-label={agotado ? `${p.titulo}, agotado` : `Añadir ${p.titulo} al set`}>
-                        {agotado ? "Agotado" : "Añadir al set"}
+                      <button type="button" className="btn-borde min-h-11 w-full px-3" disabled={agotado} onClick={() => cambiar(v.id, 1)} aria-label={agotado ? `${p.titulo}, agotado` : undefined}>
+                        {agotado ? "Agotado" : <span>Añadir<span className="sr-only"> {p.titulo}</span> al set</span>}
                       </button>
                     ) : (
                       <Cantidad n={n} titulo={p.titulo} max={stock[v.id]} cambiar={(d) => cambiar(v.id, d)} />
@@ -213,7 +213,7 @@ export const CreaSet = ({ productos: normales, niveles: iniciales, sugeridos, gr
           </ul>
         </div>
 
-        <aside id="tu-set" aria-label="Tu set" className="scroll-mt-28 rounded-[3px] bg-superficie p-6 lg:sticky lg:top-28">
+        <aside id="tu-set" aria-label="Tu set" className="scroll-mt-28 rounded-foto bg-superficie p-6 lg:sticky lg:top-28">
           <div className="flex items-baseline justify-between">
             <h2 className="text-[32px] leading-none">Tu set</h2>
             <span className="text-[14.5px] text-suave" data-set-cuenta>{plural(unidades)}</span>

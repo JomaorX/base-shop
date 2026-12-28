@@ -15,6 +15,7 @@
     "@fontsource/bricolage-grotesque": "^5.3.2",
     "@fontsource/instrument-sans": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/libre-caslon-display": "^6.0.0",
     "@hookform/resolvers": "^5.2.2",
     "@medusajs/js-sdk": "^2.13.1",
     "@nanostores/react": "^1.0.0",

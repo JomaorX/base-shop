@@ -73,7 +73,7 @@ export const ImageCarousel = ({ images, alt, fondo }: Props) => {
   return (
     <>
       <div
-        className="group relative overflow-hidden rounded-[3px]"
+        className="group relative overflow-hidden rounded-foto"
         style={{ background: fondo }}
         onTouchStart={(e) => (toque.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
@@ -116,7 +116,7 @@ export const ImageCarousel = ({ images, alt, fondo }: Props) => {
               onClick={() => setI(k)}
               aria-label={`Ver imagen ${k + 1}`}
               aria-current={k === i}
-              className={clsx("overflow-hidden rounded-[3px] border transition-colors", k === i ? "border-tinta" : "border-transparent hover:border-tinta/30")}
+              className={clsx("overflow-hidden rounded-foto border transition-colors", k === i ? "border-tinta" : "border-transparent hover:border-tinta/30")}
               style={{ background: fondo }}
             >
               <img src={img.thumb.src} width={img.thumb.width} height={img.thumb.height} alt="" className="aspect-square w-full object-contain" loading="lazy" />

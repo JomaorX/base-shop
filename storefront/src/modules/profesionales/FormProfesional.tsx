@@ -67,7 +67,7 @@ export const FormProfesional = ({ pais, catalogo }: { pais: string; catalogo: { 
   if (!listo) return <p className="text-suave">Cargando…</p>;
   if (pro?.estado === "aprobada")
     return (
-      <div role="status" className="rounded-[3px] bg-superficie p-6 lg:p-8">
+      <div role="status" className="rounded-foto bg-superficie p-6 lg:p-8">
         <h2 className="text-[34px] leading-none">Tu cuenta está activa</h2>
         <p className="mt-4 text-[15.5px] text-suave">Compras con precios de profesional como {pro.negocio}. Los verás en toda la tienda.</p>
         <a href={`/${pais}/${catalogo.ruta}`} className="btn-acento mt-6">{catalogo.texto}</a>
@@ -75,14 +75,14 @@ export const FormProfesional = ({ pais, catalogo }: { pais: string; catalogo: { 
     );
   if (pro?.estado === "pendiente")
     return (
-      <div role="status" className="rounded-[3px] bg-superficie p-6 lg:p-8">
+      <div role="status" className="rounded-foto bg-superficie p-6 lg:p-8">
         <h2 className="text-[34px] leading-none">Solicitud recibida</h2>
         <p className="mt-4 text-[15.5px] text-suave">Estamos revisando los datos de {pro.negocio}. Te escribimos por email en cuanto esté. Mientras tanto puedes comprar con los precios normales.</p>
       </div>
     );
 
   return (
-    <form onSubmit={enviar} noValidate className="space-y-4 rounded-[3px] bg-superficie p-6 lg:p-8">
+    <form onSubmit={enviar} noValidate className="space-y-4 rounded-foto bg-superficie p-6 lg:p-8">
       <h2 className="text-[34px] leading-none">Pide tu acceso</h2>
       {pro?.estado === "rechazada" && <p className="text-[14.5px] text-suave">No pudimos comprobar tu solicitud anterior. Revisa los datos y envíala otra vez.</p>}
       <div className="grid gap-4 pt-2 sm:grid-cols-2">

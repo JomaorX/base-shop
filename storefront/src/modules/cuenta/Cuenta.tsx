@@ -116,7 +116,7 @@ const Pedidos = () => {
           <button type="button" onClick={() => abrir(o.id)} className="flex w-full items-center gap-4 py-4 text-left hover:bg-superficie/60">
             <div className="flex -space-x-3">
               {o.miniaturas.map((m, i) => (
-                <img key={i} src={m} alt="" className="h-14 w-14 rounded-[3px] border-2 border-fondo bg-foto object-contain" loading="lazy" />
+                <img key={i} src={m} alt="" className="h-14 w-14 rounded-foto border-2 border-fondo bg-foto object-contain" loading="lazy" />
               ))}
             </div>
             <div className="min-w-0 flex-1">

@@ -1,0 +1,37 @@
+---
+import { Image } from "astro:assets";
+import type { ProductoRapido, Tarjeta } from "@lib/data/catalogo";
+import { BotonRapido } from "./BotonRapido";
+
+/** Tarjeta del aspecto «sombra»: foto de ambiente a sangre y botón «+» para añadir sin entrar en la ficha. */
+interface Props {
+  t: Tarjeta;
+  /** Si el producto tiene un solo formato, se puede añadir de un toque. */
+  rapido?: ProductoRapido;
+  priority?: boolean;
+  sizes?: string;
+}
+const { t, rapido, priority = false, sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" } = Astro.props;
+---
+
+<article class="sombra-tarjeta group flex h-full flex-col overflow-hidden" data-tarjeta>
+  <a href={t.url} class="relative block aspect-[1/1.08] overflow-hidden" style={`background:${t.fondo}`} tabindex="-1" aria-hidden="true">
+    {
+      t.imagen && (
+        <Image src={t.imagen} alt="" width={860} height={990} widths={[430, 640, 860]} sizes={sizes} format="webp" quality={80} loading={priority ? "eager" : "lazy"} class="h-full w-full object-cover object-[50%_60%] transition-transform duration-700 ease-out group-hover:scale-105" />
+      )
+    }
+    {t.etiqueta && <span class="absolute left-4 top-4 rounded-full bg-superficie px-3.5 py-1.5 text-[13px] font-medium">{t.etiqueta}</span>}
+  </a>
+  <div class="flex flex-1 flex-col px-6 pb-5 pt-5">
+    <h3 class="text-[28px]"><a href={t.url} class="hover:underline hover:decoration-1 hover:underline-offset-4">{t.titulo}</a></h3>
+    {t.subtitulo && <p class="mb-5 mt-1.5 text-[16px] leading-snug text-suave">{t.subtitulo}</p>}
+    <div class="mt-auto flex min-h-[52px] items-center justify-between gap-3">
+      <div class="leading-tight">
+        {t.precio && <p class="text-[21px] font-semibold tabular-nums" data-precios={t.precios}>{t.desde && <span class="text-[15px] font-normal text-suave">Desde </span>}{t.precio}</p>}
+        <p class="mt-0.5 text-[13.5px] text-suave">{[!t.desde && rapido?.variante.titulo, t.unidad].filter(Boolean).join(", ")}</p>
+      </div>
+      {rapido && !rapido.varios ? <BotonRapido client:idle p={rapido} /> : <a href={t.url} class="btn-borde min-h-11 px-5">Elegir</a>}
+    </div>
+  </div>
+</article>

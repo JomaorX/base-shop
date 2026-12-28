@@ -1,0 +1,63 @@
+/* Aspecto «sombra» (tienda.aspecto = "sombra"): tono medio, curvas grandes, cabecera y cesta
+   flotantes y fotos de ambiente a sangre. Los colores salen del tema de la tienda; aquí van las
+   formas y lo que cambia respecto al aspecto clásico. No afecta a las demás tiendas. */
+html[data-aspecto="sombra"] {
+  --t-radio-foto: 28px;
+  --sombra-tarjeta: 0 1px 0 rgb(255 255 255 / 0.4) inset, 0 22px 34px -24px rgb(58 28 24 / 0.6);
+  /* Papel claro para lo que flota: cabecera, menús y cesta. */
+  --papel: color-mix(in srgb, var(--t-superficie) 55%, #fff6ee);
+
+  /* Fotos de ambiente: llenan su marco en vez de flotar sobre un fondo. */
+  & .object-contain:not([role="dialog"] > img) { object-fit: cover; object-position: 50% 60%; scale: 1; }
+
+  /* Sobre un fondo medio, los textos «a medias» se leen mal: van a pleno color. */
+  & :is(.text-tinta\/70, .text-tinta\/75, .text-tinta\/80) { color: var(--color-suave); }
+  & :is(.text-oscuro-tinta\/50, .text-oscuro-tinta\/55, .text-oscuro-tinta\/60) { color: color-mix(in srgb, var(--color-oscuro-tinta) 82%, transparent); }
+  & :is(.text-red-700, .error) { color: #6d0a12; }
+
+  & .etiqueta { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }
+  & .rounded-md, & .campo { border-radius: 22px; }
+  & .campo { padding-inline: 20px; }
+  & .campo:not(.pie .campo) { background: color-mix(in srgb, var(--t-superficie) 45%, #fff6ee); }
+  & textarea.campo { border-radius: 26px; }
+
+  & :is(.cabecera, .cajon) { --color-fondo: var(--papel); }
+  & .cabecera { box-shadow: 0 16px 34px -18px rgb(35 14 12 / 0.6); }
+  & .cabecera nav[aria-label="Menú móvil"] { border-radius: 0 34px 34px 0; }
+  &[data-sobre-portada] .cabecera { margin-bottom: -72px; }
+
+  & .cajon { inset: 10px 10px auto auto; height: calc(100% - 20px); width: calc(100% - 20px); max-width: 440px; border-radius: 34px; overflow: hidden; }
+  & .cajon > :first-child { border: 0; padding-bottom: 8px; }
+  & .cajon li { border: 0; padding-bottom: 0; }
+  & .cajon-pie { margin: 0 10px 10px; padding: 20px; border: 0; border-radius: 26px; background: var(--color-superficie); }
+  & .cajon .rounded-foto { border-radius: 20px; }
+  & .cajon [role="progressbar"] { height: 8px; }
+  & .cajon [role="progressbar"] > * { background: var(--color-boton); }
+
+  & .pie { border-radius: 34px 34px 0 0; }
+  & nav[aria-label="Migas de pan"].envoltorio { padding-top: 40px; }
+  & #contenido:has(+ .pie) { margin-bottom: -1px; }
+
+  /* Tarjetas de texto (resumen del pago, avisos…) */
+  & .bg-superficie:is(section) { border-radius: 34px; margin-inline: 14px; }
+}
+@media (min-width: 1024px) {
+  html[data-aspecto="sombra"] {
+    & .cajon { inset: 16px 16px auto auto; height: calc(100% - 32px); }
+    &[data-sobre-portada] .cabecera { margin-bottom: -80px; }
+    & .pie { border-radius: 48px 48px 0 0; }
+  }
+}
+
+/* Piezas propias del aspecto */
+.sombra-tarjeta { background: var(--color-superficie); border-radius: 30px; box-shadow: var(--sombra-tarjeta); }
+.sombra-burdeos { background: radial-gradient(120% 150% at 100% 0, color-mix(in srgb, var(--color-boton) 72%, #f0b5b0), var(--color-boton) 58%); color: var(--color-boton-tinta); }
+.sombra-crema { background: var(--color-boton-tinta); color: var(--color-boton); }
+.sombra-crema:hover { background: #fff; }
+.sombra-mas { display: flex; flex: none; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 999px; background: var(--color-boton); color: var(--color-boton-tinta); transition: background-color .2s, transform .2s; }
+.sombra-mas:hover { background: color-mix(in srgb, var(--color-boton) 86%, #fff); }
+.sombra-mas:active { transform: scale(.96); }
+.sombra-mas:disabled { opacity: .5; }
+.sombra-punto { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 999px; background: radial-gradient(circle, #fff 0 6px, rgb(255 255 255 / .34) 6.5px 15px, transparent 15.5px); transition: transform .2s; }
+.sombra-punto:hover { transform: scale(1.22); }
+.sombra-marco { border-radius: 999px; padding: 12px; background: linear-gradient(140deg, #f3eeea, #8f8682 42%, #dcd6d2 60%, #7d7470); box-shadow: 0 44px 60px -30px rgb(45 20 16 / .7); }

@@ -159,6 +159,8 @@ Los códigos de bienvenida salen en **Promociones**, dentro de la campaña «New
 
 **Regalo por importe.** En **Promociones → Regalo por importe** eliges, para cada tienda, un producto y desde cuántos euros. Entra solo en la cesta a 0 €, gasta stock y sale en el pedido y el albarán. Si se agota, deja de regalarse. Para una muestra que no vendes: crea el producto, déjalo en borrador y elígelo ahí; no saldrá en la web.
 
+**Extras de la ficha.** También al final de la página de cada producto: medidores de 1 a 5 (fijación, brillo…), cómo se usa en pasos y con qué otros productos va bien (hasta dos). En la web, esos salen juntos para llevárselos de una vez, con el descuento de «Crea tu set».
+
 **Preguntas de un producto.** Al final de la página de cada producto, en **Preguntas frecuentes**. Salen en su ficha la próxima vez que publiques la web.
 
 **Lista de espera.** Con un producto agotado, la ficha deja apuntarse. En **Lista de espera** ves quién y a qué. Cuando repongas, pulsa **Avisar a los pendientes**.`,

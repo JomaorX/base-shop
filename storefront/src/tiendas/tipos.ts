@@ -5,6 +5,11 @@ export type Specs = Record<string, string | undefined>;
 
 export type ConfigTienda = {
   slug: string;
+  /**
+   * Aspecto de la web. «clasico» (por defecto): editorial, esquinas casi rectas y fotos de producto recortadas.
+   * «sombra»: tono medio, curvas grandes, cabecera flotante y fotos de ambiente a sangre (src/styles/sombra.css).
+   */
+  aspecto?: "clasico" | "sombra";
   /** Qué vende la tienda: las palabras que usa la web y la dirección del catálogo. */
   catalogo: {
     /** Dirección del catálogo: "relojes" → /es/relojes */
@@ -31,6 +36,8 @@ export type ConfigTienda = {
   imagenes: {
     portada: ImageMetadata;
     portadaAlt: string;
+    /** Aspecto «sombra»: la foto de portada para el móvil (vertical). */
+    portadaMovil?: ImageMetadata;
     /** Para compartir en redes (1200×630). */
     og: ImageMetadata;
     destacado?: ImageMetadata;
@@ -101,7 +108,22 @@ export type ConfigTienda = {
     botonSecundario?: string;
     /** Datos cortos bajo los botones. */
     datos?: string[];
+    /** Aspecto «sombra»: puntos sobre la foto (en % de la foto) que enseñan un producto y dejan añadirlo. Solo en ordenador. */
+    puntos?: { producto: string; x: number; y: number }[];
   };
+  /**
+   * Preguntas cortas que montan una rutina de productos (portada del aspecto «sombra»).
+   * En cada paso vale la primera opción cuyas condiciones («si») se cumplen; la última, sin «si», es la de por defecto.
+   */
+  rutina?: {
+    titulo: string;
+    texto: string;
+    resultado: string;
+    preguntas: { clave: string; texto: string; opciones: string[] }[];
+    pasos: { verbo: string; opciones: { si?: Record<string, string | string[]>; producto: string; como: string }[] }[];
+  };
+  /** Los locales de la tienda, si los tiene (portada del aspecto «sombra»). */
+  locales?: { titulo: string; texto: string; lista: { nombre: string; direccion: string; horario?: string; mapa?: string; foto?: ImageMetadata }[] };
   /** Frase grande centrada en la portada. */
   manifiesto?: { titulo: string; texto: string };
   /** Bloque «En detalle»: lo que lleva cada reloj. */

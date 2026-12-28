@@ -12,6 +12,9 @@ import Confianza from "@modules/common/Confianza.astro";
 import ImageCarouselWrapper from "@modules/products/components/product-details/image-carousel/ImageCarouselWrapper.astro";
 import { ProductActions } from "@modules/products/components/product-details/ProductActions";
 import TarjetaProducto from "@modules/products/components/tarjeta/TarjetaProducto.astro";
+import TarjetaSombra from "@modules/sombra/TarjetaSombra.astro";
+import { VaBienCon } from "@modules/products/components/product-details/VaBienCon";
+import { rapidosDe } from "@lib/data/catalogo";
 import { tienda } from "@tiendas";
 import { leerSpecs } from "@lib/utils/specs";
 
@@ -41,6 +44,12 @@ const meta = (product.metadata ?? {}) as {
   /** Marca del producto, si la tienda vende varias. */
   marca?: string;
   secciones?: unknown;
+  /** Barras de 1 a 5: [["Fijación", 4], ["Brillo", 1]]. */
+  medidores?: [string, number][];
+  /** «Cómo se usa» en pasos: [["Coge poca", "Lo que cabe en la uña…"]]. */
+  pasos_uso?: [string, string][];
+  /** Handles de los productos que van bien con este. */
+  combina?: string[];
   /** Ficha de cosmético (ver backend/src/lib/cosmetico.ts). */
   cosmetico?: Record<string, string>;
 };
@@ -62,6 +71,19 @@ const secciones = [
   // Las secciones sueltas, sin repetir las de la ficha de cosmético.
   ...((Array.isArray(meta.secciones) ? meta.secciones : []) as [string, string][]).filter(([t]) => !apartadosCosmetico.some(([x]) => x === t)),
 ];
+// Extras de la ficha (panel → producto → Extras de la ficha).
+const lista = <T,>(x: unknown) => (Array.isArray(x) ? x : []) as T[];
+const medidores = lista<[string, number]>(meta.medidores).filter((x) => x?.[0] && x[1] > 0);
+const pasosUso = lista<[string, string]>(meta.pasos_uso).filter((x) => x?.[0]);
+const rapidos = await Promise.all(
+  rapidosDe(todos, countryCode!)
+    .filter((r) => r.handle !== product.handle)
+    .map(async (r) => ({ ...r, imagen: r.imagen ? (await getImage({ src: r.imagen, width: 240, height: 276, format: "webp", quality: 76 })).src : undefined })),
+);
+const este = rapidosDe(todos.filter((p) => p.id === product.id), countryCode!)[0];
+const vaBien = lista<string>(meta.combina).map((h) => rapidos.find((r) => r.handle === h)).filter((r) => r !== undefined && r.variante.stock > 0) as typeof rapidos;
+const conjunto = este && vaBien.length ? [{ ...este, imagen: este.imagen ? (await getImage({ src: este.imagen, width: 240, height: 276, format: "webp", quality: 76 })).src : undefined }, ...vaBien] : [];
+const sombra = tienda.aspecto === "sombra";
 const chips = (tienda.ficha.chips?.(spec) ?? []).filter(Boolean) as string[];
 // Guía de tallas: solo si el producto tiene opción de talla.
 const guia = tienda.ficha.guiaTallas && product.options?.some((o) => /talla/i.test(o.title ?? "")) ? tienda.ficha.guiaTallas : undefined;
@@ -163,6 +185,21 @@ const jsonLd = preguntas.length
         )
       }
 
+      {
+        medidores.length > 0 && (
+          <ul class="mt-7 grid gap-3 text-[15.5px]" data-medidores>
+            {medidores.map(([k, n]) => (
+              <li class="grid grid-cols-[84px_minmax(0,240px)] items-center gap-x-5">
+                <span>{k}</span>
+                <span class="grid grid-cols-5 gap-[5px]" aria-label={`${n} de 5`} role="img">
+                  {[1, 2, 3, 4, 5].map((i) => <span class:list={["h-2 rounded-full", i <= n ? "bg-boton" : "bg-tinta/20"]} />)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
       {meta.edicion && <p class="mt-5 inline-block rounded-full border border-tinta px-3.5 py-1.5 text-[13px] font-medium">{meta.edicion}</p>}
 
       <div class="mt-8 border-t border-linea pt-7">
@@ -185,6 +222,7 @@ const jsonLd = preguntas.length
           transito={tienda.envios.transito}
           envioGratisDesde={gratisDesde}
           countryCode={countryCode!}
+          conCantidad={sombra}
         />
       </div>
 
@@ -243,6 +281,31 @@ const jsonLd = preguntas.length
       </div>
     </div>
   </div>
+
+  {
+    pasosUso.length > 0 && (
+      <section class="envoltorio pb-20 pt-6 lg:pb-24" data-pasos-uso>
+        <h2 class="mb-9 text-[clamp(38px,4.6vw,64px)]">Cómo se usa</h2>
+        <ol class="grid gap-5 md:grid-cols-3">
+          {pasosUso.map(([t, d], i) => (
+            <li class:list={[sombra ? "sombra-tarjeta p-8" : "border-t border-tinta pt-6"]}>
+              <span class="flex h-14 w-14 items-center justify-center rounded-full bg-boton font-titulos text-[28px] leading-none text-boton-tinta">{i + 1}</span>
+              <h3 class="mt-6 text-[29px]">{t}</h3>
+              <p class="mt-2.5 text-[16px] leading-relaxed text-suave">{d}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
+
+  {
+    conjunto.length > 1 && (
+      <section class:list={["pb-20 lg:pb-24", sombra ? "px-2.5 lg:px-3.5" : "envoltorio"]}>
+        <VaBienCon client:idle productos={conjunto} niveles={tienda.sets?.niveles ?? []} />
+      </section>
+    )
+  }
 
   <!-- Ficha técnica -->
   {
@@ -321,13 +384,13 @@ const jsonLd = preguntas.length
     otros.length > 0 && (
       <section class="envoltorio py-20 lg:py-24">
         <div class="mb-10 flex flex-wrap items-end justify-between gap-4">
-          <h2 class="text-[clamp(36px,4.2vw,56px)]">Descubre otras gamas</h2>
+          <h2 class="text-[clamp(36px,4.2vw,56px)]">{sombra ? `Otros ${tienda.catalogo.plural}` : "Descubre otras gamas"}</h2>
           <a href={`${c}/${ruta}`} class="enlace-flecha">Ver {tienda.catalogo.todos.toLowerCase()}</a>
         </div>
-        <ul class="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4">
+        <ul class:list={["grid", sombra ? "gap-5 sm:grid-cols-2 xl:grid-cols-4" : "grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4"]}>
           {otros.map((t) => (
             <li>
-              <TarjetaProducto t={t} />
+              {sombra ? <TarjetaSombra t={t} rapido={rapidos.find((r) => r.handle === t.handle)} sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw" /> : <TarjetaProducto t={t} />}
             </li>
           ))}
         </ul>
