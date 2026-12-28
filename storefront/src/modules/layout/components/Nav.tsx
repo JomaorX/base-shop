@@ -27,6 +27,8 @@ interface NavProps {
   lemaGamas?: string;
   /** Título de la página «Crea tu set», si la tienda la tiene. */
   sets?: string;
+  /** Título de la zona profesional, si la tienda la tiene. */
+  profesionales?: string;
 }
 
 /** Logotipo de texto: el nombre en mayúsculas espaciadas, como en la esfera. */
@@ -40,7 +42,7 @@ const Flecha = ({ className = "h-4 w-4" }: { className?: string }) => (
   </svg>
 );
 
-export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaGamas, sets }: NavProps) => {
+export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaGamas, sets, profesionales }: NavProps) => {
   const montado = useMontado();
   const total = useStore($cartItemCount);
   const count = montado ? total : 0;
@@ -175,6 +177,11 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
 
         {/* Derecha */}
         <div className="flex items-center justify-end gap-1 lg:gap-7">
+          {profesionales && (
+            <a href={`${c}/profesionales`} className={clsx(enlace, "hidden xl:block")}>
+              {profesionales}
+            </a>
+          )}
           <a href={`${c}#preguntas`} className={clsx(enlace, "hidden lg:block")}>
             Ayuda
           </a>
@@ -294,6 +301,7 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
             {[
               { href: `${c}/${catalogo.ruta}`, texto: catalogo.todos },
               ...(sets ? [{ href: `${c}/crea-tu-set`, texto: sets }] : []),
+              ...(profesionales ? [{ href: `${c}/profesionales`, texto: profesionales }] : []),
               ...(ESCAPARATE ? [] : [{ href: `${c}/cuenta`, texto: "Mi cuenta" }, { href: `${c}/mi-pedido`, texto: "Seguir mi pedido" }]),
               { href: `${c}#nosotros`, texto: "Nosotros" },
               { href: `${c}#preguntas`, texto: "Preguntas frecuentes" },

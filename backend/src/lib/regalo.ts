@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, getVariantAvailability, MedusaError, Modules } from "@medusajs/framework/utils"
 import { addToCartWorkflow, deleteLineItemsWorkflow } from "@medusajs/medusa/core-flows"
+import { esProfesional } from "./profesionales"
 
 /**
  * Regalo por importe: a partir de X € en la cesta entra solo un producto a 0 €.
@@ -70,14 +71,16 @@ export async function sincronizarRegalo(container: MedusaContainer, cartId: stri
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [cart] } = await query.graph({
     entity: "cart",
-    fields: ["id", "sales_channel_id", "completed_at", "item_total", "items.id", "items.variant_id", "items.quantity", "items.unit_price", "items.metadata"],
+    fields: ["id", "sales_channel_id", "customer_id", "completed_at", "item_total", "items.id", "items.variant_id", "items.quantity", "items.unit_price", "items.metadata"],
     filters: { id: cartId },
   })
   if (!cart || cart.completed_at || !cart.sales_channel_id) return false
   const puestos = ((cart.items ?? []) as any[]).filter(esRegalo)
   const regalo = await regaloDe(container, cart.sales_channel_id)
   // item_total ya lleva los descuentos: cuenta lo que el cliente paga por los productos.
-  const toca = Boolean(regalo?.disponible) && Math.round(Number((cart as any).item_total) * 100) >= Math.round(regalo!.desde * 100)
+  // Con precios de profesional no hay regalo.
+  const pro = regalo ? await esProfesional(container, cart.sales_channel_id, cart.customer_id) : false
+  const toca = !pro && Boolean(regalo?.disponible) && Math.round(Number((cart as any).item_total) * 100) >= Math.round(regalo!.desde * 100)
 
   const bueno = toca && puestos.find((i) => i.variant_id === regalo!.variante && Number(i.quantity) === 1 && Number(i.unit_price) === 0)
   const sobran = puestos.filter((i) => i !== bueno)

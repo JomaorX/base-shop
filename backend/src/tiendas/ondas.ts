@@ -28,6 +28,7 @@ const ondas: DefinicionTienda = {
     { unidades: 3, porcentaje: 10 },
     { unidades: 5, porcentaje: 15 },
   ],
+  profesionales: { descuento: 40 },
   regalo: { desde: 50, sku: "RAIZ-MUE-50ML" },
   descripcion: "Productos profesionales de peluquería para cuidar el pelo en casa.",
   marca: {

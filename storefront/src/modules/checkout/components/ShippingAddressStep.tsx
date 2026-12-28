@@ -1,3 +1,4 @@
+import { cargarProfesional } from "@lib/profesional";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { updateCartAddress } from "@lib/stores/cart";
 import { cargarCliente } from "@lib/cuenta";
@@ -276,7 +277,7 @@ export const ShippingAddressStep = ({
     const shipping = cart.shipping_address;
     if (!shipping?.first_name) {
       // Sin dirección en la cesta: si tiene cuenta, rellenamos con sus datos y su dirección guardada.
-      cargarCliente().then((c) => {
+      Promise.all([cargarCliente(), cargarProfesional()]).then(([c, pro]) => {
         if (!c) return;
         const a = c.addresses?.find((x) => x.is_default_shipping) ?? c.addresses?.[0];
         reset({
@@ -285,9 +286,10 @@ export const ShippingAddressStep = ({
           billingSameAsShipping: true,
           shipping: a ? mapAddress(a as any) : { ...EMPTY_ADDRESS, firstName: c.first_name ?? "", lastName: c.last_name ?? "", country: countryCode },
           billing: { ...EMPTY_ADDRESS },
-          quiereFactura: false,
-          facturaNombre: "",
-          facturaNif: "",
+          // Un profesional lleva siempre factura con los datos de su negocio.
+          quiereFactura: pro?.estado === "aprobada",
+          facturaNombre: pro?.estado === "aprobada" ? (pro.negocio ?? "") : "",
+          facturaNif: pro?.estado === "aprobada" ? (pro.nif ?? "") : "",
         });
       });
       return;

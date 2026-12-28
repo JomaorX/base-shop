@@ -79,6 +79,8 @@ export type DefinicionTienda = {
   sets?: { unidades: number; porcentaje: number }[]
   /** Regalo a partir de un importe, por SKU. Luego se cambia en el panel → Regalo por importe. */
   regalo?: { desde: number; sku: string }
+  /** Zona profesional: descuento inicial sobre el precio normal. Luego se cambia en el panel → Profesionales. */
+  profesionales?: { descuento: number }
   gamas?: GamaTienda[]
   productos: ProductoTienda[]
 }

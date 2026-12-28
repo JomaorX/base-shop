@@ -1,18 +1,21 @@
 import { Modules } from "@medusajs/framework/utils"
 import { StepResponse } from "@medusajs/framework/workflows-sdk"
 import { updateCartPromotionsWorkflow } from "@medusajs/medusa/core-flows"
+import { esProfesional } from "../../lib/profesionales"
 import { esRegalo } from "../../lib/regalo"
 import { esCodigoSet, nivelesDe, nivelPara } from "../../lib/sets"
 
 /**
  * Antes de calcular los descuentos de una cesta, dice qué nivel de set le toca («nivel_set»).
  * Las promociones SET-… solo se aplican si coincide. Con un código puesto a mano no toca ninguno:
- * los descuentos no se suman (la web se queda con el mejor de los dos).
+ * los descuentos no se suman (la web se queda con el mejor de los dos). A los profesionales tampoco.
  */
 updateCartPromotionsWorkflow.hooks.setPromotionContext(async ({ cart, action, promo_codes }, { container }) => {
-  const ninguno = new StepResponse({ nivel_set: "ninguno" })
   const canal = (cart as any)?.sales_channel_id
-  if (!canal) return ninguno
+  // Los códigos con la regla «profesional = false» (los de la newsletter) no valen con precios de profesional.
+  const pro = await esProfesional(container, canal, (cart as any)?.customer_id ?? (cart as any)?.customer?.id)
+  const ninguno = new StepResponse({ nivel_set: "ninguno", profesional: String(pro) })
+  if (!canal || pro) return ninguno
   const niveles = await nivelesDe(container, canal)
   if (!niveles.length) return ninguno
 
@@ -26,5 +29,5 @@ updateCartPromotionsWorkflow.hooks.setPromotionContext(async ({ cart, action, pr
   }
 
   const unidades = (((cart as any).items ?? []) as any[]).reduce((n, i) => n + (esRegalo(i) ? 0 : Number(i?.quantity ?? 0)), 0)
-  return new StepResponse({ nivel_set: nivelPara(niveles, unidades)?.codigo ?? "ninguno" })
+  return new StepResponse({ nivel_set: nivelPara(niveles, unidades)?.codigo ?? "ninguno", profesional: "false" })
 })

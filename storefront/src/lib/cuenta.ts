@@ -1,7 +1,8 @@
 import { sdk } from "@lib/sdk";
 import type { HttpTypes } from "@medusajs/types";
 import { atom } from "nanostores";
-import { $cart } from "@lib/stores/cart";
+import { $cart, olvidarCesta, recargarCesta } from "@lib/stores/cart";
+import { $profesional, cargarProfesional, olvidarProfesional } from "@lib/profesional";
 
 /** Cliente con sesión iniciada (null si no hay sesión; undefined mientras se comprueba). */
 export const $cliente = atom<HttpTypes.StoreCustomer | null | undefined>(undefined);
@@ -35,8 +36,8 @@ async function asociarCesta() {
   const cart = $cart.get();
   if (!cart?.id) return;
   try {
-    const { cart: c } = await sdk.store.cart.transferCart(cart.id);
-    $cart.set({ ...cart, ...c });
+    await sdk.store.cart.transferCart(cart.id);
+    await recargarCesta();
   } catch {}
 }
 
@@ -49,6 +50,7 @@ export async function entrar(email: string, password: string) {
   }
   await cargarCliente();
   await asociarCesta();
+  void cargarProfesional();
 }
 
 export async function registrar(d: { nombre: string; apellidos: string; email: string; password: string }) {
@@ -66,6 +68,9 @@ export async function salir() {
     await sdk.auth.logout();
   } catch {}
   $cliente.set(null);
+  // La cesta de un profesional lleva sus precios: no se queda para quien venga después.
+  if ($profesional.get()) olvidarCesta();
+  olvidarProfesional();
 }
 
 export async function pedirRestablecer(email: string) {

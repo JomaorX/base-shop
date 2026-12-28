@@ -2,6 +2,7 @@ import { ESCAPARATE } from "@lib/escaparate";
 import { medusaFetch } from "@lib/medusa";
 import { descuentoVisible, nivelActual, nivelSiguiente, nombreCodigo, type Nivel } from "@lib/sets";
 import { $avisoCesta, $cart, $isCartSidebarOpen, $nivelesSet, $regalo, closeCartSidebar, removeFromCart, updateLineItemQuantity } from "@lib/stores/cart";
+import { useProfesional } from "@lib/hooks/useProfesional";
 import { esRegalo, unidadesDe, type Regalo } from "@lib/regalo";
 import { convertToLocale } from "@lib/utils/money";
 import { LineaCesta } from "@modules/common/LineaCesta";
@@ -70,7 +71,10 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets, regaloDe
     return () => document.removeEventListener("astro:before-swap", closeCartSidebar);
   }, []);
 
-  const niveles = useStore($nivelesSet);
+  // A los precios de profesional no se les suman ni el set ni el regalo.
+  const pro = useProfesional();
+  const nivelesTienda = useStore($nivelesSet);
+  const niveles = pro ? [] : nivelesTienda;
   const aviso = useStore($avisoCesta);
   useEffect(() => {
     if (regaloDemo) $regalo.set(regaloDemo);
@@ -87,9 +91,11 @@ export const CartSidebar = ({ countryCode, catalogo, gratisDesde, sets, regaloDe
   }, [abierto]);
 
   const moneda = cart?.currency_code || "eur";
-  const items = cart?.items ?? [];
+  // Siempre en el orden en que se añadieron, con el regalo al final.
+  const items = [...(cart?.items ?? [])].sort((a, b) => Number(esRegalo(a)) - Number(esRegalo(b)) || String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")));
   const unidades = unidadesDe(cart);
-  const regalo = useStore($regalo);
+  const regaloTienda = useStore($regalo);
+  const regalo = pro ? null : regaloTienda;
   const faltaRegalo = regalo ? Math.round((regalo.desde - (cart?.item_total ?? 0)) * 100) / 100 : 0;
   const codigos: string[] = ((cart as any)?.promotions ?? []).map((p: any) => p.code).filter(Boolean);
   const nivel = nivelActual(niveles, unidades);

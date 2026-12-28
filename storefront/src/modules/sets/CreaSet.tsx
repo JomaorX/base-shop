@@ -1,4 +1,5 @@
 import { ESCAPARATE } from "@lib/escaparate";
+import { useProfesional } from "@lib/hooks/useProfesional";
 import { medusaFetch } from "@lib/medusa";
 import { centimos, descuentoVisible, nivelActual, nivelSiguiente, type Nivel, type ProductoSet } from "@lib/sets";
 import { anadirVarios } from "@lib/stores/cart";
@@ -16,8 +17,15 @@ const eur = (amount: number) => convertToLocale({ amount, currencyCode: "eur" })
 const plural = (n: number) => `${n} ${n === 1 ? "producto" : "productos"}`;
 
 /** Monta un set eligiendo productos: el resumen enseña el descuento que hará el servidor en la cesta. */
-export const CreaSet = ({ productos, niveles: iniciales, sugeridos, gratisDesde }: Props) => {
-  const [niveles, setNiveles] = useState(iniciales);
+export const CreaSet = ({ productos: normales, niveles: iniciales, sugeridos, gratisDesde }: Props) => {
+  // Un profesional ve sus precios y no tiene descuento por set.
+  const pro = useProfesional();
+  const productos = useMemo(
+    () => (pro ? normales.map((p) => ({ ...p, variantes: p.variantes.map((v) => ({ ...v, precio: Math.min(v.precio, pro.precios[v.id] ?? v.precio) })) })) : normales),
+    [normales, pro],
+  );
+  const [nivelesTienda, setNiveles] = useState(iniciales);
+  const niveles = pro ? [] : nivelesTienda;
   const [stock, setStock] = useState<Record<string, number>>(() => Object.fromEntries(productos.flatMap((p) => p.variantes.map((v) => [v.id, v.stock]))));
   /** Unidades elegidas por variante, en el orden en que se añaden. */
   const [set, setSet] = useState<Record<string, number>>({});
@@ -245,7 +253,7 @@ export const CreaSet = ({ productos, niveles: iniciales, sugeridos, gratisDesde 
           </dl>
           <div className="mt-5">{botonAnadir}</div>
           {error && <p className="mt-3 text-[14px] text-red-700" role="alert">{error}</p>}
-          <p className="mt-3 text-[13px] text-suave">El descuento se aplica solo en la cesta. No se suma a otros códigos.</p>
+          <p className="mt-3 text-[13px] text-suave">{pro ? "Con precios de profesional no hay descuento por set." : "El descuento se aplica solo en la cesta. No se suma a otros códigos."}</p>
         </aside>
       </div>
 

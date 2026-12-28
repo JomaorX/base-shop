@@ -1,4 +1,5 @@
 ---
+import { PreciosProfesionales } from "@modules/profesionales/PreciosProfesionales";
 import { ESCAPARATE } from "@lib/escaparate";
 import { getRegion } from "@lib/data/regions";
 import { tienda } from "@tiendas";
@@ -150,6 +151,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
         </div>
       )
     }
+    {tienda.profesionales && !ESCAPARATE && <PreciosProfesionales client:idle />}
     <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-superficie focus:px-4 focus:py-2">
       Saltar al contenido
     </a>
@@ -171,7 +173,7 @@ const backend = import.meta.env.PUBLIC_MEDUSA_BACKEND_URL;
         </aside>
       )
     }
-    <Nav client:idle countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} sets={tienda.sets?.titulo} />
+    <Nav client:idle countryCode={countryCode} regionId={regionId} nombre={tienda.nombre} gamas={gamas} catalogo={catalogo} lemaGamas={tienda.textosPortada?.menu} sets={tienda.sets?.titulo} profesionales={tienda.profesionales?.titulo} />
     <main id="contenido" class="flex-1">
       <slot />
     </main>

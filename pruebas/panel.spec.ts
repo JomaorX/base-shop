@@ -365,6 +365,7 @@ test("regalo por importe y preguntas de un producto, desde el panel", async ({ p
     await faq.getByLabel("Respuesta 1").fill("No, con dos gotas.");
     if (process.env.CAPTURAS) await faq.screenshot({ path: `${process.env.CAPTURAS}/faq.png` });
     await faq.getByRole("button", { name: "Guardar" }).click();
+    await expect(faq.getByRole("button", { name: "Editar" })).toBeVisible();
     await expect(faq.getByText("No, con dos gotas.")).toBeVisible();
     const { product } = await (await request.get(`${BACKEND}/admin/products/${products[0].id}?fields=id,metadata`, { headers })).json();
     expect(product.metadata.preguntas).toEqual([{ p: "¿Engrasa?", r: "No, con dos gotas." }]);

@@ -9,6 +9,8 @@ const TIPOS = [
   { id: "resena", nombre: "Pedir opinión" },
   { id: "newsletter-confirmar", nombre: "Newsletter: confirmar email" },
   { id: "newsletter-bienvenida", nombre: "Newsletter: código de bienvenida" },
+  { id: "profesional-aprobado", nombre: "Profesionales: cuenta aprobada" },
+  { id: "profesional-rechazado", nombre: "Profesionales: solicitud rechazada" },
 ]
 
 /** Vista previa de los emails que reciben los clientes, con datos reales de la tienda. */

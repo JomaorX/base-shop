@@ -46,6 +46,8 @@ export type Tarjeta = {
   imagen?: string;
   hover?: string;
   precio?: string;
+  /** JSON [["variante", precio]], solo en tiendas con zona profesional. */
+  precios?: string;
   stock: number;
   etiqueta?: string;
   opiniones?: Opiniones;
@@ -107,6 +109,10 @@ export const valorPrincipal = (p: HttpTypes.StoreProduct, v: any): string => {
 export const urlProducto = (countryCode: string, handle: string, valor?: string) =>
   `/${countryCode}/producto/${handle}` + (valor ? `?${tienda.catalogo.parametro}=${encodeURIComponent(valor)}` : "");
 
+/** Precio normal de cada variante, para que la web los cambie por los de un profesional con sesión. */
+export const preciosDe = (vs: any[]): string =>
+  JSON.stringify(vs.filter((v) => v.calculated_price?.calculated_amount != null).map((v) => [v.id, v.calculated_price.calculated_amount]));
+
 export const tarjetasDe = (productos: HttpTypes.StoreProduct[], countryCode: string, opiniones: Record<string, Opiniones> = {}): Tarjeta[] =>
   productos.flatMap((p) => {
     const meta = (p.metadata ?? {}) as Meta;
@@ -145,6 +151,7 @@ export const tarjetasDe = (productos: HttpTypes.StoreProduct[], countryCode: str
         imagen: (idx !== undefined ? imgs[idx]?.url : undefined) ?? p.thumbnail ?? imgs[0]?.url,
         hover: extra,
         precio: precio(masBarata),
+        precios: tienda.profesionales ? preciosDe(vs) : undefined,
         stock: vs.reduce((t, v) => t + Math.max(0, v.inventory_quantity ?? 0), 0),
         etiqueta: meta.etiqueta,
         opiniones: opiniones[p.id!],

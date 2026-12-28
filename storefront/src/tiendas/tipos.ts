@@ -126,6 +126,8 @@ export type ConfigTienda = {
   };
   /** Regalo por importe del escaparate, que no tiene backend. En la tienda real manda el panel → Regalo por importe. */
   regalo?: { desde: number; titulo: string; variante: string; imagen: ImageMetadata };
+  /** Zona profesional (/profesionales): cuentas de negocio con sus precios. Se aprueban y se ponen los precios en el panel → Profesionales. */
+  profesionales?: { titulo: string; texto: string; ventajas: { titulo: string; texto: string }[] };
   contacto: { email: string; instagram?: string; tiktok?: string };
   legal: { titular: string; nif: string; direccion: string; email: string };
   envios: {

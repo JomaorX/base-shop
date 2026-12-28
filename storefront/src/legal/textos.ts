@@ -83,6 +83,16 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
             "Si te apuntas a la newsletter, te mandamos un email para confirmar que la dirección es tuya. Al confirmar te escribimos con novedades y ofertas de la tienda y, si hay código de bienvenida, te lo enviamos. La base legal es tu consentimiento. Cada email lleva un enlace para darte de baja, y también puedes pedirlo respondiendo a cualquiera de nuestros emails. Guardamos tu email mientras sigas suscrito.",
           ],
         },
+        ...(t.profesionales
+          ? [
+              {
+                h: "Cuentas profesionales",
+                p: [
+                  "Si pides una cuenta profesional, usamos los datos de tu negocio (nombre, NIF, teléfono, ciudad y, si la das, tu web o red social) para comprobar tu actividad, aplicarte tus precios y hacerte las facturas. La base legal son las medidas previas al contrato que nos pides y el propio contrato. Los guardamos mientras tengas la cuenta; los de las facturas, el tiempo que marca la ley.",
+                ],
+              },
+            ]
+          : []),
         {
           h: "Lista de espera",
           p: [

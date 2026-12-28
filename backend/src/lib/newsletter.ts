@@ -111,7 +111,10 @@ export async function crearCodigo(container: MedusaContainer, canal: string) {
               limit: 1,
               campaign_id,
               application_method: { type: "percentage", target_type: "order", allocation: "across", value: d },
-              rules: [{ attribute: "sales_channel_id", operator: "eq", values: [canal] }],
+              rules: [
+                { attribute: "sales_channel_id", operator: "eq", values: [canal] },
+                { attribute: "profesional", operator: "eq", values: ["false"] },
+              ],
             } as any,
           ],
         },

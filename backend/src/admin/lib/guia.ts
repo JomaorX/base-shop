@@ -18,7 +18,7 @@ El menú de la izquierda va por grupos: al entrar en uno se despliegan sus pági
 | Pedidos | Devoluciones (y cancelaciones) y Facturas |
 | Productos | Colecciones, Categorías, Stock bajo, Importar productos, Reseñas y Lista de espera |
 | Inventario | Stock por almacén y reservas |
-| Clientes | Grupos de clientes, Cestas abandonadas y Newsletter |
+| Clientes | Grupos de clientes, Cestas abandonadas, Newsletter y Profesionales |
 | Promociones | Códigos de descuento, campañas, Crea tu set y Regalo por importe |
 | Números | Ventas, pedidos, ticket medio y lo más vendido |
 
@@ -162,6 +162,22 @@ Los códigos de bienvenida salen en **Promociones**, dentro de la campaña «New
 **Preguntas de un producto.** Al final de la página de cada producto, en **Preguntas frecuentes**. Salen en su ficha la próxima vez que publiques la web.
 
 **Lista de espera.** Con un producto agotado, la ficha deja apuntarse. En **Lista de espera** ves quién y a qué. Cuando repongas, pulsa **Avisar a los pendientes**.`,
+  },
+  {
+    id: "profesionales",
+    titulo: "Profesionales",
+    enlace: { texto: "Ir a Profesionales", ruta: "/profesionales" },
+    texto: `Negocios que compran con sus propios precios, como las peluquerías.
+
+1. Piden el acceso en la web, en **/profesionales**, con su NIF. Te llega un email.
+2. En **Clientes → Profesionales** revisas los datos y pulsas **Aprobar** o **Rechazar**. Les avisamos por email.
+3. Al entrar con su cuenta ven sus precios en toda la tienda, y la factura sale con su NIF.
+
+**Precios.** En la misma página, **Ver precios**: un descuento para todos o uno a uno. Cuando añadas productos nuevos, vuelve aquí: hasta que les pongas precio profesional se cobran a precio normal.
+
+**Retirar** quita los precios a un cliente; el interruptor de la tienda los apaga para todos sin borrar nada.
+
+No se juntan con Crea tu set, el regalo ni el código de la newsletter. Un código que crees tú a mano sí se les aplica.`,
   },
   {
     id: "numeros",

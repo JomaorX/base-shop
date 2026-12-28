@@ -1,5 +1,6 @@
 import { medusaFetch } from "@lib/medusa";
 import { precioPorUnidad } from "@lib/utils/precio-unidad";
+import { useProfesional } from "@lib/hooks/useProfesional";
 import { addToCart } from "@lib/stores/cart";
 import { isProductInStock } from "@lib/utils/is-product-in-stock";
 import { convertToLocale } from "@lib/utils/money";
@@ -104,7 +105,20 @@ export const ProductActions = ({
   // Con varias opciones (color y talla), la talla la elige el cliente: no la damos por hecha.
   const variasOpciones = options.length > 1;
   const montado = useMontado();
-  const [variants, setVariants] = useState<Variant[]>(inicial);
+  const [normales, setVariants] = useState<Variant[]>(inicial);
+  // Un profesional con sesión ve sus precios.
+  const pro = useProfesional();
+  const variants = useMemo<Variant[]>(
+    () =>
+      pro
+        ? normales.map((v) => {
+            const suyo = pro.precios[v.id];
+            const normal = v.calculated_price?.calculated_amount;
+            return suyo !== undefined && normal != null && suyo < normal ? { ...v, calculated_price: { ...v.calculated_price!, calculated_amount: suyo } } : v;
+          })
+        : normales,
+    [normales, pro],
+  );
   const [cargando, setCargando] = useState(true);
   const valoresDe = (v?: Variant) => Object.fromEntries((v?.options ?? []).map((o) => [o.option_id!, o.id]));
   const [seleccion, setSeleccion] = useState<Record<string, string>>(() => {

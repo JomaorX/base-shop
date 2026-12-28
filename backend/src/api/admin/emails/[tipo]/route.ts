@@ -1,3 +1,4 @@
+import { emailDecisionPro } from "../../../../lib/profesionales"
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { emailCestaAbandonada, emailPedidoConfirmado, emailPedidoEnviado, emailPideResena } from "../../../../lib/emails"
@@ -44,6 +45,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         const { data } = await query.graph({ entity: "sales_channel", fields: ["id"], pagination: { take: 1 } })
         const ejemplo = { email: "cliente@ejemplo.com", sales_channel_id: (data[0] as any)?.id, token: "ejemplo", codigo: descuentoNewsletter() ? "HOLA-EJ3MPL" : null }
         email = req.params.tipo === "newsletter-confirmar" ? await emailConfirmarNewsletter(req.scope, ejemplo) : await emailBienvenidaNewsletter(req.scope, ejemplo)
+        break
+      }
+      case "profesional-aprobado":
+      case "profesional-rechazado": {
+        const { data } = await query.graph({ entity: "sales_channel", fields: ["id"], pagination: { take: 1 } })
+        email = await emailDecisionPro(req.scope, { email: "peluqueria@ejemplo.com", negocio: "Peluquería Ejemplo", sales_channel_id: (data[0] as any)?.id }, req.params.tipo === "profesional-aprobado")
         break
       }
       default:

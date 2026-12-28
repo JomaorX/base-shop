@@ -31,6 +31,7 @@ export default defineMiddlewares({
   routes: [
     // Pedidos del cliente: necesitan sesión de cliente.
     { matcher: "/store/mis-pedidos*", middlewares: [authenticate("customer", ["session", "bearer"])] },
+    { matcher: "/store/profesional*", middlewares: [authenticate("customer", ["session", "bearer"])] },
     { matcher: "/store/carts/:id/complete", method: ["POST"], middlewares: [repasarRegalo] },
     { matcher: "/store/carts/:id/line-items", method: ["POST"], middlewares: [protegerRegalo] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: ["POST"], middlewares: [protegerRegalo] },

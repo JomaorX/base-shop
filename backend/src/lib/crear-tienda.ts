@@ -17,6 +17,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 import type { DefinicionTienda, ProductoTienda } from "../tiendas/tipos"
 import { crearEnvioTienda } from "./envio-tienda"
+import { activarPro } from "./profesionales"
 import { guardarRegalo } from "./regalo"
 import { guardarNiveles } from "./sets"
 
@@ -116,6 +117,7 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
   }
 
   const creados = await crearProductos(container, def, canal.id, def.productos, colecciones)
+  if (def.profesionales) await activarPro(container, canal.id, def.profesionales.descuento)
   if (def.regalo) await activarRegalo(container, canal.id, def.regalo)
 
   logger.info(`Tienda "${def.nombre}" creada con ${creados.length} productos.`)

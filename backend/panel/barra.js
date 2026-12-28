@@ -27,6 +27,7 @@
     ["Inventario", "/inventory", "stock almacén inventory"],
     ["Clientes", "/customers", "customers compradores"],
     ["Cestas abandonadas", "/cestas", "carritos recordatorio"],
+    ["Profesionales", "/profesionales", "peluquerías mayorista solicitudes nif precios"],
     ["Newsletter", "/newsletter", "suscriptores emails boletín cupón bienvenida"],
     ["Promociones", "/promotions", "descuentos códigos cupones"],
     ["Crea tu set", "/sets", "packs lotes descuento varios productos niveles"],

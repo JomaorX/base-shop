@@ -2,12 +2,13 @@ import { cargarSdk, medusaFetch } from "@lib/medusa";
 import { ESCAPARATE } from "@lib/escaparate";
 import { anadirDemo, cambiarCantidadDemo, datosDemo, envioDemo, leerCestaDemo, vaciarDemo, type InfoDemo } from "./cesta-demo";
 import { esCodigoSet, nivelActual, type Nivel } from "@lib/sets";
+import { $profesional, llamarPro } from "@lib/profesional";
 import { esRegalo, unidadesDe, type Regalo } from "@lib/regalo";
 import type { StoreCart } from "@medusajs/types";
 import { atom, computed } from "nanostores";
 
 const CART_FIELDS =
-  "*items,+items.metadata,+metadata,*promotions,+original_item_total,+discount_total,*items.variant,*shipping_address,*billing_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions";
+  "+customer_id,*items,+items.metadata,+metadata,*promotions,+original_item_total,+discount_total,*items.variant,*shipping_address,*billing_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions";
 
 // Cart state atom
 export const $cart = atom<StoreCart | null>(null);
@@ -44,7 +45,7 @@ async function quedarseConElMejor() {
   const cart: any = $cart.get();
   const codigos = codigosManuales(cart);
   const nivel = nivelActual($nivelesSet.get(), unidadesDe(cart));
-  if (!codigos.length || !nivel) return;
+  if (!codigos.length || !nivel || $profesional.get()) return;
   if (((cart.original_item_total ?? 0) * nivel.porcentaje) / 100 <= (cart.discount_total ?? 0) + 0.01) return;
   for (const c of codigos) await quitarCodigo(c);
   $avisoCesta.set(`Hemos quitado el código ${codigos.join(", ")}: con el set pagas menos. Los descuentos no se suman.`);
@@ -110,7 +111,7 @@ async function repasarRegalo(): Promise<void> {
   if (repasando || !cart?.items?.length) return;
   const regalo = $regalo.get();
   const puestos = cart.items.filter(esRegalo);
-  const toca = Boolean(regalo && (cart.item_total ?? 0) >= regalo.desde);
+  const toca = !$profesional.get() && Boolean(regalo && (cart.item_total ?? 0) >= regalo.desde);
   if (toca ? puestos.length === 1 && puestos[0].quantity === 1 : !puestos.length) return;
   // La misma cesta no se pregunta dos veces (por ejemplo, si el regalo se acaba de agotar).
   const huella = JSON.stringify([cart.id, cart.item_total, puestos.map((i: any) => i.id)]);
@@ -209,6 +210,33 @@ async function initCartInner(crear: boolean): Promise<void> {
   } catch (error) {
     console.error("Failed to initialize cart:", error);
   }
+}
+
+/** Vuelve a pedir la cesta al servidor (al iniciar sesión, por ejemplo). */
+export async function recargarCesta(): Promise<void> {
+  const id = $cart.get()?.id;
+  if (ESCAPARATE || !id) return;
+  const { cart } = await medusaFetch<{ cart: StoreCart }>(`/store/carts/${id}`, { query: { fields: CART_FIELDS } });
+  $cart.set(cart);
+}
+
+/** Deja de usar la cesta actual (al cerrar la sesión de un profesional: lleva sus precios). */
+export function olvidarCesta(): void {
+  clearCartId();
+  $cart.set(null);
+}
+
+/** Si la cesta de un profesional se hizo con precios normales, el servidor la recalcula con los suyos. */
+export async function revisarPreciosCesta(): Promise<void> {
+  const pro = $profesional.get();
+  if (!pro) return;
+  const cart: any = $cart.get();
+  if (!cart?.items?.some((i: any) => !esRegalo(i) && pro.precios[i.variant_id] !== undefined && i.unit_price > pro.precios[i.variant_id])) return;
+  try {
+    if (!cart.customer_id) await (await cargarSdk()).store.cart.transferCart(cart.id);
+    await llamarPro("/store/profesional/cesta", { cesta: cart.id });
+    await recargarCesta();
+  } catch {}
 }
 
 /**

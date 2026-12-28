@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { PAIS, rellenarEnvio, vigilarErrores } from "./ayuda";
+import { BACKEND, PAIS, rellenarEnvio, tokenAdmin, vigilarErrores } from "./ayuda";
 
 /**
  * Tercera tienda (Ondas, peluquería): una tarjeta por producto con precio «desde», marcas y
@@ -150,5 +150,96 @@ test.describe("Tienda Ondas (peluquería)", () => {
     // Un producto sin preguntas no enseña el bloque.
     await page.goto(`/${PAIS}/producto/aceite-argan`);
     await expect(page.locator("[data-preguntas-producto]")).toHaveCount(0);
+  });
+
+  test("zona profesional: pedir acceso, aprobar en el panel y comprar con sus precios", async ({ page, request }) => {
+    test.setTimeout(150_000);
+    const errores = vigilarErrores(page);
+    const email = `salon+${Date.now()}@ejemplo.com`;
+    const cesta = page.getByRole("dialog");
+
+    // Una cesta hecha antes de tener la cuenta, a precio normal y con descuento de set.
+    await page.goto(`/${PAIS}/producto/cera-mate`);
+    await page.getByRole("button", { name: "Añadir a la cesta" }).click();
+    await expect(cesta.getByText("Subtotal")).toBeVisible();
+
+    await page.goto(`/${PAIS}/profesionales`);
+    await page.getByLabel("Nombre del negocio").fill("Salón de Prueba");
+    await page.getByLabel("NIF").fill("12345");
+    await page.getByLabel("Teléfono").fill("600123123");
+    await page.getByLabel("Ciudad").fill("Alicante");
+    await page.getByLabel("Nombre", { exact: true }).fill("Eva");
+    await page.getByLabel("Apellidos").fill("Ruiz");
+    await page.getByLabel("Correo electrónico").fill(email);
+    await page.getByLabel("Contraseña").fill("prueba-1234");
+    await page.getByRole("main").getByRole("checkbox").first().check();
+    await page.getByRole("button", { name: "Enviar solicitud" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Ese NIF no parece correcto.");
+    await page.getByLabel("NIF").fill("B-12345678");
+    await page.getByRole("button", { name: "Enviar solicitud" }).click();
+    await expect(page.getByText("Solicitud recibida")).toBeVisible();
+
+    // Sin aprobar, precios normales.
+    await page.goto(`/${PAIS}/productos`);
+    await expect(page.locator("[data-aviso-profesional]")).toHaveCount(0);
+
+    // Se aprueba en el panel.
+    const panel = await page.context().browser()!.newPage();
+    await panel.goto(`${BACKEND}/app/login`);
+    await panel.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+    await panel.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+    await panel.locator("button[type=submit]").click();
+    await panel.waitForURL(/\/app(?!\/login)/);
+    await panel.goto(`${BACKEND}/app/profesionales`);
+    const fila = panel.locator(`[data-solicitud="${email}"]`);
+    await expect(fila).toContainText("B12345678");
+    await panel.locator("[data-pro-tienda^='Ondas']").getByRole("button", { name: "Ver precios" }).click();
+    await expect(panel.getByLabel("Precio profesional de Cera Mate 100 ml")).toHaveValue("9,54");
+    if (process.env.CAPTURAS) await panel.screenshot({ path: `${process.env.CAPTURAS}/pro-panel.png`, fullPage: true });
+    await fila.getByRole("button", { name: "Aprobar" }).click();
+    await expect(fila.getByText("Aprobada")).toBeVisible();
+    await panel.close();
+
+    // Sus precios en el catálogo y en la ficha, con el normal tachado.
+    await page.reload();
+    await expect(page.locator("[data-aviso-profesional]")).toContainText("Salón de Prueba");
+    const champu = page.locator("#rejilla > li").filter({ hasText: "Champú Hidratante" });
+    await expect(champu).toContainText("Desde 8,94 €");
+    await expect(champu.locator("s")).toHaveText("14,90 €");
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/pro-catalogo.png` });
+
+    // La cesta de antes ya está a su precio (15,90 → 9,54).
+    await page.getByRole("button", { name: /^Cesta/ }).click();
+    await expect(cesta.getByText("9,54 €").first()).toBeVisible();
+    await cesta.getByRole("button", { name: "Cerrar la cesta" }).click();
+    await page.goto(`/${PAIS}/producto/champu-hidratante`);
+    await page.getByRole("group", { name: /Formato/ }).getByRole("button", { name: "1000 ml" }).click();
+    await expect(page.getByRole("button", { name: /Añadir a la cesta/ }).first()).toContainText("23,94 €");
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/pro-ficha.png` });
+    await page.getByRole("button", { name: /Añadir a la cesta/ }).first().click();
+    // Tres unidades y más de 50 €: ni descuento de set ni regalo.
+    await cesta.getByRole("listitem").filter({ hasText: "Champú Hidratante" }).getByRole("button", { name: "Añadir uno" }).click();
+    await expect(cesta.getByText("57,42 €")).toBeVisible();
+    await expect(cesta.getByText("Descuento")).toHaveCount(0);
+    await expect(cesta.getByText("Muestra Champú Hidratante")).toHaveCount(0);
+
+    // En el pago, la factura ya lleva los datos del negocio.
+    await cesta.getByRole("link", { name: "Tramitar pedido" }).click();
+    await expect(page.locator("input[name=facturaNif]")).toHaveValue("B12345678");
+
+    // Al cerrar la sesión vuelven los precios normales y se vacía la cesta.
+    await page.goto(`/${PAIS}/cuenta`);
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.goto(`/${PAIS}/productos`);
+    await expect(champu).toContainText("Desde 14,90 €");
+    await expect(page.locator("[data-aviso-profesional]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Cesta, 0 artículos" })).toBeVisible();
+    expect(errores).toEqual([]);
+
+    // Se retira el acceso para dejarlo como estaba.
+    const headers = { Authorization: `Bearer ${await tokenAdmin(request)}` };
+    const { solicitudes } = await (await request.get(`${BACKEND}/admin/profesionales`, { headers })).json();
+    const s = solicitudes.find((x: any) => x.email === email);
+    expect((await (await request.post(`${BACKEND}/admin/profesionales/${s.id}`, { headers, data: { aprobar: false } })).json()).solicitud.estado).toBe("rechazada");
   });
 });
