@@ -122,7 +122,7 @@ export async function emailPedidoEnviado(container: MedusaContainer, fulfillment
   const html = emailHtml(m, {
     previa: `Tu pedido nº ${p.display_id} ya va de camino.`,
     titulo: "Tu pedido va de camino",
-    intro: `Hemos enviado tu pedido <strong style="color:${m.colores.tinta}">nº ${p.display_id}</strong>${transportista ? ` con ${escapar(transportista)}` : ""}. Suele llegar en 1–2 días laborables.`,
+    intro: `Hemos enviado tu pedido <strong style="color:${m.colores.tinta}">nº ${p.display_id}</strong>${transportista ? ` con ${escapar(transportista)}` : ""}. Suele llegar en 1–3 días laborables.`,
     bloques: [
       ...(seguimiento ? [bloqueInfo(m, "Número de seguimiento", seguimiento)] : []),
       bloqueInfo(m, "Dirección de entrega", [`${escapar(dir?.first_name)} ${escapar(dir?.last_name)}`, escapar(dir?.address_1), `${escapar(dir?.postal_code)} ${escapar(dir?.city)}`].join("<br>")),

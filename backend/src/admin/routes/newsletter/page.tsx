@@ -90,7 +90,7 @@ const NewsletterPage = () => {
       ) : datos.suscriptores.length === 0 ? (
         <Text className="text-ui-fg-subtle px-6 py-8">Todavía no hay nadie. El formulario está en la portada y en el pie de todas las páginas.</Text>
       ) : (
-        <Table>
+        <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
           <Table.Header>
             <Table.Row>
               <Table.HeaderCell>Email</Table.HeaderCell>
@@ -125,7 +125,7 @@ const NewsletterPage = () => {
               </Table.Row>
             ))}
           </Table.Body>
-        </Table>
+        </Table></div>
       )}
     </Container>
   )

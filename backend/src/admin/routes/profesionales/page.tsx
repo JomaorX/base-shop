@@ -89,7 +89,7 @@ const Precios = ({ canal }: { canal: string }) => {
         )}
       </div>
       <Text size="small" className="text-ui-fg-subtle">Con IVA incluido, como los normales. Si dejas uno vacío, ese producto se cobra a precio normal.</Text>
-      <Table>
+      <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
         <Table.Header>
           <Table.Row>
             <Table.HeaderCell>Producto</Table.HeaderCell>
@@ -115,7 +115,7 @@ const Precios = ({ canal }: { canal: string }) => {
             )
           })}
         </Table.Body>
-      </Table>
+      </Table></div>
       <div>
         <Button size="small" disabled={!cambiados.length} isLoading={ocupado} onClick={guardar}>Guardar precios</Button>
       </div>
@@ -193,7 +193,7 @@ const ProfesionalesPage = () => {
         ) : datos.solicitudes.length === 0 ? (
           <Text className="text-ui-fg-subtle px-6 py-8">Todavía no hay solicitudes.</Text>
         ) : (
-          <Table>
+          <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
             <Table.Header>
               <Table.Row>
                 <Table.HeaderCell>Negocio</Table.HeaderCell>
@@ -228,7 +228,7 @@ const ProfesionalesPage = () => {
                 </Table.Row>
               ))}
             </Table.Body>
-          </Table>
+          </Table></div>
         )}
       </Container>
       <Container className="divide-y p-0">

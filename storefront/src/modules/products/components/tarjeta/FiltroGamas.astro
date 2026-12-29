@@ -29,7 +29,6 @@ const { gamas, total, enUrl = false, objetivo, marcas = [] } = Astro.props;
     {
       marcas.length > 1 && (
         <label class="filtro-marca">
-          <span class="sr-only">Marca</span>
           <select data-filtro-marca aria-label="Filtrar por marca">
             <option value="">Todas las marcas</option>
             {marcas.map((m) => <option value={m.slug}>{m.nombre} ({m.total})</option>)}

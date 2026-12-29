@@ -155,7 +155,7 @@ const ImportarPage = () => {
           )}
 
           {plan.crear.length > 0 && (
-            <Table>
+            <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
               <Table.Header>
                 <Table.Row>
                   <Table.HeaderCell>Nuevo producto</Table.HeaderCell>
@@ -174,10 +174,10 @@ const ImportarPage = () => {
                   </Table.Row>
                 ))}
               </Table.Body>
-            </Table>
+            </Table></div>
           )}
           {plan.actualizar.length > 0 && (
-            <Table>
+            <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
               <Table.Header>
                 <Table.Row>
                   <Table.HeaderCell>Cambia</Table.HeaderCell>
@@ -196,11 +196,11 @@ const ImportarPage = () => {
                   </Table.Row>
                 ))}
               </Table.Body>
-            </Table>
+            </Table></div>
           )}
 
           {fichas.length > 0 && (
-            <Table>
+            <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
               <Table.Header>
                 <Table.Row>
                   <Table.HeaderCell>Ficha que cambia</Table.HeaderCell>
@@ -215,7 +215,7 @@ const ImportarPage = () => {
                   </Table.Row>
                 ))}
               </Table.Body>
-            </Table>
+            </Table></div>
           )}
 
           <div className="flex items-center gap-4">

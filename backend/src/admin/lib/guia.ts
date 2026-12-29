@@ -15,7 +15,7 @@ Si el panel sale en inglés (Orders, Products…), cámbialo a español: abajo a
 El menú de la izquierda va por grupos: al entrar en uno se despliegan sus páginas debajo.
 
 | Grupo | Páginas que tiene dentro |
-| Pedidos | Devoluciones (y cancelaciones) y Facturas |
+| Pedidos | Devoluciones (y cancelaciones), Facturas y Recogida en tienda |
 | Productos | Colecciones, Categorías, Stock bajo, Importar productos, Reseñas y Lista de espera |
 | Inventario | Stock por almacén y reservas |
 | Clientes | Grupos de clientes, Cestas abandonadas, Newsletter y Profesionales |
@@ -40,7 +40,7 @@ En Configuración están además **Emails** (cómo son los emails que reciben lo
 1. Entra en **Pedidos** y abre el pedido. Ves los productos, la dirección de envío y si pidió factura con NIF.
 2. Prepara el paquete. Si hay grabado o personalización, sale en la línea del producto.
 3. Lleva el paquete al transportista y guarda el número de seguimiento.
-4. En el pedido, en el recuadro **Envío** de la derecha: elige el transportista, pega el número de seguimiento (y el enlace, si lo tienes) y pulsa enviar.
+4. En el pedido, en el recuadro **Envío**, arriba del todo: elige el transportista, pega el número de seguimiento (y el enlace, si lo tienes) y pulsa enviar.
 5. El cliente recibe un email con el seguimiento y el pedido queda como enviado.
 
 **Con Sendcloud conectado**, la etiqueta se hace desde el propio pedido: en **Envío**, comprueba el peso, pulsa **Ver transportistas**, elige uno (sale su precio y plazo) y **Crear etiqueta**. **Descargar etiqueta** te da el PDF para pegarlo en el paquete, y **Marcar como enviado** ya sale relleno con el seguimiento. Si te equivocas, **Anular** la quita: no se cobra si el transportista aún no la ha recogido.

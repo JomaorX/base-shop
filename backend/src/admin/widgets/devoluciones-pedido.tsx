@@ -4,6 +4,7 @@ import { Container, Heading } from "@medusajs/ui"
 import { useCallback, useEffect, useState } from "react"
 import { TarjetaSolicitud } from "../components/TarjetaSolicitud"
 import { listar, type Solicitud } from "../lib/devoluciones"
+import { ARRIBA } from "../lib/arriba"
 
 /** En cada pedido, las devoluciones o cancelaciones que ha pedido el cliente (si hay). */
 const DevolucionesPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
@@ -14,7 +15,7 @@ const DevolucionesPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => 
   useEffect(cargar, [cargar])
   if (!lista.length) return null
   return (
-    <Container className="divide-y p-0">
+    <Container style={ARRIBA} className="divide-y p-0">
       <div className="px-6 py-4">
         <Heading level="h2">Devoluciones pedidas por el cliente</Heading>
       </div>

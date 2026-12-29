@@ -182,6 +182,7 @@ const yunque: ConfigTienda = {
     direccion: "Dirección completa",
     email: "hola@tumarca.es",
   },
+  devoluciones: { dias: 30, gratis: true, condiciones: "Debe estar sin usar y con su embalaje y etiquetas." },
   envios: {
     gratisDesde: 0,
     preparacion: [1, 2],

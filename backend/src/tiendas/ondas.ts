@@ -23,6 +23,7 @@ const ondas: DefinicionTienda = {
   nombre: "Ondas Peluquería",
   // El panel enseña la «Ficha de cosmético» en sus productos.
   cosmetico: true,
+  devolucionDias: 14,
   envio: { precio: 4.95, gratisDesde: 35 },
   sets: [
     { unidades: 3, porcentaje: 10 },

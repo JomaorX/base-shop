@@ -154,6 +154,11 @@ export type ConfigTienda = {
   profesionales?: { titulo: string; texto: string; ventajas: { titulo: string; texto: string }[] };
   contacto: { email: string; instagram?: string; tiktok?: string };
   legal: { titular: string; nif: string; direccion: string; email: string };
+  /**
+   * Plazo y condiciones para devolver: salen en las páginas legales. El plazo tiene que ser el mismo que
+   * `devolucionDias` en backend/src/tiendas (lo comprueba una prueba). Mínimo legal: 14 días.
+   */
+  devoluciones: { dias: number; gratis: boolean; condiciones: string };
   envios: {
     /** Importe a partir del cual el envío es gratis (0 = siempre gratis). */
     gratisDesde: number;

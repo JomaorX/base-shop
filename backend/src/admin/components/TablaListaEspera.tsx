@@ -51,7 +51,7 @@ export const TablaListaEspera = ({
           Avisar a los pendientes
         </Button>
       </div>
-      <Table>
+      <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
         <Table.Header>
           <Table.Row>
             <Table.HeaderCell>Email</Table.HeaderCell>
@@ -74,7 +74,7 @@ export const TablaListaEspera = ({
             </Table.Row>
           ))}
         </Table.Body>
-      </Table>
+      </Table></div>
     </div>
   )
 }

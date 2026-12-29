@@ -6,7 +6,9 @@ import { medir } from "@lib/medir";
 import { sdk } from "@lib/sdk";
 import { localDeCesta, localesRecogida, type LocalRecogida } from "@lib/recogida";
 
-export const PedidoConfirmado = ({ countryCode, email, preparamos }: { countryCode: string; email: string; preparamos: string }) => {
+const plazo = ([a, b]: [number, number]) => `${a === b ? a : `${a}–${b}`} ${b === 1 ? "día" : "días"}`;
+
+export const PedidoConfirmado = ({ countryCode, email, preparamos, envios }: { countryCode: string; email: string; preparamos: string; envios: { preparacion: [number, number]; transito: [number, number] } }) => {
   const [pedido, setPedido] = useState<StoreCart | null>(null);
   useEffect(() => {
     try {
@@ -83,8 +85,8 @@ export const PedidoConfirmado = ({ countryCode, email, preparamos }: { countryCo
             </>
           ) : (
             <>
-              <li><strong>1–2 días.</strong> <span className="text-suave">Lo preparamos con cuidado y lo enviamos asegurado.</span></li>
-              <li><strong>1–2 días más.</strong> <span className="text-suave">Lo tienes en casa.</span></li>
+              <li><strong>{plazo(envios.preparacion)}.</strong> <span className="text-suave">Lo preparamos con cuidado y lo enviamos asegurado.</span></li>
+              <li><strong>{plazo(envios.transito)} más.</strong> <span className="text-suave">Lo tienes en casa.</span></li>
             </>
           )}
         </ol>

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { DEVOLUCIONES } from "../modules/devoluciones"
 import type DevolucionesService from "../modules/devoluciones/service"
 import { FACTURACION } from "../modules/facturacion"
@@ -10,9 +10,15 @@ import { esRegalo, extrasDe } from "./regalo"
 import { enlaceFactura } from "./facturar"
 import { mapaDe, recogidaDe } from "./recogida"
 
-/** Días para devolver desde que sale el pedido (30 de ley de desistimiento + unos días de transporte). */
+/** Días para devolver desde la entrega, salvo que la tienda tenga su propio plazo (mínimo legal: 14). */
 export const DIAS_DEVOLUCION = Number(process.env.DIAS_DEVOLUCION ?? 30)
 const TRANSITO = 5
+
+async function diasDevolucion(container: MedusaContainer, canal?: string | null) {
+  if (!canal) return DIAS_DEVOLUCION
+  const [c] = await container.resolve(Modules.SALES_CHANNEL).listSalesChannels({ id: canal }, { select: ["id", "metadata"] })
+  return Number((c?.metadata as any)?.devolucion_dias) || DIAS_DEVOLUCION
+}
 
 export const MOTIVOS: Record<string, { texto: string; personalizado: boolean }> = {
   no_convence: { texto: "No me convence", personalizado: false },
@@ -68,9 +74,10 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
   const local = await recogidaDe(container, p as any)
   const estado = cancelado ? "cancelado" : entregado ? "entregado" : enviado ? "enviado" : "preparando"
 
+  const dias = await diasDevolucion(container, (p as any).sales_channel_id)
   // Plazo de devolución: desde la entrega, o desde el envío más unos días de transporte.
   const desde = entregado ? new Date(entregado) : enviado ? new Date(new Date(enviado).getTime() + TRANSITO * 86400_000) : null
-  const limite = desde ? new Date(desde.getTime() + DIAS_DEVOLUCION * 86400_000) : null
+  const limite = desde ? new Date(desde.getTime() + dias * 86400_000) : null
   const enPlazo = Boolean(limite && limite.getTime() > Date.now())
   const abiertas = solicitudes.filter((s) => s.estado === "solicitada" || s.estado === "aprobada")
   // Unidades ya incluidas en otras solicitudes (no rechazadas): no se pueden pedir dos veces.
@@ -149,7 +156,7 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
     factura: fOriginal ? { numero: fOriginal.numero, url: enlaceFactura(fOriginal.id) } : null,
     solicitudes: solicitudes.map((s) => ({ id: s.id, tipo: s.tipo, estado: s.estado, motivo: MOTIVOS[s.motivo]?.texto ?? s.motivo, items: s.items, importe: s.importe, respuesta: s.respuesta, fecha: s.created_at, reembolso: s.reembolso })),
     devolucion: {
-      dias: DIAS_DEVOLUCION,
+      dias,
       limite: limite?.toISOString() ?? null,
       puede: enPlazo && items.some((i) => i.devolvible > 0),
       motivo_no: cancelado
@@ -157,7 +164,7 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
         : !enviado
           ? local ? "Podrás devolverlo cuando lo recojas." : "Podrás devolverlo cuando lo recibas."
           : !enPlazo
-            ? `El plazo de ${DIAS_DEVOLUCION} días para devolverlo ha terminado.`
+            ? `El plazo de ${dias} días para devolverlo ha terminado.`
             : !items.some((i) => i.devolvible > 0)
               ? "Ya has pedido devolver todo lo de este pedido."
               : null,

@@ -6,8 +6,13 @@ import type { ConfigTienda } from "@tiendas/tipos";
  */
 export type PaginaLegal = { titulo: string; secciones: { h?: string; p: string[] }[] };
 
+/** «1 día laborable», «1–2 días laborables». */
+const dias = ([a, b]: [number, number], que = "") => `${a === b ? a : `${a}–${b}`} ${b === 1 ? `día${que && ` ${que}`}` : `días${que && ` ${que}s`}`}`;
+
 export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => {
   const l = t.legal;
+  const { preparacion, transito } = t.envios;
+  const d = t.devoluciones;
   const pixeles = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID || import.meta.env.PUBLIC_TIKTOK_PIXEL_ID);
   return {
     "aviso-legal": {
@@ -38,11 +43,12 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
             "Aceptamos tarjeta, Apple Pay, Google Pay y Bizum a través de una pasarela de pago segura. No almacenamos los datos de tu tarjeta.",
           ],
         },
-        { h: "Envío", p: [`Enviamos a la Península en 2–4 días laborables desde la confirmación del pedido. ${t.envios.textoExclusion}`] },
+        { h: "Envío", p: [`Lo recibes en ${dias([preparacion[0] + transito[0], preparacion[1] + transito[1]], "laborable")} desde la confirmación del pedido. ${t.envios.textoExclusion}`] },
         {
           h: "Derecho de desistimiento",
           p: [
-            "Tienes 14 días naturales desde que recibes el producto para desistir de la compra sin dar explicaciones, como marca la ley. Nosotros ampliamos ese plazo a 30 días.",
+            `Tienes 14 días naturales desde que recibes el producto para desistir de la compra sin dar explicaciones, como marca la ley.${d.dias > 14 ? ` Nosotros ampliamos ese plazo a ${d.dias} días.` : ""}`,
+            d.condiciones,
             "No se pueden devolver los productos personalizados a petición tuya (por ejemplo, con un grabado o un texto), salvo que tengan un defecto.",
             `Para devolver un pedido, escríbenos a ${l.email}. Te reembolsaremos en un máximo de 14 días desde que recibamos el producto, por el mismo método de pago.`,
           ],
@@ -137,11 +143,11 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
     "envios-y-devoluciones": {
       titulo: "Envíos y devoluciones",
       secciones: [
-        { h: "Envíos", p: ["Preparamos el pedido en 1–2 días laborables y lo enviamos asegurado y con seguimiento. Suele llegar en 1–2 días más.", t.envios.textoExclusion] },
+        { h: "Envíos", p: [`Preparamos el pedido en ${dias(preparacion, "laborable")} y lo enviamos asegurado y con seguimiento. Suele llegar en ${dias(transito)} más.`, t.envios.textoExclusion] },
         {
           h: "Devoluciones",
           p: [
-            "Tienes 30 días desde que lo recibes para devolverlo gratis. Debe estar sin usar y con su embalaje y etiquetas.",
+            `Tienes ${d.dias} días desde que lo recibes para devolverlo${d.gratis ? " gratis" : ". El envío de vuelta corre de tu cuenta, salvo que haya llegado mal"}. ${d.condiciones}`,
             "Los productos personalizados no admiten devolución, salvo defecto.",
             "Pídela desde «Seguir mi pedido» (con el número de pedido y tu email) o desde tu cuenta. Te contestamos con las instrucciones de envío.",
             "Cuando recibimos el producto y comprobamos que está bien, te devolvemos el dinero en el mismo medio de pago, como máximo en 14 días.",

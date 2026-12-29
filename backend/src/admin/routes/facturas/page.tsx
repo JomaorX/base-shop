@@ -65,7 +65,7 @@ const FacturasPage = () => {
       ) : datos.facturas.length === 0 ? (
         <Text className="text-ui-fg-subtle px-6 py-6">No hay facturas en estas fechas.</Text>
       ) : (
-        <Table>
+        <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
           <Table.Header>
             <Table.Row>
               <Table.HeaderCell>Número</Table.HeaderCell>
@@ -98,7 +98,7 @@ const FacturasPage = () => {
               </Table.Row>
             ))}
           </Table.Body>
-        </Table>
+        </Table></div>
       )}
     </Container>
   )

@@ -1,6 +1,7 @@
+import fs from "node:fs";
 import { expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { BACKEND, PAIS, confirmarPago, pagar, rellenarEnvio, tokenAdmin, ultimoEmail, vigilarErrores, test } from "./ayuda";
+import { BACKEND, PAIS, confirmarPago, firma, pagar, rellenarEnvio, tokenAdmin, ultimoEmail, vigilarErrores, test } from "./ayuda";
 
 /**
  * Cuarta tienda (Contrapelo, barbería): el aspecto «sombra». Puntos sobre la foto, añadir desde la
@@ -111,6 +112,13 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     const confirmado = await ultimoEmail(email, { asunto: /confirmado/ });
     if (confirmado) expect(confirmado.html).toContain("Avenida del Ejemplo 18");
 
+    // El plazo de devolución del servidor es el mismo que promete la web.
+    const clave = JSON.parse(fs.readFileSync(["backend/.medusa/server/.claves-tiendas.json", "backend/.claves-tiendas.json"].find((f) => fs.existsSync(f))!, "utf8")).contrapelo.clave_publica;
+    const detalle = await (await request.get(`${BACKEND}/store/pedido/${id}?t=${firma(`pedido:${id}`)}`, { headers: { "x-publishable-api-key": clave } })).json();
+    const { devolucion } = detalle.pedido ?? detalle;
+    const legal = await (await request.get(`/${PAIS}/legal/envios-y-devoluciones/`)).text();
+    expect(legal).toContain(`Tienes ${devolucion.dias} días desde que lo recibes`);
+
     // En el panel no sale el transportista, y tampoco se puede enviar por la API.
     const enviar = await request.post(`${BACKEND}/admin/pedidos/${id}/enviar`, { headers, data: { transportista: "correos", seguimiento: "ABC123" } });
     expect(enviar.status()).toBe(400);
@@ -122,6 +130,8 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     await page.goto(`${BACKEND}/app/orders/${id}`);
     const caja = page.locator("[data-recogida-pedido]");
     await expect(caja.getByText("Avenida del Ejemplo 18, 46024 Valencia")).toBeVisible();
+    // Es lo primero de la página, para no tener que buscarlo.
+    await expect(caja.getByRole("button", { name: "Listo para recoger" })).toBeInViewport();
     await expect(page.getByText("Número de seguimiento")).toHaveCount(0);
     if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/recogida-panel.png` });
     await caja.getByRole("button", { name: "Listo para recoger" }).click();
@@ -157,7 +167,7 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     // En el paso de entrega solo hay envíos, con el suyo ya puesto.
     await expect(page.getByRole("radio", { name: /Envío estándar/ })).toBeChecked();
     await expect(page.getByRole("radio", { name: /Recoger en/ })).toHaveCount(0);
-    await expect(page.locator("aside").getByText("18,95 €")).toBeVisible();
+    await expect(page.locator("#resumen-pedido").getByText("18,95 €")).toBeVisible();
   });
 
   test("ficha: medidores, cantidad, pasos y va bien con", async ({ page }) => {
@@ -182,6 +192,16 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     await expect(cesta.getByText("63,90 €")).toBeVisible();
     await expect(cesta.getByText("Muestra de Champú Diario")).toBeVisible();
     expect(errores).toEqual([]);
+  });
+
+  test("móvil: el resumen del pago va plegado y se abre", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await hastaElPago(page);
+    const boton = page.getByRole("button", { name: /Tu pedido.*14,00 €/ });
+    await expect(page.getByText("Cera Mate Fuerte").last()).toBeHidden();
+    await expect(page.getByRole("radio", { name: /Envío a casa/ })).toBeInViewport();
+    await boton.click();
+    await expect(page.locator("#resumen-pedido").getByText("Cera Mate Fuerte")).toBeVisible();
   });
 
   test("móvil: nada se sale de la pantalla y el menú funciona", async ({ page }) => {

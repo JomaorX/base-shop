@@ -459,7 +459,7 @@ export const ShippingAddressStep = ({
         </label>}
 
         {/* Email / Teléfono */}
-        <div className="grid gap-x-4 sm:grid-cols-2">
+        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Email</span>
             <input type="email" autoComplete="email" {...register("email")} className={`campo ${errors.email ? "campo-error" : ""}`} />

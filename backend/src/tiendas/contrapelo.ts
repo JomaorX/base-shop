@@ -18,6 +18,7 @@ const contrapelo: DefinicionTienda = {
   slug: "contrapelo",
   nombre: "Contrapelo",
   cosmetico: true,
+  devolucionDias: 14,
   envio: { precio: 4.95, gratisDesde: 35 },
   recogida: [
     { nombre: "Centro", direccion: "Calle del Ejemplo 3", cp: "46001", ciudad: "Valencia", horario: "De martes a sábado, de 10 a 20 h" },

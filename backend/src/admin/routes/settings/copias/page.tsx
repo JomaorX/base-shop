@@ -122,7 +122,7 @@ const CopiasPage = () => {
           {estado.locales.length === 0 && !estado.en_nube?.length ? (
             <Text className="text-ui-fg-subtle px-6 py-6">Aún no hay copias.</Text>
           ) : (
-            <Table>
+            <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
               <Table.Header>
                 <Table.Row>
                   <Table.HeaderCell>Fecha</Table.HeaderCell>
@@ -160,7 +160,7 @@ const CopiasPage = () => {
                     </Table.Row>
                   ))}
               </Table.Body>
-            </Table>
+            </Table></div>
           )}
         </Container>
       )}

@@ -84,7 +84,7 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
   })
   // Marca de la tienda para los emails.
   await container.resolve(Modules.SALES_CHANNEL).updateSalesChannels(canal.id, {
-    metadata: { tienda: def.slug, ...(def.marca ? { marca: def.marca } : {}), ...(def.cosmetico ? { cosmetico: true } : {}) },
+    metadata: { tienda: def.slug, ...(def.marca ? { marca: def.marca } : {}), ...(def.cosmetico ? { cosmetico: true } : {}), ...(def.devolucionDias ? { devolucion_dias: def.devolucionDias } : {}) },
   })
 
   const { result: [clave] } = await createApiKeysWorkflow(container).run({

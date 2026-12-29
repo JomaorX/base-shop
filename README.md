@@ -163,7 +163,7 @@ En `backend/.env` (y en el servidor):
 
 ```
 DEVOLUCIONES_DIRECCION=Calle, número, CP Ciudad   # adonde te mandan los paquetes
-DIAS_DEVOLUCION=30                                # plazo desde la entrega (mínimo legal: 14)
+DIAS_DEVOLUCION=30                                # plazo desde la entrega (mínimo legal: 14); una tienda puede tener el suyo con devolucionDias
 EMAIL_AVISOS=tu@email.es                          # te avisa de cada solicitud nueva
 ```
 

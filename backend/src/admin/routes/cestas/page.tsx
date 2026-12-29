@@ -76,7 +76,7 @@ const CestasPage = () => {
       ) : datos.cestas.length === 0 ? (
         <Text className="text-ui-fg-subtle px-6 py-8">No hay cestas sin terminar en este periodo.</Text>
       ) : (
-        <Table>
+        <div className="overflow-x-auto"><Table className="max-md:min-w-[640px]">
           <Table.Header>
             <Table.Row>
               <Table.HeaderCell>Email</Table.HeaderCell>
@@ -110,7 +110,7 @@ const CestasPage = () => {
               </Table.Row>
             ))}
           </Table.Body>
-        </Table>
+        </Table></div>
       )}
     </Container>
   )

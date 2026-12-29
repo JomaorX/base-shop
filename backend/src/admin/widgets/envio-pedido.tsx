@@ -3,6 +3,7 @@ import type { AdminOrder, DetailWidgetProps } from "@medusajs/framework/types"
 import { Badge, Button, Container, Heading, Input, Label, Select, Text, toast } from "@medusajs/ui"
 import { useEffect, useState } from "react"
 import { abrirArchivo } from "../lib/facturas"
+import { ARRIBA } from "../lib/arriba"
 
 type Transportista = { id: string; nombre: string; url: string }
 type Opcion = { codigo: string; nombre: string; transportista: { codigo: string; nombre: string }; contrato?: number; precio?: number; plazoHoras?: number }
@@ -148,7 +149,7 @@ const EnvioPorTransportista = ({ data: pedido }: DetailWidgetProps<AdminOrder>) 
   }
 
   return (
-    <Container className="divide-y p-0">
+    <Container style={ARRIBA} className="divide-y p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">Envío</Heading>
         <Button size="small" variant="secondary" onClick={() => abrirArchivo(`/admin/pedidos/${pedido.id}/albaran`).catch((e) => toast.error(e.message))}>
@@ -182,7 +183,7 @@ const EnvioPorTransportista = ({ data: pedido }: DetailWidgetProps<AdminOrder>) 
           </div>
         ))}
       {!enviado && !cancelado && sc?.activo && (
-        <div className="flex flex-col gap-3 px-6 py-4" data-etiqueta-envio>
+        <div className="flex max-w-xl flex-col items-stretch gap-3 px-6 py-4" data-etiqueta-envio>
           <div className="flex items-center gap-2">
             <Text size="small" weight="plus">Etiqueta</Text>
             {sc.prueba && <Badge size="2xsmall" color="orange">Prueba: no se cobra</Badge>}
@@ -233,7 +234,7 @@ const EnvioPorTransportista = ({ data: pedido }: DetailWidgetProps<AdminOrder>) 
         </div>
       )}
       {!enviado && !cancelado && (
-        <div className="flex flex-col gap-3 px-6 py-4">
+        <div className="flex max-w-xl flex-col items-stretch gap-3 px-6 py-4">
           <div>
             <Label size="xsmall">Transportista</Label>
             <Select size="small" value={transportista} onValueChange={setTransportista}>
@@ -294,7 +295,7 @@ const RecogidaPedido = ({ pedido, r }: { pedido: AdminOrder; r: Recogida }) => {
     }
   }
   return (
-    <Container className="divide-y p-0" data-recogida-pedido>
+    <Container style={ARRIBA} className="divide-y p-0" data-recogida-pedido>
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">Recogida en tienda</Heading>
         <Button size="small" variant="secondary" onClick={() => abrirArchivo(`/admin/pedidos/${pedido.id}/albaran`).catch((e) => toast.error(e.message))}>
@@ -312,7 +313,7 @@ const RecogidaPedido = ({ pedido, r }: { pedido: AdminOrder; r: Recogida }) => {
         ) : null}
       </div>
       {pedido.status !== "canceled" && !r.recogido_at && (
-        <div className="flex flex-col gap-3 px-6 py-4">
+        <div className="flex max-w-xl flex-col items-stretch gap-3 px-6 py-4">
           <Button size="small" isLoading={ocupado} onClick={() => marcar(r.listo_at ? "recogido" : "listo")}>
             {r.listo_at ? "Marcar como entregado" : "Listo para recoger"}
           </Button>
@@ -338,6 +339,6 @@ const EnvioPedido = (props: DetailWidgetProps<AdminOrder>) => {
   return r.local ? <RecogidaPedido pedido={props.data} r={r} /> : <EnvioPorTransportista {...props} />
 }
 
-export const config = defineWidgetConfig({ zone: "order.details.side.before" })
+export const config = defineWidgetConfig({ zone: "order.details.before" })
 
 export default EnvioPedido

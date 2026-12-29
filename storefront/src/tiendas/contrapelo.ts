@@ -163,6 +163,11 @@ const contrapelo: ConfigTienda = {
   regalo: { desde: 50, titulo: "Muestra de Champú Diario", variante: "50 ml", imagen: regalo },
   contacto: { email: "hola@contrapelo-ejemplo.es", instagram: "https://instagram.com/" },
   legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", email: "hola@contrapelo-ejemplo.es" },
+  devoluciones: {
+    dias: 14,
+    gratis: true,
+    condiciones: "Debe estar sin abrir y con su precinto. Por higiene, los productos abiertos no se pueden devolver, salvo que lleguen dañados o defectuosos.",
+  },
   envios: {
     gratisDesde: 35,
     preparacion: [1, 1],

@@ -73,12 +73,14 @@ const precio = (v?: Variant, n = 1) =>
     : "";
 
 /** Suma días laborables (lunes a viernes) a una fecha. */
+/** Festivos nacionales de fecha fija (mes-día). */
+const FESTIVOS = new Set(["1-1", "1-6", "5-1", "8-15", "10-12", "11-1", "12-6", "12-8", "12-25"]);
 const sumarLaborables = (desde: Date, dias: number) => {
   const d = new Date(desde);
   let n = 0;
   while (n < dias) {
     d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0 && d.getDay() !== 6) n++;
+    if (d.getDay() !== 0 && d.getDay() !== 6 && !FESTIVOS.has(`${d.getMonth() + 1}-${d.getDate()}`)) n++;
   }
   return d;
 };

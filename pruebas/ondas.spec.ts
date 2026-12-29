@@ -12,6 +12,14 @@ test.describe("Tienda Ondas (peluquería)", () => {
     test.skip(!viva, "La web de Ondas no está arrancada: npm run dev -- hilo ondas");
   });
 
+  test("móvil: nada se sale de la pantalla", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const ruta of ["/", "/productos", "/producto/aceite-argan", "/crea-tu-set", "/profesionales", "/checkout"]) {
+      await page.goto(`/${PAIS}${ruta}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), ruta).toBeLessThanOrEqual(0);
+    }
+  });
+
   test("catálogo: una tarjeta por producto, marcas y filtro por marca", async ({ page }) => {
     const errores = vigilarErrores(page);
     await page.goto(`/${PAIS}/productos`);
@@ -94,7 +102,7 @@ test.describe("Tienda Ondas (peluquería)", () => {
     await rellenarEnvio(page);
     await page.getByRole("button", { name: /Continuar/ }).first().click();
     await expect(page.getByText("Descuento (set)").first()).toBeVisible();
-    await expect(page.getByText("36,81 €").first()).toBeVisible();
+    await expect(page.locator("#resumen-pedido").getByText("36,81 €").last()).toBeVisible();
     expect(errores).toEqual([]);
   });
 
@@ -133,7 +141,7 @@ test.describe("Tienda Ondas (peluquería)", () => {
     await expect(linea).toHaveCount(1);
     await cesta.getByRole("link", { name: "Tramitar pedido" }).click();
     await expect(page.getByRole("complementary").getByText("Muestra Champú Hidratante")).toBeVisible();
-    await expect(page.getByRole("complementary").getByText("79,80 €").first()).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("79,80 €").last()).toBeVisible();
     // La muestra no se vende: ni en el catálogo ni con ficha propia.
     await page.goto(`/${PAIS}/productos`);
     await expect(page.locator("#rejilla")).not.toContainText("Muestra");
