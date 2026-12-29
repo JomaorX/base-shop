@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
-import { BACKEND, PAIS, envWeb, tokenAdmin } from "./ayuda";
+import { expect } from "@playwright/test";
+import { BACKEND, PAIS, envWeb, tokenAdmin, test } from "./ayuda";
 
 /**
  * Cesta abandonada: alguien deja su email en el pago y no compra. Aparece en el panel
@@ -408,5 +408,45 @@ test("extras de la ficha (medidores, pasos y va bien con), desde el panel", asyn
     expect(product.metadata.cosmetico).toEqual(products[0].metadata.cosmetico);
   } finally {
     await request.post(url, { headers, data: { metadata: { ...products[0].metadata, medidores: "" } } });
+  }
+});
+
+test("recogida en tienda: poner, cambiar y quitar locales desde el panel", async ({ page, request }) => {
+  const headers = { Authorization: `Bearer ${await tokenAdmin(request)}` };
+  const leer = async () => ((await (await request.get(`${BACKEND}/admin/recogida`, { headers })).json()).tiendas as any[]).find((t) => t.nombre.startsWith("Hilo"));
+  const antes = await leer();
+  test.skip(!antes || antes.locales.length > 0, "La tienda Hilo no está, o ya tiene locales");
+  try {
+    await page.goto(`${BACKEND}/app/login`);
+    await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+    await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+    await page.locator("button[type=submit]").click();
+    await page.waitForURL(/\/app(?!\/login)/);
+    await page.goto(`${BACKEND}/app/recogida`);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/recogida-locales.png` });
+    const caja = page.locator("[data-recogida-tienda^='Hilo']");
+    await expect(caja.getByText("Sin recogida")).toBeVisible();
+    await caja.getByRole("button", { name: "Añadir local" }).click();
+    await caja.getByLabel("Nombre").fill("Taller");
+    await caja.getByLabel("Dirección").fill("Calle Nueva 2");
+    await caja.getByLabel("Código postal").fill("460");
+    await caja.getByLabel("Ciudad").fill("Valencia");
+    await caja.getByRole("button", { name: "Guardar" }).click();
+    await expect(page.getByText("El código postal de «Taller» tiene 5 cifras.").first()).toBeVisible();
+    await caja.getByLabel("Código postal").fill("46001");
+    await caja.getByRole("button", { name: "Guardar" }).click();
+    await expect(caja.getByText("1 local", { exact: true })).toBeVisible();
+    const [local] = (await leer()).locales;
+    await caja.getByLabel("Horario").fill("De 9 a 14 h");
+    await caja.getByRole("button", { name: "Guardar" }).click();
+    await expect.poll(async () => (await leer()).locales[0].horario).toBe("De 9 a 14 h");
+    // Es el mismo local, no otro: los pedidos que lo eligieron siguen apuntando a él.
+    expect((await leer()).locales[0].opcion).toBe(local.opcion);
+    await caja.getByRole("button", { name: "Quitar Taller" }).click();
+    await caja.getByRole("button", { name: "Guardar" }).click();
+    await expect(caja.getByText("Sin recogida")).toBeVisible();
+    expect((await leer()).locales).toEqual([]);
+  } finally {
+    await request.post(`${BACKEND}/admin/recogida`, { headers, data: { canal: antes.canal, locales: [] } });
   }
 });

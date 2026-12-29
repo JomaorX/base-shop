@@ -75,6 +75,8 @@ export type DefinicionTienda = {
   cosmetico?: boolean
   /** Envío estándar propio (si no, usa el general, que es gratis). Que coincida con «envios» en storefront/src/tiendas. */
   envio?: { precio: number; gratisDesde: number }
+  /** Locales donde recoger el pedido gratis. Luego se cambian en el panel → Pedidos → Recogida en tienda. */
+  recogida?: { nombre: string; direccion: string; cp: string; ciudad: string; horario?: string }[]
   /** Descuento por set: 3 productos, 10 %… Luego se cambia en el panel → Crea tu set. */
   sets?: { unidades: number; porcentaje: number }[]
   /** Regalo a partir de un importe, por SKU. Luego se cambia en el panel → Regalo por importe. */

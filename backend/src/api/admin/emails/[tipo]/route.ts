@@ -20,9 +20,13 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         email = await emailPedidoConfirmado(req.scope, id, null)
         break
       }
-      case "enviado": {
-        const id = await ultimo("fulfillment")
-        if (!id) return res.status(404).send("Aún no hay envíos. Marca un pedido como enviado en el panel.")
+      case "enviado":
+      case "recogida": {
+        const esRecogida = req.params.tipo === "recogida"
+        const { data } = await query.graph({ entity: "fulfillment", fields: ["id", "metadata"], pagination: { order: { created_at: "DESC" }, take: 100 } })
+        const id = (data as any[]).find((f) => Boolean(f.metadata?.recogida) === esRecogida)?.id
+        if (!id)
+          return res.status(404).send(esRecogida ? "Aún no hay recogidas. Marca un pedido de recogida como listo en el panel." : "Aún no hay envíos. Marca un pedido como enviado en el panel.")
         email = await emailPedidoEnviado(req.scope, id)
         break
       }

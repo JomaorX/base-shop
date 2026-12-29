@@ -1,10 +1,29 @@
 import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { expect, type Page, type APIRequestContext } from "@playwright/test";
+import { expect, test as base, type Page, type APIRequestContext } from "@playwright/test";
 
 export const BACKEND = process.env.BACKEND_URL || "http://localhost:9000";
 export const PAIS = "es";
+
+/**
+ * Como el `test` de Playwright, pero al abrir una página espera a que sus partes interactivas estén
+ * activas (Astro les quita el atributo «ssr»). Sin esto, con el equipo cargado, un clic puede llegar
+ * antes que el código que lo atiende y la prueba falla a ratos.
+ */
+export const test = base.extend({
+  page: async ({ page }, usar) => {
+    const ir = page.goto.bind(page);
+    page.goto = async (url, opciones) => {
+      const r = await ir(url, opciones);
+      await page
+        .waitForFunction(() => !document.querySelector('astro-island[ssr]:not([client="visible"])'), null, { timeout: 10_000 })
+        .catch(() => {});
+      return r;
+    };
+    await usar(page);
+  },
+});
 
 /** Lee una variable del .env de la web (storefront/.env). */
 export function envWeb(clave: string): string | undefined {
@@ -81,6 +100,11 @@ export async function anadirPrimerProducto(page: Page) {
 export async function pagar(page: Page) {
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByRole("button", { name: "Continuar al pago" }).click();
+  return confirmarPago(page);
+}
+
+/** Desde el paso 3 (pago): paga con el método de prueba y devuelve el id del pedido. */
+export async function confirmarPago(page: Page) {
   // Si Stripe también está activado, hay que elegir el pago de prueba.
   const prueba = page.getByRole("radio", { name: /Pago de prueba/ });
   await expect(prueba.or(page.getByRole("button", { name: /Pagar y confirmar/ })).first()).toBeVisible();

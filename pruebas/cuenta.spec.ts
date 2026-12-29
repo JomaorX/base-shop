@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
-import { PAIS, anadirPrimerProducto, pagar } from "./ayuda";
+import { expect } from "@playwright/test";
+import { PAIS, anadirPrimerProducto, pagar, test } from "./ayuda";
 
 test.describe.serial("Cuenta de cliente", () => {
   const email = `cuenta+${Date.now()}@ejemplo.com`;

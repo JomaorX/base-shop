@@ -52,7 +52,7 @@ const h2 = "text-[clamp(42px,4.6vw,66px)]";
       {img.portadaMovil && <source media="(max-width: 1023px)" srcset={(await getImage({ src: img.portadaMovil, width: 1000, format: "webp", quality: 80 })).src} />}
       <Image src={img.portada} alt={img.portadaAlt} widths={[1200, 1600, 2200]} sizes="100vw" loading="eager" fetchpriority="high" class="h-auto w-full max-lg:aspect-[3/4] max-lg:object-cover" />
     </picture>
-    {puntos.length > 0 && <PuntosPortada client:idle puntos={puntos} />}
+    {puntos.length > 0 && <PuntosPortada client:load puntos={puntos} />}
   </div>
 </section>
 

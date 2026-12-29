@@ -2,6 +2,7 @@
 import Layout from "@layouts/Layout.astro";
 import { listRegions } from "@lib/data/regions";
 import { getRegionParams } from "@lib/params/region-params";
+import { localesRecogida } from "@lib/recogida";
 import type { RegionCountry } from "@modules/checkout/components/AddressFields";
 import { CheckoutPage } from "@modules/checkout/components/CheckoutPage";
 
@@ -44,5 +45,5 @@ try {
 ---
 
 <Layout title="Finalizar compra" noindex>
-  <CheckoutPage client:load countryCode={countryCode} countries={countries} />
+  <CheckoutPage client:load countryCode={countryCode} countries={countries} locales={await localesRecogida()} />
 </Layout>

@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
-import { BACKEND, PAIS, anadirPrimerProducto, firma, pagar, rellenarEnvio, tokenAdmin } from "./ayuda";
+import { expect } from "@playwright/test";
+import { BACKEND, PAIS, anadirPrimerProducto, firma, pagar, rellenarEnvio, tokenAdmin, test } from "./ayuda";
 
 /** Lo que pasa después de la compra: envío, rectificativa, opinión y emails. */
 test.describe.serial("Después de la compra", () => {

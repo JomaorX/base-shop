@@ -1,5 +1,5 @@
-import { test, expect, type Frame, type Page } from "@playwright/test";
-import { BACKEND, PAIS, anadirPrimerProducto, envBackend, envWeb, rellenarEnvio, tokenAdmin } from "./ayuda";
+import { expect, type Frame, type Page } from "@playwright/test";
+import { BACKEND, PAIS, anadirPrimerProducto, envBackend, envWeb, rellenarEnvio, tokenAdmin, test } from "./ayuda";
 
 /**
  * Pagos de verdad contra Stripe en MODO PRUEBA (no se cobra nada).

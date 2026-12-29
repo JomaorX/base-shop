@@ -19,6 +19,10 @@ const contrapelo: DefinicionTienda = {
   nombre: "Contrapelo",
   cosmetico: true,
   envio: { precio: 4.95, gratisDesde: 35 },
+  recogida: [
+    { nombre: "Centro", direccion: "Calle del Ejemplo 3", cp: "46001", ciudad: "Valencia", horario: "De martes a sábado, de 10 a 20 h" },
+    { nombre: "Puerto", direccion: "Avenida del Ejemplo 18", cp: "46024", ciudad: "Valencia", horario: "De lunes a viernes, de 10 a 20 h" },
+  ],
   sets: [{ unidades: 3, porcentaje: 10 }],
   regalo: { desde: 50, sku: "CTP-MUE-50ML" },
   profesionales: { descuento: 35 },

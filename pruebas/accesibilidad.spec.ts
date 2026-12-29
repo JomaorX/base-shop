@@ -1,6 +1,6 @@
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { PAIS } from "./ayuda";
+import { PAIS, test } from "./ayuda";
 
 /**
  * Accesibilidad básica (las mismas reglas que usa Lighthouse): contraste, textos alternativos,

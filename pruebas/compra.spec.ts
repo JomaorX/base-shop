@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
-import { BACKEND, PAIS, anadirPrimerProducto, pagar, rellenarEnvio, vigilarErrores } from "./ayuda";
+import { expect } from "@playwright/test";
+import { BACKEND, PAIS, anadirPrimerProducto, pagar, rellenarEnvio, vigilarErrores, test } from "./ayuda";
 
 test.describe("Compra", () => {
   test("compra completa con factura simplificada", async ({ page, request }) => {

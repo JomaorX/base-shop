@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
-import { PAIS, vigilarErrores } from "./ayuda";
+import { expect } from "@playwright/test";
+import { PAIS, vigilarErrores, test } from "./ayuda";
 
 test.describe("Navegación", () => {
   test("la portada carga con productos y sin errores", async ({ page }) => {

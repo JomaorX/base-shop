@@ -6,6 +6,7 @@ import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { useEffect, useRef, useState } from "react";
 import { medir } from "@lib/medir";
+import { localDeCesta, localesRecogida, type LocalRecogida } from "@lib/recogida";
 import { ESCAPARATE, STRIPE_DEMO } from "@lib/escaparate";
 import { type RegionCountry } from "./AddressFields";
 import { DeliveryStep } from "./DeliveryStep";
@@ -16,6 +17,8 @@ import { ShippingAddressStep } from "./ShippingAddressStep";
 interface CheckoutPageProps {
   countryCode: string;
   countries: RegionCountry[];
+  /** Locales de recogida al publicar la web; al abrir la página se piden los de ahora. */
+  locales: LocalRecogida[];
 }
 
 type CheckoutStep = "address" | "delivery" | "payment";
@@ -50,7 +53,7 @@ function validateStep(
   return step;
 }
 
-export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
+export const CheckoutPage = ({ countryCode, countries, locales: iniciales }: CheckoutPageProps) => {
   const montado = useMontado();
   const cartStore = useStore($cart);
   const listo = useStore($cartReady);
@@ -64,6 +67,12 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  const [locales, setLocales] = useState(iniciales);
+  useEffect(() => {
+    localesRecogida().then(setLocales);
+  }, []);
+  const local = localDeCesta(cart, locales);
 
   const medido = useRef(false);
   useEffect(() => {
@@ -132,13 +141,17 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
             cart={cart}
             countries={countries}
             countryCode={countryCode}
+            locales={locales}
+            local={local}
             mode={step === "address" ? "edit" : "read"}
-            onContinue={() => goToStep("delivery")}
+            onContinue={(recogida) => goToStep(recogida ? "payment" : "delivery")}
             onEdit={() => goToStep("address")}
           />
 
           <DeliveryStep
             cart={cart}
+            locales={locales}
+            local={local}
             mode={
               step === "delivery"
                 ? "edit"
@@ -147,7 +160,7 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
                   : "read"
             }
             onContinue={() => goToStep("payment")}
-            onEdit={() => goToStep("delivery")}
+            onEdit={() => goToStep(local ? "address" : "delivery")}
           />
 
           <PaymentStep
@@ -158,7 +171,7 @@ export const CheckoutPage = ({ countryCode, countries }: CheckoutPageProps) => {
         </div>
 
         <div className="order-first lg:order-none">
-          <OrderSummary cart={cart} />
+          <OrderSummary cart={cart} recogida={Boolean(local)} />
         </div>
       </div>
     </div>

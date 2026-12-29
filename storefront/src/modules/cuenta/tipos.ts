@@ -9,6 +9,8 @@ export type Pedido = {
   entregado_at: string | null;
   totales: { subtotal: number; descuento: number; envio: number; total: number; iva: number };
   direccion: { nombre: string; linea: string; cp: string; ciudad: string };
+  /** Se recoge en este local («enviado» = listo para recoger). */
+  recogida: { nombre: string; direccion: string; cp: string; ciudad: string; horario: string; mapa: string } | null;
   metodo_envio: string | null;
   envios: { transportista: string | null; seguimiento: { numero: string; url: string | null }[] }[];
   items: { id: string; titulo: string; variante: string | null; handle: string | null; miniatura: string | null; cantidad: number; precio: number; importe: number; personalizacion: Record<string, string>; personalizado: boolean; regalo?: boolean; devolvible: number }[];

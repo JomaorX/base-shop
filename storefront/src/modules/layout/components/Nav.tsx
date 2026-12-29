@@ -220,9 +220,8 @@ export const Nav = ({ countryCode, regionId, nombre, gamas = [], catalogo, lemaG
                 <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
               </svg>
               {count > 0 && (
-                <span aria-live="polite" className="absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tinta px-1 text-[10.5px] font-semibold text-fondo">
-                  {count}
-                </span>
+                // El número va por CSS: el botón ya lo dice en su etiqueta, y así no se lee dos veces.
+                <span aria-hidden="true" data-n={count} className="after:content-[attr(data-n)] absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-tinta px-1 text-[10.5px] font-semibold text-fondo" />
               )}
             </span>
             <span className="hidden lg:inline">Cesta</span>

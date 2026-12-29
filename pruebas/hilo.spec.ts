@@ -1,6 +1,6 @@
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { BACKEND, PAIS, pagar, rellenarEnvio, tokenAdmin, vigilarErrores } from "./ayuda";
+import { BACKEND, PAIS, pagar, rellenarEnvio, tokenAdmin, vigilarErrores, test } from "./ayuda";
 
 const talla = (page: Page, t: string) => page.getByRole("group", { name: /^Talla/ }).getByRole("button", { name: t, exact: true }).click();
 

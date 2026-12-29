@@ -4,6 +4,7 @@ import { escapar, euros } from "./email"
 import { enlaceFactura } from "./facturar"
 import { descuentoVisible } from "../modules/facturacion/service"
 import { esRegalo, extrasDe } from "./regalo"
+import { mapaDe, recogidaDe, type Local } from "./recogida"
 import { tokenResena } from "./resenas"
 import { bloqueInfo, emailHtml, marcaDe, tablaArticulos, tablaTotales, urlAbsoluta } from "./plantilla-email"
 
@@ -37,11 +38,15 @@ const extras = (meta: Record<string, unknown> | null | undefined, numero?: strin
     .filter(Boolean)
     .join("<br>")
 
+/** Dónde y cuándo recogerlo. */
+const bloqueLocal = (m: Awaited<ReturnType<typeof marcaDe>>, l: Local) =>
+  bloqueInfo(m, "Recogida", [`<strong style="color:${m.colores.tinta}">${escapar(l.nombre)}</strong>`, escapar(l.direccion), `${escapar(l.cp)} ${escapar(l.ciudad)}`, escapar(l.horario)].filter(Boolean).join("<br>"))
+
 export async function emailPedidoConfirmado(container: MedusaContainer, orderId: string, factura?: { id: string; numero: string } | null): Promise<Email> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [p] } = await query.graph({
     entity: "order",
-    fields: ["id", "display_id", "email", "metadata", "sales_channel_id", "total", "tax_total", "shipping_total", "discount_total", "original_item_total", "items.*", "shipping_address.*", "shipping_methods.name"],
+    fields: ["id", "display_id", "email", "metadata", "sales_channel_id", "total", "tax_total", "shipping_total", "discount_total", "original_item_total", "items.*", "shipping_address.*", "shipping_methods.name", "shipping_methods.shipping_option_id"],
     filters: { id: orderId },
   })
   if (!p) throw new Error("Pedido no encontrado")
@@ -49,6 +54,7 @@ export async function emailPedidoConfirmado(container: MedusaContainer, orderId:
   const prods = await fotos(container, ((p.items ?? []) as any[]).map((i) => i.product_id))
   const numeros = ((p.metadata as any)?.numeros ?? {}) as Record<string, string>
   const dir: any = p.shipping_address
+  const local = await recogidaDe(container, p as any)
 
   const articulos = tablaArticulos(
     m,
@@ -63,18 +69,18 @@ export async function emailPedidoConfirmado(container: MedusaContainer, orderId:
   const totales: [string, string, boolean?][] = [
     ["Subtotal", euros(Number((p as any).original_item_total ?? 0))],
     ...(Number((p as any).discount_total) > 0 ? [["Descuento", `−${euros(descuentoVisible(p))}`] as [string, string]] : []),
-    ["Envío", Number(p.shipping_total) ? euros(Number(p.shipping_total)) : "Gratis"],
+    [local ? "Recogida" : "Envío", Number(p.shipping_total) ? euros(Number(p.shipping_total)) : "Gratis"],
     ["Total", euros(Number(p.total)), true],
     ["IVA incluido", euros(Number(p.tax_total))],
   ]
   const html = emailHtml(m, {
-    previa: `Hemos recibido tu pedido nº ${p.display_id}. Te avisamos cuando salga.`,
+    previa: `Hemos recibido tu pedido nº ${p.display_id}. ${local ? "Te avisamos cuando puedas recogerlo." : "Te avisamos cuando salga."}`,
     titulo: "Gracias por tu pedido",
-    intro: `Hemos recibido tu pedido <strong style="color:${m.colores.tinta}">nº ${p.display_id}</strong>. Lo preparamos y te escribimos con el número de seguimiento en cuanto salga.`,
+    intro: `Hemos recibido tu pedido <strong style="color:${m.colores.tinta}">nº ${p.display_id}</strong>. ${local ? `Lo preparamos y te escribimos en cuanto puedas recogerlo en ${escapar(local.nombre)}. Espera a ese email antes de venir.` : "Lo preparamos y te escribimos con el número de seguimiento en cuanto salga."}`,
     bloques: [
       articulos,
       tablaTotales(m, totales),
-      bloqueInfo(m, "Envío a", [`${escapar(dir?.first_name)} ${escapar(dir?.last_name)}`, escapar(dir?.address_1), `${escapar(dir?.postal_code)} ${escapar(dir?.city)}`, escapar((p.shipping_methods as any[])?.[0]?.name)].filter(Boolean).join("<br>")),
+      local ? bloqueLocal(m, local) : bloqueInfo(m, "Envío a", [`${escapar(dir?.first_name)} ${escapar(dir?.last_name)}`, escapar(dir?.address_1), `${escapar(dir?.postal_code)} ${escapar(dir?.city)}`, escapar((p.shipping_methods as any[])?.[0]?.name)].filter(Boolean).join("<br>")),
       ...(factura ? [bloqueInfo(m, "Factura", `<a href="${enlaceFactura(factura.id)}" style="color:${m.colores.tinta};">Descargar la factura ${escapar(factura.numero)} (PDF)</a>`)] : []),
     ],
     nota: "¿Alguna duda con tu pedido? Responde a este email y te contestamos.",
@@ -86,12 +92,24 @@ export async function emailPedidoEnviado(container: MedusaContainer, fulfillment
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [envio] } = await query.graph({
     entity: "fulfillment",
-    fields: ["id", "metadata", "labels.*", "order.id", "order.display_id", "order.email", "order.sales_channel_id", "order.shipping_address.*", "items.*"],
+    fields: ["id", "metadata", "labels.*", "order.id", "order.display_id", "order.email", "order.sales_channel_id", "order.shipping_address.*", "order.shipping_methods.shipping_option_id", "items.*"],
     filters: { id: fulfillmentId },
   })
   const p = (envio as any)?.order
   if (!p) throw new Error("Envío no encontrado")
   const m = await marcaDe(container, p.sales_channel_id)
+  const local = await recogidaDe(container, p)
+  if (local) {
+    const listo = emailHtml(m, {
+      previa: `Ya puedes recoger tu pedido nº ${p.display_id} en ${local.nombre}.`,
+      titulo: "Ya puedes recogerlo",
+      intro: `Tu pedido <strong style="color:${m.colores.tinta}">nº ${p.display_id}</strong> te espera en ${escapar(local.nombre)}. Di el número de pedido o tu nombre y te lo damos.`,
+      bloques: [bloqueLocal(m, local), bloqueInfo(m, "A nombre de", `${escapar(p.shipping_address?.first_name)} ${escapar(p.shipping_address?.last_name)}`)],
+      boton: { texto: "Cómo llegar", url: mapaDe(local) },
+      nota: "Si va a venir otra persona, dale el número de pedido. ¿No puedes pasar pronto? Responde a este email.",
+    })
+    return { para: p.email, asunto: `Ya puedes recoger tu pedido nº ${p.display_id} · ${m.nombre}`, html: listo }
+  }
   const transportista = (envio as any).metadata?.transportista as string | undefined
   const etiquetas = ((envio as any).labels ?? []) as any[]
   const seguimiento = etiquetas

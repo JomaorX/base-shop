@@ -8,6 +8,7 @@ import type FacturacionService from "../modules/facturacion/service"
 import { descuentoVisible } from "../modules/facturacion/service"
 import { esRegalo, extrasDe } from "./regalo"
 import { enlaceFactura } from "./facturar"
+import { mapaDe, recogidaDe } from "./recogida"
 
 /** Días para devolver desde que sale el pedido (30 de ley de desistimiento + unos días de transporte). */
 export const DIAS_DEVOLUCION = Number(process.env.DIAS_DEVOLUCION ?? 30)
@@ -47,10 +48,10 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
   const { data: [p] } = await query.graph({
     entity: "order",
     fields: [
-      "id", "display_id", "created_at", "email", "status", "currency_code", "metadata",
+      "id", "display_id", "created_at", "email", "status", "currency_code", "metadata", "sales_channel_id",
       "total", "tax_total", "shipping_total", "discount_total", "original_item_total",
       "items.*", "items.detail.*",
-      "shipping_address.*", "shipping_methods.name",
+      "shipping_address.*", "shipping_methods.name", "shipping_methods.shipping_option_id",
       "fulfillments.id", "fulfillments.shipped_at", "fulfillments.delivered_at", "fulfillments.canceled_at", "fulfillments.metadata", "fulfillments.labels.*",
     ],
     filters: { id: orderId },
@@ -64,6 +65,7 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
   const enviado = envios.map((f) => f.shipped_at).filter(Boolean).sort().at(-1) as string | undefined
   const entregado = envios.map((f) => f.delivered_at).filter(Boolean).sort().at(-1) as string | undefined
   const cancelado = p.status === "canceled"
+  const local = await recogidaDe(container, p as any)
   const estado = cancelado ? "cancelado" : entregado ? "entregado" : enviado ? "enviado" : "preparando"
 
   // Plazo de devolución: desde la entrega, o desde el envío más unos días de transporte.
@@ -136,6 +138,8 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
       const d: any = p.shipping_address ?? {}
       return { nombre: [d.first_name, d.last_name].filter(Boolean).join(" "), linea: d.address_1, cp: d.postal_code, ciudad: d.city }
     })(),
+    /** Si se recoge en un local («enviado» quiere decir entonces «listo para recoger»). */
+    recogida: local ? { nombre: local.nombre, direccion: local.direccion, cp: local.cp, ciudad: local.ciudad, horario: local.horario, mapa: mapaDe(local) } : null,
     metodo_envio: (p.shipping_methods as any[])?.[0]?.name ?? null,
     envios: envios
       .filter((f) => f.shipped_at)
@@ -151,7 +155,7 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
       motivo_no: cancelado
         ? "El pedido está cancelado."
         : !enviado
-          ? "Podrás devolverlo cuando lo recibas."
+          ? local ? "Podrás devolverlo cuando lo recojas." : "Podrás devolverlo cuando lo recibas."
           : !enPlazo
             ? `El plazo de ${DIAS_DEVOLUCION} días para devolverlo ha terminado.`
             : !items.some((i) => i.devolvible > 0)

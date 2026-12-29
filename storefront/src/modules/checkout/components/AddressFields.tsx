@@ -20,6 +20,7 @@ export interface AddressValues {
 export interface CheckoutFormValues {
   email: string;
   phone: string;
+  local: string;
   billingSameAsShipping: boolean;
   shipping: AddressValues;
   billing: AddressValues;
@@ -33,6 +34,8 @@ interface Props {
   register: UseFormRegister<CheckoutFormValues>;
   errors: FieldErrors<AddressValues>;
   countries: RegionCountry[];
+  /** Para recoger en tienda: solo el nombre, o solo la dirección (la de la factura). */
+  solo?: "nombre" | "direccion";
 }
 
 /** Nombre del país en español ("España", no "Spain"). */
@@ -62,18 +65,21 @@ const Campo = ({
   </label>
 );
 
-export const AddressFields = ({ prefix, register, errors, countries }: Props) => {
+export const AddressFields = ({ prefix, register, errors, countries, solo }: Props) => {
   const f = (name: keyof AddressValues) => `${prefix}.${name}` as Path<CheckoutFormValues>;
   const cls = (e?: unknown) => `campo ${e ? "campo-error" : ""}`;
 
   return (
     <div className="grid gap-x-4 sm:grid-cols-2">
+      {solo !== "direccion" && <>
       <Campo label="Nombre" error={errors.firstName?.message}>
         <input autoComplete="given-name" {...register(f("firstName"))} className={cls(errors.firstName)} />
       </Campo>
       <Campo label="Apellidos" error={errors.lastName?.message}>
         <input autoComplete="family-name" {...register(f("lastName"))} className={cls(errors.lastName)} />
       </Campo>
+      </>}
+      {solo !== "nombre" && <>
       <Campo label="Dirección" error={errors.address?.message} className="sm:col-span-2">
         <input autoComplete="address-line1" placeholder="Calle, número, piso y puerta" {...register(f("address"))} className={cls(errors.address)} />
       </Campo>
@@ -102,9 +108,10 @@ export const AddressFields = ({ prefix, register, errors, countries }: Props) =>
           <p className="campo flex items-center bg-fondo text-suave">{countries[0] ? nombrePais(countries[0].iso_2) : "España"}</p>
         </Campo>
       )}
-      <Campo label="Empresa (opcional)" className="sm:col-span-2">
+      {!solo && <Campo label="Empresa (opcional)" className="sm:col-span-2">
         <input autoComplete="organization" {...register(f("company"))} className="campo" />
-      </Campo>
+      </Campo>}
+      </>}
     </div>
   );
 };

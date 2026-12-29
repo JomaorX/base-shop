@@ -567,10 +567,10 @@ export async function completeCart() {
 type CartAddress = {
   first_name: string;
   last_name: string;
-  address_1: string;
+  address_1?: string;
   company?: string;
-  postal_code: string;
-  city: string;
+  postal_code?: string;
+  city?: string;
   country_code: string;
   province?: string;
   phone?: string;

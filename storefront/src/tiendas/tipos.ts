@@ -146,6 +146,8 @@ export type ConfigTienda = {
     /** Combinaciones hechas, por handle de producto. */
     sugeridos: { nombre: string; texto: string; productos: string[] }[];
   };
+  /** Locales de recogida del escaparate, que no tiene backend. En la tienda real mandan los del panel → Pedidos → Recogida en tienda. */
+  recogida?: { nombre: string; direccion: string; cp: string; ciudad: string; horario?: string }[];
   /** Regalo por importe del escaparate, que no tiene backend. En la tienda real manda el panel → Regalo por importe. */
   regalo?: { desde: number; titulo: string; variante: string; imagen: ImageMetadata };
   /** Zona profesional (/profesionales): cuentas de negocio con sus precios. Se aprueban y se ponen los precios en el panel → Profesionales. */

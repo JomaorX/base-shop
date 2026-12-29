@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
-import { BACKEND, PAIS, anadirPrimerProducto, pagar, rellenarEnvio, tokenAdmin, vigilarErrores } from "./ayuda";
+import { expect } from "@playwright/test";
+import { BACKEND, PAIS, anadirPrimerProducto, pagar, rellenarEnvio, tokenAdmin, vigilarErrores, test } from "./ayuda";
 
 /**
  * Compra completa en un móvil (Pixel 7): menú, ficha, cesta lateral, pago y confirmación,

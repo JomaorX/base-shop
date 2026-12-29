@@ -2,12 +2,16 @@ import { sdk } from "@lib/sdk";
 import { addShippingMethod } from "@lib/stores/cart";
 import { ESCAPARATE } from "@lib/escaparate";
 import { opcionesEnvioDemo } from "@lib/stores/cesta-demo";
+import type { LocalRecogida } from "@lib/recogida";
 import { convertToLocale } from "@lib/utils/money";
 import type { StoreCart, StoreCartShippingOptionWithServiceZone } from "@medusajs/types";
 import { useEffect, useState } from "react";
 
 interface Props {
   cart: StoreCart;
+  /** Locales de recogida: no son envíos a domicilio, se eligen en el paso 1. */
+  locales: LocalRecogida[];
+  local?: LocalRecogida;
   mode: "edit" | "read" | "inactive";
   onContinue: () => void;
   onEdit?: () => void;
@@ -15,7 +19,7 @@ interface Props {
 
 const precio = (amount: number, moneda: string) => (amount === 0 ? "Gratis" : convertToLocale({ amount, currencyCode: moneda }));
 
-export const DeliveryStep = ({ cart, mode, onContinue, onEdit }: Props) => {
+export const DeliveryStep = ({ cart, locales, local, mode, onContinue, onEdit }: Props) => {
   const [opciones, setOpciones] = useState<StoreCartShippingOptionWithServiceZone[]>([]);
   const [elegida, setElegida] = useState("");
   const [cargando, setCargando] = useState(false);
@@ -30,9 +34,12 @@ export const DeliveryStep = ({ cart, mode, onContinue, onEdit }: Props) => {
     (ESCAPARATE
       ? Promise.resolve({ shipping_options: opcionesEnvioDemo(cart.item_total ?? 0) as unknown as StoreCartShippingOptionWithServiceZone[] })
       : sdk.store.fulfillment.listCartOptions({ cart_id: cart.id }))
-      .then(async ({ shipping_options }) => {
+      .then(async ({ shipping_options: todas }) => {
+        // Por el código de Medusa y no solo por la lista de locales: así no se cuela una recogida si esa lista no cargó.
+        const shipping_options = todas.filter((o) => (o as unknown as { type?: { code?: string } }).type?.code !== "recogida" && !locales.some((l) => l.opcion === o.id));
         setOpciones(shipping_options);
-        const actual = cart.shipping_methods?.[0]?.shipping_option_id;
+        const elegidaAntes = cart.shipping_methods?.[0]?.shipping_option_id;
+        const actual = shipping_options.some((o) => o.id === elegidaAntes) ? elegidaAntes : undefined;
         // Si no hay ninguna elegida, marcamos la más barata.
         const porDefecto = actual ?? [...shipping_options].sort((a, b) => (a.amount ?? 0) - (b.amount ?? 0))[0]?.id;
         if (porDefecto) {
@@ -80,6 +87,7 @@ export const DeliveryStep = ({ cart, mode, onContinue, onEdit }: Props) => {
         {m && (
           <p className="mt-3 text-[15px] text-suave">
             {m.name} · {precio(m.amount, moneda)}
+            {local && <span className="block">{local.direccion}, {local.cp} {local.ciudad}{local.horario && `. ${local.horario}`}</span>}
           </p>
         )}
       </section>

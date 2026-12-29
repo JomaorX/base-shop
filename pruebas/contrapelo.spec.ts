@@ -1,6 +1,6 @@
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { PAIS, pagar, rellenarEnvio, vigilarErrores } from "./ayuda";
+import { BACKEND, PAIS, confirmarPago, pagar, rellenarEnvio, tokenAdmin, ultimoEmail, vigilarErrores, test } from "./ayuda";
 
 /**
  * Cuarta tienda (Contrapelo, barbería): el aspecto «sombra». Puntos sobre la foto, añadir desde la
@@ -62,6 +62,102 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     await pagar(page);
     await expect(page.getByText(/Gracias/).first()).toBeVisible();
     expect(errores).toEqual([]);
+  });
+
+  const hastaElPago = async (page: import("@playwright/test").Page) => {
+    await page.goto(`/${PAIS}/producto/cera-mate-fuerte`);
+    await page.getByRole("button", { name: /Añadir a la cesta/ }).first().click();
+    await page.getByRole("dialog", { name: "Cesta" }).getByRole("link", { name: "Tramitar pedido" }).click();
+  };
+
+  test("recogida en tienda: se elige el local, no paga envío y el panel avisa y entrega", async ({ page, request }) => {
+    const errores = vigilarErrores(page);
+    const email = `recoge+${Date.now()}@ejemplo.com`;
+    await hastaElPago(page);
+    await page.getByRole("radio", { name: /Recogerlo en tienda/ }).check();
+    await expect(page.locator("input[name='shipping.address']")).toHaveCount(0);
+    await page.getByRole("radio", { name: /Puerto/ }).check();
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).exclude("iframe").analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/recogida-pago.png`, fullPage: true });
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByText("Escribe tu nombre")).toBeVisible();
+    await page.locator("input[name='shipping.firstName']").fill("Ana");
+    await page.locator("input[name='shipping.lastName']").fill("Prueba López");
+    await page.locator("input[name='email']").fill(email);
+    await page.locator("input[name='phone']").fill("600123123");
+    // Con factura sí hace falta una dirección: la del negocio.
+    await page.getByText("Necesito factura con NIF").click();
+    await page.locator("input[name='facturaNombre']").fill("Ana Prueba");
+    await page.locator("input[name='facturaNif']").fill("12345678Z");
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByText("Escribe la dirección")).toBeVisible();
+    await page.locator("input[name='billing.address']").fill("Calle Mayor 1");
+    await page.locator("input[name='billing.postalCode']").fill("28013");
+    await page.locator("input[name='billing.city']").fill("Madrid");
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+
+    // Va directo al pago: no hay que elegir envío, y el total es el del producto.
+    await expect(page.getByText("Recoger en Puerto · Gratis")).toBeVisible();
+    await expect(page.locator("aside").getByText("Recogida en tienda")).toBeVisible();
+    await expect(page.locator("aside").getByText("14,00 €").last()).toBeVisible();
+    const id = await confirmarPago(page);
+    await expect(page.getByText(/en cuanto puedas recogerlo en Puerto/)).toBeVisible();
+
+    const headers = { Authorization: `Bearer ${await tokenAdmin(request)}` };
+    const { order } = await (await request.get(`${BACKEND}/admin/orders/${id}?fields=id,total,shipping_total,billing_address.*`, { headers })).json();
+    expect(order.shipping_total).toBe(0);
+    expect(order.billing_address.address_1).toBe("Calle Mayor 1");
+    const confirmado = await ultimoEmail(email, { asunto: /confirmado/ });
+    if (confirmado) expect(confirmado.html).toContain("Avenida del Ejemplo 18");
+
+    // En el panel no sale el transportista, y tampoco se puede enviar por la API.
+    const enviar = await request.post(`${BACKEND}/admin/pedidos/${id}/enviar`, { headers, data: { transportista: "correos", seguimiento: "ABC123" } });
+    expect(enviar.status()).toBe(400);
+    await page.goto(`${BACKEND}/app/login`);
+    await page.locator("input[name=email]").fill(process.env.ADMIN_EMAIL || "admin@ejemplo.com");
+    await page.locator("input[name=password]").fill(process.env.ADMIN_PASSWORD || "cambiar-esto");
+    await page.locator("button[type=submit]").click();
+    await page.waitForURL(/\/app(?!\/login)/);
+    await page.goto(`${BACKEND}/app/orders/${id}`);
+    const caja = page.locator("[data-recogida-pedido]");
+    await expect(caja.getByText("Avenida del Ejemplo 18, 46024 Valencia")).toBeVisible();
+    await expect(page.getByText("Número de seguimiento")).toHaveCount(0);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/recogida-panel.png` });
+    await caja.getByRole("button", { name: "Listo para recoger" }).click();
+    await expect(caja.getByText(/Avisado el/)).toBeVisible();
+    const listo = await ultimoEmail(email, { asunto: /Ya puedes recoger/ });
+    if (listo) expect(listo.html).toContain("De lunes a viernes, de 10 a 20 h");
+    await caja.getByRole("button", { name: "Marcar como entregado" }).click();
+    await expect(caja.getByText("Entregado", { exact: true })).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  test("recogida: si cambia de idea, vuelve al envío a casa con su precio", async ({ page }) => {
+    await hastaElPago(page);
+    await page.getByRole("radio", { name: /Recogerlo en tienda/ }).check();
+    await page.locator("input[name='shipping.firstName']").fill("Ana");
+    await page.locator("input[name='shipping.lastName']").fill("Prueba");
+    await page.locator("input[name='email']").fill(`cambia+${Date.now()}@ejemplo.com`);
+    await page.locator("input[name='phone']").fill("600123123");
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByText("Recoger en Centro · Gratis")).toBeVisible();
+    // Al recargar sigue recordando el local.
+    await page.reload();
+    await page.getByRole("button", { name: "Cambiar" }).last().click();
+    await expect(page.getByRole("radio", { name: /Centro/ })).toBeChecked();
+    await page.getByRole("radio", { name: /Envío a casa/ }).check();
+    // La dirección del local no se queda como si fuera la suya.
+    await expect(page.locator("input[name='shipping.address']")).toHaveValue("");
+    await rellenarEnvio(page, { cp: "07001" });
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByText("Por ahora solo enviamos a la Península.").first()).toBeVisible();
+    await rellenarEnvio(page);
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    // En el paso de entrega solo hay envíos, con el suyo ya puesto.
+    await expect(page.getByRole("radio", { name: /Envío estándar/ })).toBeChecked();
+    await expect(page.getByRole("radio", { name: /Recoger en/ })).toHaveCount(0);
+    await expect(page.locator("aside").getByText("18,95 €")).toBeVisible();
   });
 
   test("ficha: medidores, cantidad, pasos y va bien con", async ({ page }) => {

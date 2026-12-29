@@ -1,8 +1,9 @@
 import { esRegalo, extrasDe } from "./regalo"
 import PDFDocument from "pdfkit"
+import type { Local } from "./recogida"
 
-/** Albarán para preparar el paquete: dirección grande, artículos con SKU y personalización, sin precios. */
-export function pdfAlbaran(p: any, tienda: string): Promise<Buffer> {
+/** Albarán para preparar el paquete: dirección (o local de recogida) grande, artículos con SKU y personalización, sin precios. */
+export function pdfAlbaran(p: any, tienda: string, local: Local | null = null): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 56, info: { Title: `Albarán pedido ${p.display_id}` } })
     const trozos: Buffer[] = []
@@ -23,10 +24,11 @@ export function pdfAlbaran(p: any, tienda: string): Promise<Buffer> {
     const d = p.shipping_address ?? {}
     let y = 124
     doc.roundedRect(x0, y, ancho, 118, 6).strokeColor("#E3DFD7").lineWidth(1).stroke()
-    doc.font("Helvetica-Bold").fontSize(8).fillColor(suave).text("ENVIAR A", x0 + 18, y + 16, { characterSpacing: 1 })
+    doc.font("Helvetica-Bold").fontSize(8).fillColor(suave).text(local ? "LO RECOGE" : "ENVIAR A", x0 + 18, y + 16, { characterSpacing: 1 })
     doc.font("Helvetica-Bold").fontSize(15).fillColor(tinta).text(`${d.first_name ?? ""} ${d.last_name ?? ""}`.trim(), x0 + 18, y + 32)
     doc.font("Helvetica").fontSize(12)
-    doc.text([d.company, d.address_1, d.address_2, `${d.postal_code ?? ""} ${d.city ?? ""}`, d.province].filter(Boolean).join("\n"), x0 + 18, doc.y + 2, { width: ancho - 36 })
+    const destino = local ? [`En ${local.nombre}`, local.direccion, `${local.cp} ${local.ciudad}`] : [d.company, d.address_1, d.address_2, `${d.postal_code ?? ""} ${d.city ?? ""}`, d.province]
+    doc.text(destino.filter(Boolean).join("\n"), x0 + 18, doc.y + 2, { width: ancho - 36 })
     doc.fontSize(10).fillColor(suave).text([d.phone && `Tel. ${d.phone}`, p.email].filter(Boolean).join("   ·   "), x0 + 18, y + 96)
     y += 146
 
@@ -59,7 +61,7 @@ export function pdfAlbaran(p: any, tienda: string): Promise<Buffer> {
 
     const metodo = p.shipping_methods?.[0]?.name
     if (metodo) {
-      doc.font("Helvetica").fontSize(10).fillColor(suave).text(`Envío: ${metodo}`, x0, y + 8)
+      doc.font("Helvetica").fontSize(10).fillColor(suave).text(local ? metodo : `Envío: ${metodo}`, x0, y + 8)
     }
     doc.end()
   })

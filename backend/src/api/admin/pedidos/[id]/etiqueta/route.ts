@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { z } from "zod"
 import { anularEtiqueta, crearEtiqueta, sendcloudActivo, sendcloudPrueba } from "../../../../../lib/sendcloud"
+import { recogidaDe } from "../../../../../lib/recogida"
 import { datosPedido, etiquetaDe, guardarEtiqueta, leerPedido, pesoPedido, responderError } from "./comun"
 
 /** Estado de la etiqueta del pedido: si Sendcloud está configurado, la etiqueta creada y el peso propuesto. */
@@ -24,6 +25,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const p = await leerPedido(req.scope, req.params.id)
   if (!p) return res.status(404).json({ message: "Pedido no encontrado" })
   if (p.status === "canceled") return res.status(400).json({ message: "El pedido está cancelado" })
+  if (await recogidaDe(req.scope, p)) return res.status(400).json({ message: "Este pedido se recoge en tienda: no lleva etiqueta." })
   if (etiquetaDe(p)) return res.status(409).json({ message: "Este pedido ya tiene etiqueta. Anúlala antes de crear otra." })
   try {
     const { opcion, contrato, precio, peso_kg } = datos.data

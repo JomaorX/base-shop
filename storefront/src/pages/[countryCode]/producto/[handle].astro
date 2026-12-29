@@ -1,4 +1,5 @@
 ---
+import { localesUnaVez, nombresLocales } from "@lib/recogida";
 import { getImage } from "astro:assets";
 import Layout from "@layouts/Layout.astro";
 import { retrieveProductByHandle } from "@lib/data/products";
@@ -64,6 +65,7 @@ for (const [k, clave] of [["Duración una vez abierto", "pao"], ["Origen", "orig
 const spec = Object.fromEntries(specs);
 // Datos rápidos bajo el precio, al estilo de las mejores fichas (cada tienda dice cuáles).
 const gratisDesde = tienda.envios.gratisDesde ?? 0;
+const locales = await localesUnaVez();
 // Secciones extra de la ficha: [["Modo de uso", "…"], ["Ingredientes", "…"]].
 const apartadosCosmetico = ([["Modo de uso", texto("modo_uso")], ["Ingredientes", texto("ingredientes")], ["Precauciones", texto("precauciones")]] as [string, string][]).filter(([, t]) => t);
 const secciones = [
@@ -172,7 +174,7 @@ const jsonLd = preguntas.length
           {precios.size > 1 && <span class="text-[15px] font-normal text-suave">Desde </span>}
           {cheapestPrice ? precioCorto(cheapestPrice.calculated_price_number, cheapestPrice.currency_code ?? "eur") : ""}
         </p>
-        <p class="text-[13.5px] text-suave">IVA incluido · {gratisDesde && (cheapestPrice?.calculated_price_number ?? 0) < gratisDesde ? `Envío gratis desde ${gratisDesde} €` : "Envío gratis"}</p>
+        <p class="text-[13.5px] text-suave">IVA incluido · {gratisDesde && (cheapestPrice?.calculated_price_number ?? 0) < gratisDesde ? `Envío gratis desde ${gratisDesde} €` : "Envío gratis"}{locales.length > 0 && <span class="mt-0.5 block">O recógelo gratis en {nombresLocales(locales)}</span>}</p>
       </div>
 
       {
@@ -266,6 +268,7 @@ const jsonLd = preguntas.length
           <div class="-mt-1 space-y-2 pb-6 text-[15.5px] leading-relaxed text-tinta/75">
             <p>Lo preparamos en {tienda.envios.preparacion.join("–")} días laborables y llega en {tienda.envios.transito.join("–")} días más, asegurado y con seguimiento.</p>
             <p>{tienda.envios.textoExclusion}</p>
+            {locales.length > 0 && <p>También puedes recogerlo gratis en {nombresLocales(locales)}: te avisamos por email cuando esté listo.</p>}
             <p>{tienda.ficha.devolucion} <a class="underline underline-offset-4" href={`${c}/legal/envios-y-devoluciones`}>Más información</a></p>
           </div>
         </details>

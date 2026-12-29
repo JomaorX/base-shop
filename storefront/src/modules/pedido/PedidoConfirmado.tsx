@@ -4,6 +4,7 @@ import { LineaCesta } from "@modules/common/LineaCesta";
 import { useEffect, useState } from "react";
 import { medir } from "@lib/medir";
 import { sdk } from "@lib/sdk";
+import { localDeCesta, localesRecogida, type LocalRecogida } from "@lib/recogida";
 
 export const PedidoConfirmado = ({ countryCode, email, preparamos }: { countryCode: string; email: string; preparamos: string }) => {
   const [pedido, setPedido] = useState<StoreCart | null>(null);
@@ -44,6 +45,11 @@ export const PedidoConfirmado = ({ countryCode, email, preparamos }: { countryCo
       parar = true;
     };
   }, []);
+  const [locales, setLocales] = useState<LocalRecogida[]>([]);
+  useEffect(() => {
+    localesRecogida().then(setLocales);
+  }, []);
+  const local = localDeCesta(pedido, locales);
   const moneda = pedido?.currency_code ?? "eur";
   // Enlace al seguimiento del pedido (estado, factura y devoluciones).
   const [miPedido, setMiPedido] = useState("");
@@ -66,12 +72,21 @@ export const PedidoConfirmado = ({ countryCode, email, preparamos }: { countryCo
               Te hemos enviado la confirmación a <strong className="text-tinta">{pedido.email}</strong>.{" "}
             </>
           ) : null}
-          {preparamos}
+          {local ? `Lo preparamos y te escribimos en cuanto puedas recogerlo en ${local.nombre}.` : preparamos}
         </p>
         <ol className="mt-10 space-y-4 border-l border-tinta/20 pl-6 text-[15px]">
           <li><strong>Hoy.</strong> <span className="text-suave">Recibimos el pedido y el pago.</span></li>
-          <li><strong>1–2 días.</strong> <span className="text-suave">Lo preparamos con cuidado y lo enviamos asegurado.</span></li>
-          <li><strong>1–2 días más.</strong> <span className="text-suave">Lo tienes en casa.</span></li>
+          {local ? (
+            <>
+              <li><strong>Cuando esté listo.</strong> <span className="text-suave">Te avisamos por email. Espera a ese aviso antes de venir.</span></li>
+              <li><strong>{local.nombre}.</strong> <span className="text-suave">{local.direccion}, {local.cp} {local.ciudad}{local.horario && `. ${local.horario}`}</span></li>
+            </>
+          ) : (
+            <>
+              <li><strong>1–2 días.</strong> <span className="text-suave">Lo preparamos con cuidado y lo enviamos asegurado.</span></li>
+              <li><strong>1–2 días más.</strong> <span className="text-suave">Lo tienes en casa.</span></li>
+            </>
+          )}
         </ol>
         <p className="mt-10 text-[15px] text-suave">
           ¿Alguna duda? Escríbenos a <a className="font-semibold text-tinta underline" href={`mailto:${email}`}>{email}</a>

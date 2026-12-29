@@ -69,7 +69,7 @@ const contrapelo: ConfigTienda = {
     fuenteTitulos: "Libre Caslon Display",
     fuenteTexto: "Instrument Sans",
   },
-  avisos: ["Envío gratis desde 35 €", "Muestra de regalo desde 50 €", "Tres productos, 10 % menos", "Paga con tarjeta, Apple Pay, Google Pay o Bizum"],
+  avisos: ["Envío gratis desde 35 €", "Recógelo gratis en nuestras barberías", "Muestra de regalo desde 50 €", "Tres productos, 10 % menos", "Paga con tarjeta, Apple Pay, Google Pay o Bizum"],
   confianza: [
     { titulo: "Envío gratis desde 35 €", texto: "A la Península, en 24–72 horas." },
     { titulo: "14 días para devolver", texto: "Si está sin abrir y con su precinto." },
@@ -125,7 +125,7 @@ const contrapelo: ConfigTienda = {
   },
   locales: {
     titulo: "Detrás hay dos barberías",
-    texto: "Si no aciertas con el producto, pásate y te enseñamos a usarlo.",
+    texto: "Recoge aquí tu pedido sin pagar envío y, si no aciertas con el producto, te enseñamos a usarlo.",
     lista: [
       { nombre: "Centro", direccion: "Calle del Ejemplo 3, Valencia", horario: "De martes a sábado, de 10 a 20 h" },
       { nombre: "Puerto", direccion: "Avenida del Ejemplo 18, Valencia", horario: "De lunes a viernes, de 10 a 20 h" },
@@ -156,6 +156,10 @@ const contrapelo: ConfigTienda = {
       { titulo: "Factura con tu NIF", texto: "Se rellena sola en cada pedido y la descargas desde tu cuenta." },
     ],
   },
+  recogida: [
+    { nombre: "Centro", direccion: "Calle del Ejemplo 3", cp: "46001", ciudad: "Valencia", horario: "De martes a sábado, de 10 a 20 h" },
+    { nombre: "Puerto", direccion: "Avenida del Ejemplo 18", cp: "46024", ciudad: "Valencia", horario: "De lunes a viernes, de 10 a 20 h" },
+  ],
   regalo: { desde: 50, titulo: "Muestra de Champú Diario", variante: "50 ml", imagen: regalo },
   contacto: { email: "hola@contrapelo-ejemplo.es", instagram: "https://instagram.com/" },
   legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", email: "hola@contrapelo-ejemplo.es" },

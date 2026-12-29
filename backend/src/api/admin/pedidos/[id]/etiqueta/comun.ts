@@ -9,7 +9,7 @@ export async function leerPedido(container: MedusaContainer, id: string) {
   const { data: [p] } = await query.graph({
     entity: "order",
     fields: [
-      "id", "display_id", "email", "total", "currency_code", "status", "metadata",
+      "id", "display_id", "email", "total", "currency_code", "status", "metadata", "sales_channel_id", "shipping_methods.shipping_option_id",
       "shipping_address.*", "items.quantity", "items.variant.weight", "items.detail.fulfilled_quantity",
     ],
     filters: { id },

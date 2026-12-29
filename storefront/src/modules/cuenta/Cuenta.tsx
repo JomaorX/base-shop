@@ -9,6 +9,7 @@ import type { Pedido } from "./tipos";
 
 const eur = (n: number) => convertToLocale({ amount: n, currencyCode: "eur" });
 const fecha = (d: string) => new Date(d).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+const ESTADOS_RECOGIDA: Record<string, string> = { enviado: "Listo para recoger", entregado: "Recogido" };
 const ESTADOS: Record<string, string> = { preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
 
 const Campo = (p: { etiqueta: string; tipo?: string; valor: string; cambiar: (v: string) => void; auto?: string; ayuda?: string }) => (
@@ -89,7 +90,7 @@ const Acceso = () => {
   );
 };
 
-type Resumen = { id: string; numero: number; fecha: string; estado: string; total: number; articulos: number; miniaturas: string[]; titulo: string };
+type Resumen = { id: string; numero: number; fecha: string; estado: string; recogida?: boolean; total: number; articulos: number; miniaturas: string[]; titulo: string };
 
 const Pedidos = () => {
   const [lista, setLista] = useState<Resumen[] | null>(null);
@@ -125,7 +126,7 @@ const Pedidos = () => {
             </div>
             <div className="text-right">
               <p className="tabular-nums">{eur(o.total)}</p>
-              <p className={clsx("text-[13px]", o.estado === "cancelado" ? "text-suave" : "text-ok")}>{ESTADOS[o.estado]}</p>
+              <p className={clsx("text-[13px]", o.estado === "cancelado" ? "text-suave" : "text-ok")}>{(o.recogida && ESTADOS_RECOGIDA[o.estado]) || ESTADOS[o.estado]}</p>
             </div>
           </button>
         </li>

@@ -15,7 +15,7 @@ const plazo = (h?: number) => (!h ? "" : h <= 24 ? "24 h" : `${Math.round(h / 24
  * En cada pedido: albarán para prepararlo, etiqueta de envío con Sendcloud (si está conectado)
  * y "marcar como enviado" con transportista y seguimiento.
  */
-const EnvioPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
+const EnvioPorTransportista = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
   const [transportistas, setTransportistas] = useState<Transportista[]>([])
   const [transportista, setTransportista] = useState(() => localStorage.getItem("ultimo_transportista") ?? "correos")
   const [seguimiento, setSeguimiento] = useState("")
@@ -266,6 +266,76 @@ const EnvioPedido = ({ data: pedido }: DetailWidgetProps<AdminOrder>) => {
       )}
     </Container>
   )
+}
+
+type Recogida = { local: { nombre: string; direccion: string; cp: string; ciudad: string; horario: string } | null; listo_at: string | null; recogido_at: string | null }
+const cuando = (f: string) => new Date(f).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+
+/** Pedido que se recoge en un local: avisar de que está listo y marcarlo como entregado. */
+const RecogidaPedido = ({ pedido, r }: { pedido: AdminOrder; r: Recogida }) => {
+  const [ocupado, setOcupado] = useState(false)
+  const l = r.local!
+  const marcar = async (accion: "listo" | "recogido") => {
+    setOcupado(true)
+    try {
+      const x = await fetch(`/admin/pedidos/${pedido.id}/recogida`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accion }),
+      })
+      const d = await x.json()
+      if (!x.ok) throw new Error(d.message)
+      toast.success(accion === "listo" ? "Listo. El cliente recibirá el email para venir a recogerlo." : "Entregado.")
+      setTimeout(() => location.reload(), 900)
+    } catch (e: any) {
+      toast.error(e.message)
+      setOcupado(false)
+    }
+  }
+  return (
+    <Container className="divide-y p-0" data-recogida-pedido>
+      <div className="flex items-center justify-between px-6 py-4">
+        <Heading level="h2">Recogida en tienda</Heading>
+        <Button size="small" variant="secondary" onClick={() => abrirArchivo(`/admin/pedidos/${pedido.id}/albaran`).catch((e) => toast.error(e.message))}>
+          Albarán
+        </Button>
+      </div>
+      <div className="px-6 py-4">
+        <Text size="small" weight="plus">{l.nombre}</Text>
+        <Text size="small" className="text-ui-fg-subtle">{l.direccion}, {l.cp} {l.ciudad}</Text>
+        {l.horario && <Text size="small" className="text-ui-fg-subtle">{l.horario}</Text>}
+        {r.recogido_at ? (
+          <div className="mt-3 flex items-center gap-2"><Badge size="2xsmall" color="green">Entregado</Badge><Text size="xsmall" className="text-ui-fg-subtle">{cuando(r.recogido_at)}</Text></div>
+        ) : r.listo_at ? (
+          <div className="mt-3 flex items-center gap-2"><Badge size="2xsmall" color="blue">Listo para recoger</Badge><Text size="xsmall" className="text-ui-fg-subtle">Avisado el {cuando(r.listo_at)}</Text></div>
+        ) : null}
+      </div>
+      {pedido.status !== "canceled" && !r.recogido_at && (
+        <div className="flex flex-col gap-3 px-6 py-4">
+          <Button size="small" isLoading={ocupado} onClick={() => marcar(r.listo_at ? "recogido" : "listo")}>
+            {r.listo_at ? "Marcar como entregado" : "Listo para recoger"}
+          </Button>
+          <Text size="xsmall" className="text-ui-fg-subtle">
+            {r.listo_at ? "Púlsalo cuando el cliente se lo lleve." : "Púlsalo cuando el paquete esté ya en el local: el cliente recibe un email con la dirección y el horario."}
+          </Text>
+        </div>
+      )}
+    </Container>
+  )
+}
+
+/** Un pedido va por transportista o se recoge en un local: cada uno con su recuadro. */
+const EnvioPedido = (props: DetailWidgetProps<AdminOrder>) => {
+  const [r, setR] = useState<Recogida | null>(null)
+  useEffect(() => {
+    const envio = { local: null, listo_at: null, recogido_at: null }
+    fetch(`/admin/pedidos/${props.data.id}/recogida`, { credentials: "include" })
+      .then(async (x) => setR(x.ok ? await x.json() : envio))
+      .catch(() => setR(envio))
+  }, [props.data.id])
+  if (!r) return null
+  return r.local ? <RecogidaPedido pedido={props.data} r={r} /> : <EnvioPorTransportista {...props} />
 }
 
 export const config = defineWidgetConfig({ zone: "order.details.side.before" })

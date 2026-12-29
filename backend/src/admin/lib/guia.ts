@@ -45,6 +45,10 @@ En Configuración están además **Emails** (cómo son los emails que reciben lo
 
 **Con Sendcloud conectado**, la etiqueta se hace desde el propio pedido: en **Envío**, comprueba el peso, pulsa **Ver transportistas**, elige uno (sale su precio y plazo) y **Crear etiqueta**. **Descargar etiqueta** te da el PDF para pegarlo en el paquete, y **Marcar como enviado** ya sale relleno con el seguimiento. Si te equivocas, **Anular** la quita: no se cobra si el transportista aún no la ha recogido.
 
+**Si el cliente lo recoge en un local**, el recuadro se llama **Recogida en tienda** y dice en cuál. No hay transportista ni etiqueta: cuando el paquete esté en el local pulsa **Listo para recoger**, y el cliente recibe un email con la dirección y el horario. Cuando se lo lleve, pulsa **Marcar como entregado**.
+
+Los locales se ponen en **Pedidos → Recogida en tienda**, cada tienda los suyos: nombre, dirección y horario. Si una tienda no tiene ninguno, en su pago solo sale el envío a casa.
+
 La **factura** se crea sola al cobrar: serie F con NIF y serie S simplificada. La ves y la descargas en el propio pedido (recuadro Factura) o en **Facturas**.`,
   },
   {

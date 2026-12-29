@@ -18,6 +18,7 @@ import {
 import type { DefinicionTienda, ProductoTienda } from "../tiendas/tipos"
 import { crearEnvioTienda } from "./envio-tienda"
 import { activarPro } from "./profesionales"
+import { guardarLocales } from "./recogida"
 import { guardarRegalo } from "./regalo"
 import { guardarNiveles } from "./sets"
 
@@ -95,6 +96,7 @@ export async function crearTienda(container: MedusaContainer, def: DefinicionTie
   })
 
   if (def.envio) await crearEnvioTienda(container, canal.id, def.nombre, def.envio)
+  if (def.recogida?.length) await guardarLocales(container, canal.id, def.recogida)
   if (def.sets?.length) await guardarNiveles(container, canal.id, def.sets)
 
   // Colecciones

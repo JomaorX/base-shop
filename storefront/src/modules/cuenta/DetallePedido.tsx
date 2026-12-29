@@ -12,6 +12,8 @@ const PASOS = [
   { id: "enviado", texto: "Enviado" },
   { id: "entregado", texto: "Entregado" },
 ];
+/** Los mismos pasos, dichos para un pedido que se recoge en tienda. */
+const PASOS_RECOGIDA: Record<string, string> = { enviado: "Listo para recoger", entregado: "Recogido" };
 const ESTADO_SOLICITUD: Record<string, string> = {
   solicitada: "La estamos revisando",
   aprobada: "Aprobada: envíanos el paquete",
@@ -156,14 +158,29 @@ export const DetallePedido = ({ p, alCambiar }: { p: Pedido; alCambiar: () => vo
             <li key={s.id} className="text-[13px] sm:text-[14px]">
               <span className={clsx("block h-1 rounded-full", i <= paso ? "bg-tinta" : "bg-linea")} />
               <span className={clsx("mt-2 block", i <= paso ? "font-medium" : "text-suave")} aria-current={i === paso ? "step" : undefined}>
-                {s.texto}
+                {(p.recogida && PASOS_RECOGIDA[s.id]) || s.texto}
               </span>
             </li>
           ))}
         </ol>
       )}
 
-      {p.envios.length > 0 && (
+      {p.recogida && p.estado !== "cancelado" && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-superficie p-5" data-recogida>
+          <p className="text-[15px]">
+            <span className="block font-medium">
+              {p.estado === "entregado" ? `Recogido${p.entregado_at ? ` el ${fecha(p.entregado_at)}` : ""}` : p.estado === "enviado" ? "Ya puedes recogerlo" : "Te avisamos por email cuando puedas recogerlo"}
+            </span>
+            {p.recogida.nombre}: {p.recogida.direccion}, {p.recogida.cp} {p.recogida.ciudad}
+            {p.recogida.horario && <span className="block text-[14px] text-suave">{p.recogida.horario}</span>}
+          </p>
+          {p.estado === "enviado" && (
+            <a href={p.recogida.mapa} target="_blank" rel="noopener" className="btn-acento min-h-11 px-6">Cómo llegar</a>
+          )}
+        </div>
+      )}
+
+      {!p.recogida && p.envios.length > 0 && (
         <div className="mt-6 rounded-md bg-superficie p-5">
           {p.envios.map((e, k) => (
             <div key={k} className="flex flex-wrap items-center justify-between gap-3">
@@ -209,14 +226,17 @@ export const DetallePedido = ({ p, alCambiar }: { p: Pedido; alCambiar: () => vo
       <dl className="mt-4 space-y-1.5 text-[15px]">
         <div className="flex justify-between"><dt className="text-suave">Subtotal</dt><dd className="tabular-nums">{eur(p.totales.subtotal)}</dd></div>
         {p.totales.descuento > 0 && <div className="flex justify-between"><dt className="text-suave">Descuento</dt><dd className="tabular-nums text-ok">−{eur(p.totales.descuento)}</dd></div>}
-        <div className="flex justify-between"><dt className="text-suave">Envío</dt><dd>{p.totales.envio ? eur(p.totales.envio) : "Gratis"}</dd></div>
+        <div className="flex justify-between"><dt className="text-suave">{p.recogida ? "Recogida en tienda" : "Envío"}</dt><dd>{p.totales.envio ? eur(p.totales.envio) : "Gratis"}</dd></div>
         <div className="flex justify-between pt-2 text-lg font-semibold"><dt>Total</dt><dd className="tabular-nums">{eur(p.totales.total)}</dd></div>
       </dl>
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         <div>
-          <p className="etiqueta text-suave">Dirección de envío</p>
-          <p className="mt-2 text-[15px] leading-relaxed">{p.direccion.nombre}<br />{p.direccion.linea}<br />{p.direccion.cp} {p.direccion.ciudad}</p>
+          <p className="etiqueta text-suave">{p.recogida ? "A nombre de" : "Dirección de envío"}</p>
+          <p className="mt-2 text-[15px] leading-relaxed">
+            {p.direccion.nombre}
+            {!p.recogida && <><br />{p.direccion.linea}<br />{p.direccion.cp} {p.direccion.ciudad}</>}
+          </p>
         </div>
         {p.facturas.length > 1 && (
           <div>

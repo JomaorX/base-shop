@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 const TIPOS = [
   { id: "pedido", nombre: "Pedido confirmado" },
   { id: "enviado", nombre: "Pedido enviado" },
+  { id: "recogida", nombre: "Listo para recoger" },
   { id: "cesta", nombre: "Cesta abandonada" },
   { id: "resena", nombre: "Pedir opinión" },
   { id: "newsletter-confirmar", nombre: "Newsletter: confirmar email" },

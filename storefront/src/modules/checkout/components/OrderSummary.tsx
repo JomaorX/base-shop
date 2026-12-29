@@ -4,7 +4,7 @@ import { descuentoVisible, nombreCodigo } from "@lib/sets";
 import type { StoreCart } from "@medusajs/types";
 import { CodigoDescuento } from "./CodigoDescuento";
 
-export const OrderSummary = ({ cart }: { cart: StoreCart }) => {
+export const OrderSummary = ({ cart, recogida }: { cart: StoreCart; recogida?: boolean }) => {
   const moneda = cart.currency_code || "eur";
   // Hasta que no se elige el envío, no se sabe si es gratis: no se dice "Gratis" antes de tiempo.
   const conEnvio = (cart.shipping_methods?.length ?? 0) > 0;
@@ -38,7 +38,7 @@ export const OrderSummary = ({ cart }: { cart: StoreCart }) => {
             <span className="tabular-nums text-ok">−{convertToLocale({ amount: descuento, currencyCode: moneda })}</span>
           </div>
         )}
-        {fila("Envío", cart.shipping_total ?? 0)}
+        {recogida ? <div className="flex justify-between text-[15px]"><span className="text-suave">Recogida en tienda</span><span>Gratis</span></div> : fila("Envío", cart.shipping_total ?? 0)}
         <div className="border-t border-linea">{fila("Total", cart.total ?? 0, true)}</div>
         <p className="text-sm text-suave">Incluye {convertToLocale({ amount: cart.tax_total ?? 0, currencyCode: moneda })} de IVA</p>
       </div>

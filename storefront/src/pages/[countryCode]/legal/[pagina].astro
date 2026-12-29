@@ -1,6 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { sdk } from "@lib/sdk";
+import { localesUnaVez } from "@lib/recogida";
 import { paginasLegales } from "../../../legal/textos";
 import { tienda } from "@tiendas";
 
@@ -13,13 +14,23 @@ export async function getStaticPaths() {
 
 const { pagina } = Astro.params;
 const p = paginasLegales(tienda)[pagina!];
+// La recogida solo se explica si la tienda tiene locales puestos en el panel.
+const locales = pagina === "envios-y-devoluciones" ? await localesUnaVez() : [];
+const recogida = {
+  h: "Recogida en tienda",
+  p: [
+    "También puedes recoger tu pedido gratis. Elígelo al pagar y te avisamos por email cuando esté listo.",
+    ...locales.map((l) => `${l.nombre}: ${l.direccion}, ${l.cp} ${l.ciudad}.${l.horario ? ` ${l.horario}.` : ""}`),
+  ],
+};
+const secciones: { h?: string; p: string[] }[] = locales.length ? [...p.secciones.slice(0, 1), recogida, ...p.secciones.slice(1)] : p.secciones;
 ---
 
 <Layout title={p.titulo}>
   <article class="envoltorio max-w-3xl py-16">
     <h1 class="text-[clamp(40px,6vw,64px)]">{p.titulo}</h1>
     {
-      p.secciones.map((s) => (
+      secciones.map((s) => (
         <section class="mt-8">
           {s.h && <h2 class="mb-3 text-3xl">{s.h}</h2>}
           {s.p.map((t) => <p class="mb-3 text-[17px] leading-relaxed text-suave">{t}</p>)}

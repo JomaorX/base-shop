@@ -1,5 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
-import { BACKEND, PAIS, anadirPrimerProducto, pagar, rellenarEnvio, tokenAdmin } from "./ayuda";
+import { expect, type Page } from "@playwright/test";
+import { BACKEND, PAIS, anadirPrimerProducto, pagar, rellenarEnvio, tokenAdmin, test } from "./ayuda";
 
 async function comprar(page: Page, email: string) {
   await anadirPrimerProducto(page);

@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createOrderFulfillmentWorkflow, createOrderShipmentWorkflow } from "@medusajs/medusa/core-flows"
 import { z } from "zod"
+import { recogidaDe } from "../../../../../lib/recogida"
 import { TRANSPORTISTAS, urlSeguimiento } from "../../../../../lib/transportistas"
 
 const Cuerpo = z.object({
@@ -35,11 +36,12 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [pedido] } = await query.graph({
     entity: "order",
-    fields: ["id", "status", "metadata", "items.id", "items.quantity", "items.detail.fulfilled_quantity"],
+    fields: ["id", "status", "metadata", "sales_channel_id", "shipping_methods.shipping_option_id", "items.id", "items.quantity", "items.detail.fulfilled_quantity"],
     filters: { id: req.params.id },
   })
   if (!pedido) return res.status(404).json({ message: "Pedido no encontrado" })
   if (pedido.status === "canceled") return res.status(400).json({ message: "El pedido está cancelado" })
+  if (await recogidaDe(req.scope, pedido as any)) return res.status(400).json({ message: "Este pedido se recoge en tienda: márcalo como listo para recoger." })
 
   const items = ((pedido.items ?? []) as any[])
     .map((it) => ({ id: it.id, quantity: Number(it.quantity) - Number(it.detail?.fulfilled_quantity ?? 0) }))

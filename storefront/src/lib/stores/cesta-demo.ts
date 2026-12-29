@@ -6,6 +6,7 @@
 import { tienda } from "@tiendas";
 import { centimos, descuentoVisible, nivelActual } from "@lib/sets";
 import { esRegalo } from "@lib/regalo";
+import { localesDemo } from "@lib/recogida";
 import type { StoreCart } from "@medusajs/types";
 
 const CLAVE = "cesta_demo";
@@ -44,6 +45,7 @@ export function opcionesEnvioDemo(itemTotal: number): OpcionEnvioDemo[] {
   return [
     { id: "demo-estandar", name: "Envío estándar", amount: gratis ? 0 : 4.95 },
     { id: "demo-urgente", name: "Urgente 24 h", amount: 9 },
+    ...localesDemo().map((l) => ({ id: l.opcion, name: `Recoger en ${l.nombre}`, amount: 0 })),
   ];
 }
 
