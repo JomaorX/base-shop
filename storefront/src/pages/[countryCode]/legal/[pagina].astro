@@ -1,6 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { sdk } from "@lib/sdk";
+import { ESCAPARATE } from "@lib/escaparate";
 import { localesUnaVez } from "@lib/recogida";
 import { paginasLegales } from "../../../legal/textos";
 import { tienda } from "@tiendas";
@@ -12,7 +13,15 @@ export async function getStaticPaths() {
   return paises.flatMap((countryCode: string) => slugs.map((pagina) => ({ params: { countryCode, pagina } })));
 }
 
-const { pagina } = Astro.params;
+const { pagina, countryCode } = Astro.params;
+/** [palabras](/ruta) → enlace. En el escaparate no hay pedidos: esas páginas no existen y queda solo el texto. */
+const conEnlaces = (t: string) =>
+  t
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+|\/[^)]*)\)/g, (_, palabras, url) =>
+      ESCAPARATE && /^\/(desistir|mi-pedido)/.test(url) ? palabras : `<a class="text-tinta underline underline-offset-4" href="${url.startsWith("/") ? `/${countryCode}${url}` : url}">${palabras}</a>`,
+    );
 const p = paginasLegales(tienda)[pagina!];
 // La recogida solo se explica si la tienda tiene locales puestos en el panel.
 const locales = pagina === "envios-y-devoluciones" ? await localesUnaVez() : [];
@@ -33,7 +42,7 @@ const secciones: { h?: string; p: string[] }[] = locales.length ? [...p.seccione
       secciones.map((s) => (
         <section class="mt-8">
           {s.h && <h2 class="mb-3 text-3xl">{s.h}</h2>}
-          {s.p.map((t) => <p class="mb-3 text-[17px] leading-relaxed text-suave">{t}</p>)}
+          {s.p.map((t) => <p class="mb-3 text-[17px] leading-relaxed text-suave" set:html={conEnlaces(t)} />)}
         </section>
       ))
     }

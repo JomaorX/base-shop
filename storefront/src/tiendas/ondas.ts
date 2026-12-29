@@ -163,7 +163,7 @@ const ondas: ConfigTienda = {
   },
   regalo: { desde: 50, titulo: "Muestra Champú Hidratante", variante: "50 ml", imagen: regalo },
   contacto: { email: "hola@ondas-ejemplo.es", instagram: "https://instagram.com/" },
-  legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", email: "hola@ondas-ejemplo.es" },
+  legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", telefono: "Teléfono", email: "hola@ondas-ejemplo.es" },
   devoluciones: {
     dias: 14,
     gratis: true,

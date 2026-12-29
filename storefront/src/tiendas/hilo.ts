@@ -150,7 +150,7 @@ const hilo: ConfigTienda = {
     { p: "¿Cuánto tarda en llegar?", r: "La enviamos en 1–2 días laborables y llega en 1–2 días más. Por ahora, solo a la Península." },
   ],
   contacto: { email: "hola@hilo-ejemplo.es", instagram: "https://instagram.com/" },
-  legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", email: "hola@hilo-ejemplo.es" },
+  legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", telefono: "Teléfono", email: "hola@hilo-ejemplo.es" },
   devoluciones: { dias: 30, gratis: true, condiciones: "Debe estar sin usar y con su embalaje y etiquetas." },
   envios: {
     gratisDesde: 0,

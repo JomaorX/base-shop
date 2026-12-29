@@ -113,7 +113,7 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     if (confirmado) expect(confirmado.html).toContain("Avenida del Ejemplo 18");
 
     // El plazo de devolución del servidor es el mismo que promete la web.
-    const clave = JSON.parse(fs.readFileSync(["backend/.medusa/server/.claves-tiendas.json", "backend/.claves-tiendas.json"].find((f) => fs.existsSync(f))!, "utf8")).contrapelo.clave_publica;
+    const clave = ["backend/.medusa/server/.claves-tiendas.json", "backend/.claves-tiendas.json"].filter((f) => fs.existsSync(f)).map((f) => JSON.parse(fs.readFileSync(f, "utf8"))).find((c) => c.contrapelo)!.contrapelo.clave_publica;
     const detalle = await (await request.get(`${BACKEND}/store/pedido/${id}?t=${firma(`pedido:${id}`)}`, { headers: { "x-publishable-api-key": clave } })).json();
     const { devolucion } = detalle.pedido ?? detalle;
     const legal = await (await request.get(`/${PAIS}/legal/envios-y-devoluciones/`)).text();
@@ -170,6 +170,58 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     await expect(page.locator("#resumen-pedido").getByText("18,95 €")).toBeVisible();
   });
 
+  test("desistir del contrato: enviado (con su envío) y sin salir todavía", async ({ page, request }) => {
+    const errores = vigilarErrores(page);
+    const headers = { Authorization: `Bearer ${await tokenAdmin(request)}` };
+    const comprar = async (email: string) => {
+      await hastaElPago(page);
+      await rellenarEnvio(page, { email });
+      const id = await pagar(page);
+      return { id, numero: (await page.evaluate(() => sessionStorage.getItem("pedido_numero")))! };
+    };
+
+    // Enviado: desde el pie de la web, con los tres datos y sin cuenta ni motivo.
+    const email = `desiste+${Date.now()}@ejemplo.com`;
+    const uno = await comprar(email);
+    expect((await request.post(`${BACKEND}/admin/pedidos/${uno.id}/enviar`, { headers, data: { transportista: "ups", seguimiento: "1Z999PRUEBA" } })).ok()).toBeTruthy();
+    await page.goto(`/${PAIS}/`);
+    await page.getByRole("contentinfo").getByRole("link", { name: "Desistir del contrato aquí" }).click();
+    await page.getByLabel("Nombre y apellidos").fill("Ana Prueba");
+    await page.getByLabel(/Número de pedido/).fill(uno.numero);
+    await page.getByLabel("Email del pedido").fill(email);
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByLabel("Unidades de Cera Mate Fuerte")).toHaveValue("1");
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/desistir.png` });
+    await page.getByRole("button", { name: "Confirmar desistimiento", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Desistimiento registrado" })).toBeVisible();
+    await expect(page.getByText(/Te devolvemos 18,95\s€/)).toBeVisible();
+    const acuse = await ultimoEmail(email, { asunto: /Desistimiento registrado/ });
+    if (acuse) {
+      expect(acuse.html).toContain("Ana Prueba, desisto del contrato");
+      expect(acuse.html).toMatch(/Presentada el .*\d{1,2}:\d{2}:\d{2}/);
+    }
+    const de = async (id: string | null) => (await (await request.get(`${BACKEND}/admin/devoluciones?order_id=${id}`, { headers })).json()).solicitudes;
+    const [s] = await de(uno.id);
+    expect(s).toMatchObject({ estado: "aprobada", motivo: "desistimiento", importe: 18.95 });
+    const r = await request.post(`${BACKEND}/admin/devoluciones/${s.id}/recibir`, { headers, data: { reembolsar: true } });
+    expect((await r.json()).solicitud).toMatchObject({ estado: "recibida", rectificativa: expect.stringMatching(/^R/) });
+
+    // Sin salir: desde el enlace del pedido; no hay que enviar nada y la tienda lo cancela.
+    const dos = await comprar(email);
+    await page.goto(`/${PAIS}/mi-pedido?id=${dos.id}&t=${firma(`pedido:${dos.id}`)}`);
+    await page.locator("[data-desistir]").click();
+    await page.getByRole("button", { name: "Confirmar desistimiento", exact: true }).click();
+    await expect(page.getByText(/no tienes que enviar nada/)).toBeVisible();
+    const [c] = await de(dos.id);
+    expect(c).toMatchObject({ tipo: "cancelacion", estado: "solicitada" });
+    await page.reload();
+    await expect(page.getByText(/Ya has desistido de este pedido/)).toBeVisible();
+    expect((await request.post(`${BACKEND}/admin/devoluciones/${c.id}/aprobar`, { headers, data: {} })).ok()).toBeTruthy();
+    expect(errores).toEqual([]);
+  });
+
   test("ficha: medidores, cantidad, pasos y va bien con", async ({ page }) => {
     const errores = vigilarErrores(page);
     await page.goto(`/${PAIS}/productos`);
@@ -216,7 +268,7 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     await expect(page.locator("[data-rutina]")).toBeInViewport();
   });
 
-  for (const ruta of ["/", "/productos", "/producto/cera-mate-fuerte", "/crea-tu-set", "/profesionales", "/checkout", "/legal/condiciones", "/mi-pedido", "/cuenta"]) {
+  for (const ruta of ["/", "/productos", "/producto/cera-mate-fuerte", "/crea-tu-set", "/profesionales", "/checkout", "/legal/condiciones", "/mi-pedido", "/desistir", "/legal/envios-y-devoluciones", "/legal/privacidad", "/cuenta"]) {
     test(`accesibilidad: ${ruta}`, async ({ page }) => {
       await page.goto(`/${PAIS}${ruta}`);
       await page.waitForLoadState("networkidle");

@@ -153,7 +153,16 @@ export type ConfigTienda = {
   /** Zona profesional (/profesionales): cuentas de negocio con sus precios. Se aprueban y se ponen los precios en el panel → Profesionales. */
   profesionales?: { titulo: string; texto: string; ventajas: { titulo: string; texto: string }[] };
   contacto: { email: string; instagram?: string; tiktok?: string };
-  legal: { titular: string; nif: string; direccion: string; email: string };
+  legal: {
+    titular: string;
+    nif: string;
+    direccion: string;
+    email: string;
+    /** Hay que darlo antes de vender (art. 97 de la ley de consumidores). */
+    telefono?: string;
+    /** Solo sociedades: datos del Registro Mercantil. */
+    registro?: string;
+  };
   /**
    * Plazo y condiciones para devolver: salen en las páginas legales. El plazo tiene que ser el mismo que
    * `devolucionDias` en backend/src/tiendas (lo comprueba una prueba). Mínimo legal: 14 días.

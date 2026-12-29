@@ -18,6 +18,7 @@ export type Pedido = {
   factura: { numero: string; url: string } | null;
   solicitudes: { id: string; tipo: string; estado: string; motivo: string; items: { titulo: string; cantidad: number }[]; importe: number; respuesta: string | null; fecha: string; reembolso: string | null }[];
   devolucion: { dias: number; limite: string | null; puede: boolean; motivo_no: string | null };
+  desistir: { puede: boolean; entero: boolean; motivo_no: string | null };
   cancelar: { puede: boolean };
   motivos: { id: string; texto: string; personalizado: boolean }[];
 };

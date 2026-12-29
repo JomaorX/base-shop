@@ -179,6 +179,7 @@ const yunque: ConfigTienda = {
   legal: {
     titular: "Nombre y apellidos del titular",
     nif: "NIF",
+    telefono: "Teléfono",
     direccion: "Dirección completa",
     email: "hola@tumarca.es",
   },

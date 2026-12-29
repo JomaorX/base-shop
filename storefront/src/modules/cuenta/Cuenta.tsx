@@ -92,7 +92,7 @@ const Acceso = () => {
 
 type Resumen = { id: string; numero: number; fecha: string; estado: string; recogida?: boolean; total: number; articulos: number; miniaturas: string[]; titulo: string };
 
-const Pedidos = () => {
+const Pedidos = ({ pais }: { pais: string }) => {
   const [lista, setLista] = useState<Resumen[] | null>(null);
   const [abierto, setAbierto] = useState<Pedido | null>(null);
   useEffect(() => {
@@ -104,7 +104,7 @@ const Pedidos = () => {
     return (
       <div>
         <button type="button" onClick={() => setAbierto(null)} className="mb-8 text-[14px] underline underline-offset-4">← Todos mis pedidos</button>
-        <DetallePedido p={abierto} alCambiar={() => abrir(abierto.id)} />
+        <DetallePedido p={abierto} pais={pais} alCambiar={() => abrir(abierto.id)} />
       </div>
     );
   if (lista === null) return <p className="text-suave">Cargando…</p>;
@@ -254,7 +254,7 @@ export const Cuenta = ({ pais }: { pais: string }) => {
         ))}
       </div>
       <div className="mt-8">
-        {seccion === "pedidos" && <Pedidos />}
+        {seccion === "pedidos" && <Pedidos pais={pais} />}
         {seccion === "direcciones" && <Direcciones />}
         {seccion === "datos" && <Datos />}
       </div>

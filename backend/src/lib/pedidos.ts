@@ -8,25 +8,28 @@ import type FacturacionService from "../modules/facturacion/service"
 import { descuentoVisible } from "../modules/facturacion/service"
 import { esRegalo, extrasDe } from "./regalo"
 import { enlaceFactura } from "./facturar"
+import { esProfesional } from "./profesionales"
 import { mapaDe, recogidaDe } from "./recogida"
 
 /** Días para devolver desde la entrega, salvo que la tienda tenga su propio plazo (mínimo legal: 14). */
 export const DIAS_DEVOLUCION = Number(process.env.DIAS_DEVOLUCION ?? 30)
 const TRANSITO = 5
 
-async function diasDevolucion(container: MedusaContainer, canal?: string | null) {
+export async function diasDevolucion(container: MedusaContainer, canal?: string | null) {
   if (!canal) return DIAS_DEVOLUCION
   const [c] = await container.resolve(Modules.SALES_CHANNEL).listSalesChannels({ id: canal }, { select: ["id", "metadata"] })
   return Number((c?.metadata as any)?.devolucion_dias) || DIAS_DEVOLUCION
 }
 
-export const MOTIVOS: Record<string, { texto: string; personalizado: boolean }> = {
+export const MOTIVOS: Record<string, { texto: string; personalizado: boolean; oculto?: boolean }> = {
   no_convence: { texto: "No me convence", personalizado: false },
   talla: { texto: "No me queda bien", personalizado: false },
   diferente: { texto: "Es diferente de lo que esperaba", personalizado: false },
   defectuoso: { texto: "Ha llegado defectuoso o dañado", personalizado: true },
   equivocado: { texto: "Me ha llegado otro producto", personalizado: true },
   otro: { texto: "Otro motivo", personalizado: false },
+  /** Derecho de desistimiento (página /desistir): sin explicar el motivo y sin aprobación de la tienda. */
+  desistimiento: { texto: "Desistimiento", personalizado: false, oculto: true },
 }
 
 /** Firma de un pedido: deja ver su detalle y pedir devoluciones sin cuenta. */
@@ -54,7 +57,7 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
   const { data: [p] } = await query.graph({
     entity: "order",
     fields: [
-      "id", "display_id", "created_at", "email", "status", "currency_code", "metadata", "sales_channel_id",
+      "id", "display_id", "created_at", "email", "status", "currency_code", "metadata", "sales_channel_id", "customer_id",
       "total", "tax_total", "shipping_total", "discount_total", "original_item_total",
       "items.*", "items.detail.*",
       "shipping_address.*", "shipping_methods.name", "shipping_methods.shipping_option_id",
@@ -70,6 +73,7 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
   const envios = ((p.fulfillments ?? []) as any[]).filter((f) => !f.canceled_at)
   const enviado = envios.map((f) => f.shipped_at).filter(Boolean).sort().at(-1) as string | undefined
   const entregado = envios.map((f) => f.delivered_at).filter(Boolean).sort().at(-1) as string | undefined
+  const profesional = await esProfesional(container, (p as any).sales_channel_id, (p as any).customer_id)
   const cancelado = p.status === "canceled"
   const local = await recogidaDe(container, p as any)
   const estado = cancelado ? "cancelado" : entregado ? "entregado" : enviado ? "enviado" : "preparando"
@@ -169,8 +173,30 @@ export async function detallePedido(container: MedusaContainer, orderId: string)
               ? "Ya has pedido devolver todo lo de este pedido."
               : null,
     },
+    /** Derecho de desistimiento, desde la página /desistir. */
+    desistir: (() => {
+      if (profesional) return { puede: false, entero: false, motivo_no: "Las compras de profesionales no tienen derecho de desistimiento. Si hay un problema con el pedido, escríbenos." }
+      const cancelable = estado === "preparando" && !abiertas.some((s) => s.tipo === "cancelacion")
+      const queda = enPlazo && items.some((i) => i.devolvible > 0 && !i.personalizado)
+      return {
+        puede: cancelable || queda,
+        /** Si aún no ha salido, se cancela el pedido entero. */
+        entero: cancelable,
+        motivo_no: cancelable || queda
+          ? null
+          : cancelado
+            ? "Este pedido ya está cancelado."
+            : estado === "preparando"
+              ? "Ya has desistido de este pedido o has pedido cancelarlo."
+              : !enPlazo && limite
+                ? `Según nuestros datos, el plazo terminó el ${limite.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" })}. Si lo recibiste más tarde, escríbenos.`
+                : items.some((i) => i.devolvible > 0)
+                  ? "Lo que queda de este pedido está personalizado, y la ley no permite desistir de los productos hechos a tu gusto."
+                  : "Ya has pedido devolver todo lo de este pedido.",
+      }
+    })(),
     cancelar: { puede: estado === "preparando" && !abiertas.some((s) => s.tipo === "cancelacion") },
-    motivos: Object.entries(MOTIVOS).map(([id, m]) => ({ id, texto: m.texto, personalizado: m.personalizado })),
+    motivos: Object.entries(MOTIVOS).filter(([, m]) => !m.oculto).map(([id, m]) => ({ id, texto: m.texto, personalizado: m.personalizado })),
   }
 }
 

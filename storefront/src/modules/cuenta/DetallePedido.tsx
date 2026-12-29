@@ -130,7 +130,7 @@ const FormSolicitud = ({ p, tipo, alTerminar, alCancelar }: { p: Pedido; tipo: "
 };
 
 /** Detalle de un pedido para el cliente: estado, seguimiento, factura, devoluciones. */
-export const DetallePedido = ({ p, alCambiar }: { p: Pedido; alCambiar: () => void }) => {
+export const DetallePedido = ({ p, pais, alCambiar }: { p: Pedido; pais: string; alCambiar: () => void }) => {
   const [form, setForm] = useState<"" | "devolucion" | "cancelacion">("");
   const [aviso, setAviso] = useState("");
   const paso = p.estado === "cancelado" ? -1 : { preparando: 1, enviado: 2, entregado: 3 }[p.estado];
@@ -258,7 +258,7 @@ export const DetallePedido = ({ p, alCambiar }: { p: Pedido; alCambiar: () => vo
             {p.solicitudes.map((s) => (
               <li key={s.id} className="rounded-md border border-linea p-4 text-[15px]">
                 <p className="font-medium">
-                  {s.tipo === "cancelacion" ? "Cancelación" : "Devolución"} ·{" "}
+                  {s.motivo === "Desistimiento" ? "Desistimiento" : s.tipo === "cancelacion" ? "Cancelación" : "Devolución"} ·{" "}
                   {s.estado === "recibida" && s.reembolso !== "hecho" ? "Recibida: te devolvemos el dinero en unos días" : (ESTADO_SOLICITUD[s.estado] ?? s.estado)}
                 </p>
                 <p className="text-[14px] text-suave">
@@ -298,6 +298,9 @@ export const DetallePedido = ({ p, alCambiar }: { p: Pedido; alCambiar: () => vo
                 ? `Puedes devolverlo hasta el ${fecha(p.devolucion.limite)}.`
                 : p.devolucion.motivo_no}
             </p>
+            {p.desistir.puede && (
+              <a href={`/${pais}/desistir?id=${p.id}&t=${p.token}`} data-desistir className="w-full text-[15px] font-medium underline underline-offset-4">Desistir del contrato aquí</a>
+            )}
           </div>
         )}
       </div>

@@ -1,0 +1,14 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getRegionParamsTienda } from "@lib/params/region-params";
+import { Desistir } from "@modules/cuenta/Desistir";
+import { tienda } from "@tiendas";
+export const getStaticPaths = getRegionParamsTienda;
+const { countryCode } = Astro.params;
+---
+
+<Layout title="Desistir del contrato" description="Desiste de tu compra en un minuto, sin explicar el motivo." noindex>
+  <div class="envoltorio py-16 lg:py-20">
+    <Desistir client:load email={tienda.contacto.email} pais={countryCode!} condiciones={tienda.devoluciones.condiciones} />
+  </div>
+</Layout>

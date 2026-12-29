@@ -48,7 +48,7 @@ export const MiPedido = ({ email: contacto, pais }: { email: string; pais: strin
   if (pedido && acceso)
     return (
       <div className="mx-auto max-w-3xl">
-        <DetallePedido p={pedido} alCambiar={() => cargar(acceso)} />
+        <DetallePedido p={pedido} pais={pais} alCambiar={() => cargar(acceso)} />
         <button type="button" onClick={() => { setPedido(null); history.replaceState(history.state, "", location.pathname); }} className="mt-12 text-[14px] underline underline-offset-4">
           Buscar otro pedido
         </button>

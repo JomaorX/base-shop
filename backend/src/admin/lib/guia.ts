@@ -63,6 +63,8 @@ La **factura** se crea sola al cobrar: serie F con NIF y serie S simplificada. L
 2. Deja marcado «Devolver … € al cliente ahora» para que el dinero vuelva a su tarjeta o Bizum.
 3. El cliente recibe un email. Se emite sola la factura rectificativa (serie R) y el stock vuelve.
 
+**Desistimiento** (el cliente se arrepiente y usa «Desistir del contrato aquí»): es un derecho, no hay que aprobarlo. Si el pedido no ha salido, no lo envíes y pulsa **Cancelar pedido**. Si ya salió, espera el paquete y pulsa **Ha llegado la devolución**. Tienes 14 días desde que avisó para devolver el dinero; la tarjeta te dice la fecha. Si llega usado o desprecintado, pulsa **Rechazar** y explícalo.
+
 **Devolución** (el cliente ya lo tiene):
 
 1. Pulsa **Aprobar**: el cliente recibe por email las instrucciones y la dirección de envío. Si no procede, pulsa **Rechazar** y escribe el motivo; también se le avisa.

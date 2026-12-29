@@ -34,7 +34,7 @@ export const TarjetaSolicitud = ({ s, alCambiar, conPedido = true }: { s: Solici
           <Badge size="2xsmall" color={ESTADOS[s.estado].color}>
             {s.tipo === "cancelacion" && s.estado === "aprobada" ? "Pedido cancelado" : ESTADOS[s.estado].texto}
           </Badge>
-          <Text size="small" weight="plus">{s.tipo === "cancelacion" ? "Cancelación" : "Devolución"} · {ref}</Text>
+          <Text size="small" weight="plus">{s.motivo === "desistimiento" ? "Desistimiento" : s.tipo === "cancelacion" ? "Cancelación" : "Devolución"} · {ref}</Text>
           {conPedido && <a className="text-ui-fg-interactive text-sm" href={`/app/orders/${s.order_id}`}>Pedido #{s.pedido}</a>}
         </div>
         <Text size="xsmall" className="text-ui-fg-subtle">{new Date(s.created_at).toLocaleString("es-ES")} · {s.email}</Text>
@@ -43,6 +43,12 @@ export const TarjetaSolicitud = ({ s, alCambiar, conPedido = true }: { s: Solici
         <span className="text-ui-fg-subtle">Motivo:</span> {s.motivo_texto}
         {s.comentario && <span className="text-ui-fg-subtle"> — “{s.comentario}”</span>}
       </Text>
+      {s.motivo === "desistimiento" && (s.estado === "solicitada" || s.estado === "aprobada") && (s.tipo === "devolucion" || s.estado === "solicitada") && (
+        <Text size="small" className="text-ui-tag-orange-text">
+          Es un derecho del cliente: devuélvele el dinero antes del {new Date(new Date(s.created_at).getTime() + 14 * 86400_000).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}.{" "}
+          {s.tipo === "cancelacion" ? "No envíes el pedido: cancélalo aquí." : "Puedes esperar a que llegue el paquete o a que te mande el justificante de envío."}
+        </Text>
+      )}
       <ul className="text-sm">
         {s.items.map((i) => (
           <li key={i.item_id}>
@@ -82,7 +88,7 @@ export const TarjetaSolicitud = ({ s, alCambiar, conPedido = true }: { s: Solici
       {!modo && (s.estado === "solicitada" || s.estado === "aprobada") && (
         <div className="flex gap-2">
           {s.estado === "solicitada" && <Button size="small" onClick={() => setModo("aprobar")}>{s.tipo === "cancelacion" ? "Cancelar pedido" : "Aprobar"}</Button>}
-          {s.estado === "solicitada" && <Button size="small" variant="secondary" onClick={() => setModo("rechazar")}>Rechazar</Button>}
+          {(s.motivo === "desistimiento" ? s.estado === "aprobada" && s.tipo === "devolucion" : s.estado === "solicitada") && <Button size="small" variant="secondary" onClick={() => setModo("rechazar")}>Rechazar</Button>}
           {s.estado === "aprobada" && s.tipo === "devolucion" && <Button size="small" onClick={() => setModo("recibir")}>Ha llegado la devolución</Button>}
         </div>
       )}

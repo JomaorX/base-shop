@@ -1,3 +1,4 @@
+import { tienda } from "@tiendas";
 import { sdk } from "@lib/sdk";
 import { completeCart, initPaymentSession } from "@lib/stores/cart";
 import { ESCAPARATE, STRIPE_DEMO } from "@lib/escaparate";
@@ -148,6 +149,12 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
       )}
 
       {error && <p className="mb-4 text-sm text-red-700">{error}</p>}
+
+      <p className="mb-5 max-w-[60ch] text-sm leading-relaxed text-suave">
+        Al pagar aceptas las <a href={`/${countryCode}/legal/condiciones`} target="_blank" className="text-tinta underline underline-offset-2">condiciones de venta</a>. Usamos tus datos como explica la{" "}
+        <a href={`/${countryCode}/legal/privacidad`} target="_blank" className="text-tinta underline underline-offset-2">política de privacidad</a>. Tienes {tienda.devoluciones.dias} días para{" "}
+        <a href={`/${countryCode}/legal/envios-y-devoluciones`} target="_blank" className="text-tinta underline underline-offset-2">devolverlo</a>, desde «Desistir del contrato aquí», al pie de la web.
+      </p>
 
       {/* Hasta que la sesión de pago esté lista no se puede pagar (si no, el pedido fallaría). */}
       <button type="button" disabled={!elegido || !sesionLista || cargando || guardando || pagando || (esStripe(elegido) && (!stripe || !elements))} onClick={pagar} className="btn-acento w-full sm:w-auto">

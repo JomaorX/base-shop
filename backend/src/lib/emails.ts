@@ -4,6 +4,8 @@ import { escapar, euros } from "./email"
 import { enlaceFactura } from "./facturar"
 import { descuentoVisible } from "../modules/facturacion/service"
 import { esRegalo, extrasDe } from "./regalo"
+import { diasDevolucion, tokenPedido } from "./pedidos"
+import { esProfesional } from "./profesionales"
 import { mapaDe, recogidaDe, type Local } from "./recogida"
 import { tokenResena } from "./resenas"
 import { bloqueInfo, emailHtml, marcaDe, tablaArticulos, tablaTotales, urlAbsoluta } from "./plantilla-email"
@@ -46,7 +48,7 @@ export async function emailPedidoConfirmado(container: MedusaContainer, orderId:
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [p] } = await query.graph({
     entity: "order",
-    fields: ["id", "display_id", "email", "metadata", "sales_channel_id", "total", "tax_total", "shipping_total", "discount_total", "original_item_total", "items.*", "shipping_address.*", "shipping_methods.name", "shipping_methods.shipping_option_id"],
+    fields: ["id", "display_id", "email", "metadata", "sales_channel_id", "customer_id", "total", "tax_total", "shipping_total", "discount_total", "original_item_total", "items.*", "shipping_address.*", "shipping_methods.name", "shipping_methods.shipping_option_id"],
     filters: { id: orderId },
   })
   if (!p) throw new Error("Pedido no encontrado")
@@ -82,6 +84,7 @@ export async function emailPedidoConfirmado(container: MedusaContainer, orderId:
       tablaTotales(m, totales),
       local ? bloqueLocal(m, local) : bloqueInfo(m, "Envío a", [`${escapar(dir?.first_name)} ${escapar(dir?.last_name)}`, escapar(dir?.address_1), `${escapar(dir?.postal_code)} ${escapar(dir?.city)}`, escapar((p.shipping_methods as any[])?.[0]?.name)].filter(Boolean).join("<br>")),
       ...(factura ? [bloqueInfo(m, "Factura", `<a href="${enlaceFactura(factura.id)}" style="color:${m.colores.tinta};">Descargar la factura ${escapar(factura.numero)} (PDF)</a>`)] : []),
+      ...(await esProfesional(container, p.sales_channel_id, (p as any).customer_id) ? [] : [bloqueInfo(m, "Si cambias de idea", `Tienes ${await diasDevolucion(container, p.sales_channel_id)} días desde que lo recibes. <a href="${m.web}/${m.pais}/desistir?id=${p.id}&t=${tokenPedido(p.id)}" style="color:${m.colores.tinta};">Desistir del contrato aquí</a>. Las condiciones están en <a href="${m.web}/${m.pais}/legal/envios-y-devoluciones" style="color:${m.colores.tinta};">Envíos y devoluciones</a>.`)]),
     ],
     nota: "¿Alguna duda con tu pedido? Responde a este email y te contestamos.",
   })
@@ -253,6 +256,39 @@ export async function emailSolicitud(
   }[evento]
   const html = emailHtml(m, { previa: textos.titulo, titulo: textos.titulo, intro: textos.intro, bloques: textos.bloques.filter(Boolean), nota: `Referencia: ${ref}` })
   return { para: s.email, asunto: `${textos.asunto} · ${m.nombre}`, html }
+}
+
+/** Acuse del desistimiento: la ley pide que lleve lo declarado, con fecha y hora, en un soporte que el cliente conserve. */
+export async function emailDesistimiento(
+  container: MedusaContainer,
+  s: { id: string; order_id: string; pedido: number; email: string; sales_channel_id?: string | null; tipo: string; items: any; importe: number; created_at: Date | string },
+  nombre: string
+): Promise<Email> {
+  const m = await marcaDe(container, s.sales_channel_id)
+  const ref = s.id.slice(-8).toUpperCase()
+  const cuando = new Date(s.created_at).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "medium", timeZone: "Europe/Madrid" })
+  const direccion = process.env.DEVOLUCIONES_DIRECCION
+  const politica = `<a href="${m.web}/${m.pais}/legal/envios-y-devoluciones" style="color:${m.colores.tinta};">política de devoluciones</a>`
+  const sinSalir = s.tipo === "cancelacion"
+  const html = emailHtml(m, {
+    previa: `Hemos registrado tu desistimiento del pedido nº ${s.pedido}.`,
+    titulo: "Desistimiento registrado",
+    intro: `Este email es el justificante de que has desistido de la compra. Guárdalo.`,
+    bloques: [
+      bloqueInfo(m, "Tu declaración", [`Yo, ${escapar(nombre)}, desisto del contrato de compra del pedido nº ${s.pedido}.`, `Presentada el ${escapar(cuando)} (hora peninsular).`, `Email: ${escapar(s.email)}`].join("<br>")),
+      tablaArticulos(m, ((s.items ?? []) as any[]).map((it) => ({ nombre: it.titulo, detalle: escapar(it.variante ?? ""), cantidad: Number(it.cantidad), importe: it.importe }))),
+      bloqueInfo(
+        m,
+        "Y ahora",
+        sinSalir
+          ? "Tu pedido no había salido todavía: no tienes que enviar nada. Lo cancelamos y te devolvemos todo lo que pagaste."
+          : `${direccion ? `Envíanos el paquete a <strong>${escapar(direccion)}</strong>` : "Respóndenos a este email y te decimos a qué dirección enviarlo"} en un máximo de 14 días, con la referencia <strong>${ref}</strong> dentro. En la ${politica} tienes quién paga ese envío y en qué estado debe llegar.`
+      ),
+      bloqueInfo(m, "Tu dinero", `Te devolvemos <strong>${euros(s.importe)}</strong> en el mismo medio de pago, como máximo en 14 días desde hoy.${sinSalir ? "" : " Podemos esperar a recibir el paquete o a que nos mandes el justificante de haberlo enviado."}`),
+    ],
+    nota: `Referencia: ${ref}`,
+  })
+  return { para: s.email, asunto: `Desistimiento registrado · pedido nº ${s.pedido} · ${m.nombre}`, html }
 }
 
 /** Email para elegir una contraseña nueva (cuenta de cliente). */

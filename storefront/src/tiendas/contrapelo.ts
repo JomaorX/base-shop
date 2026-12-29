@@ -162,7 +162,7 @@ const contrapelo: ConfigTienda = {
   ],
   regalo: { desde: 50, titulo: "Muestra de Champú Diario", variante: "50 ml", imagen: regalo },
   contacto: { email: "hola@contrapelo-ejemplo.es", instagram: "https://instagram.com/" },
-  legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", email: "hola@contrapelo-ejemplo.es" },
+  legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", telefono: "Teléfono", email: "hola@contrapelo-ejemplo.es" },
   devoluciones: {
     dias: 14,
     gratis: true,
