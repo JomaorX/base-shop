@@ -35,7 +35,7 @@ const ondas: ConfigTienda = {
     chips: (spec) => [spec["Tipo de cabello"], spec["Uso"], spec["Sin sulfatos"] === "Sí" ? "Sin sulfatos" : undefined],
     ayudaFicha: () => "¿Dudas sobre qué te va mejor? Escríbenos y te aconseja un peluquero profesional.",
     devolucion:
-      "Tienes 14 días para devolverlo si está sin abrir y con su precinto. Por higiene, los productos abiertos no se pueden devolver, salvo que lleguen dañados o defectuosos.",
+      "Tienes 14 días para devolverlo si está sin abrir y con su precinto; el envío de vuelta lo pagas tú. Por higiene, los productos abiertos no se pueden devolver. Si llega dañado o defectuoso, lo resolvemos sin coste para ti.",
     cuidados: {
       titulo: "Consejos",
       parrafos: [
@@ -149,7 +149,7 @@ const ondas: ConfigTienda = {
   preguntas: [
     { p: "¿Los productos son originales?", r: "Sí: los compramos al distribuidor oficial de cada marca, con su lote y su fecha." },
     { p: "¿Qué champú me va mejor?", r: "Depende de tu pelo. Mira el «Tipo de cabello» de cada ficha o escríbenos y te aconsejamos." },
-    { p: "¿Puedo devolver un producto?", r: "Sí, en 14 días si está sin abrir y con su precinto. Si llega dañado, te lo cambiamos." },
+    { p: "¿Puedo devolver un producto?", r: "Sí, en 14 días si está sin abrir y con su precinto. El envío de vuelta lo pagas tú. Si llega dañado, te lo cambiamos sin coste." },
     { p: "¿Cuánto tarda en llegar?", r: "Lo preparamos en 24 horas y llega en 24–72 horas. Por ahora, solo a la Península." },
   ],
   profesionales: {
@@ -166,7 +166,7 @@ const ondas: ConfigTienda = {
   legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", telefono: "Teléfono", email: "hola@ondas-ejemplo.es" },
   devoluciones: {
     dias: 14,
-    gratis: true,
+    gratis: false,
     condiciones: "Debe estar sin abrir y con su precinto. Por higiene, los productos abiertos no se pueden devolver, salvo que lleguen dañados o defectuosos.",
   },
   envios: {

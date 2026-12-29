@@ -9,6 +9,6 @@ const { countryCode } = Astro.params;
 
 <Layout title="Desistir del contrato" description="Desiste de tu compra en un minuto, sin explicar el motivo." noindex>
   <div class="envoltorio py-16 lg:py-20">
-    <Desistir client:load email={tienda.contacto.email} pais={countryCode!} condiciones={tienda.devoluciones.condiciones} />
+    <Desistir client:load email={tienda.contacto.email} pais={countryCode!} condiciones={`${tienda.devoluciones.condiciones} ${tienda.devoluciones.gratis ? "El envío de vuelta lo pagamos nosotros." : "El envío de vuelta lo pagas tú."}`} />
   </div>
 </Layout>

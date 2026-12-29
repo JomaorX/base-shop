@@ -34,7 +34,7 @@ const contrapelo: ConfigTienda = {
   ficha: {
     chips: (spec) => [spec["Pelo"], spec["Barba"], spec["Acabado"] && `Acabado ${spec["Acabado"].toLowerCase()}`],
     devolucion:
-      "Tienes 14 días para devolverlo si está sin abrir y con su precinto. Por higiene, los productos abiertos no se pueden devolver, salvo que lleguen dañados o defectuosos.",
+      "Tienes 14 días para devolverlo si está sin abrir y con su precinto; el envío de vuelta lo pagas tú. Por higiene, los productos abiertos no se pueden devolver. Si llega dañado o defectuoso, lo resolvemos sin coste para ti.",
     cuidados: {
       titulo: "Consejos",
       parrafos: ["Ciérralo bien y guárdalo lejos del sol y del calor.", "Si tienes la piel sensible, prueba antes una pequeña cantidad en la muñeca."],
@@ -144,7 +144,7 @@ const contrapelo: ConfigTienda = {
   preguntas: [
     { p: "¿Cuál me va mejor?", r: "Responde las tres preguntas de arriba o escríbenos. Te contesta un barbero." },
     { p: "¿Cuánto tarda en llegar?", r: "Lo preparamos en 24 horas y llega en 24–72 horas. Por ahora, solo a la Península." },
-    { p: "¿Puedo devolverlo?", r: "Sí, en 14 días si está sin abrir y con su precinto. Si llega dañado, te lo cambiamos." },
+    { p: "¿Puedo devolverlo?", r: "Sí, en 14 días si está sin abrir y con su precinto. El envío de vuelta lo pagas tú. Si llega dañado, te lo cambiamos sin coste." },
     { p: "Tengo una barbería, ¿hay precio?", r: "Sí. Pide el alta en «Para barberías» con tu NIF y verás tus precios al entrar en tu cuenta." },
   ],
   profesionales: {
@@ -165,7 +165,7 @@ const contrapelo: ConfigTienda = {
   legal: { titular: "Nombre y apellidos del titular", nif: "NIF", direccion: "Dirección completa", telefono: "Teléfono", email: "hola@contrapelo-ejemplo.es" },
   devoluciones: {
     dias: 14,
-    gratis: true,
+    gratis: false,
     condiciones: "Debe estar sin abrir y con su precinto. Por higiene, los productos abiertos no se pueden devolver, salvo que lleguen dañados o defectuosos.",
   },
   envios: {

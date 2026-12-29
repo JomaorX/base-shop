@@ -115,6 +115,7 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     // El plazo de devolución del servidor es el mismo que promete la web.
     const clave = ["backend/.medusa/server/.claves-tiendas.json", "backend/.claves-tiendas.json"].filter((f) => fs.existsSync(f)).map((f) => JSON.parse(fs.readFileSync(f, "utf8"))).find((c) => c.contrapelo)!.contrapelo.clave_publica;
     const detalle = await (await request.get(`${BACKEND}/store/pedido/${id}?t=${firma(`pedido:${id}`)}`, { headers: { "x-publishable-api-key": clave } })).json();
+    expect(await (await request.get(`/${PAIS}/legal/envios-y-devoluciones/`)).text()).toContain("El envío de vuelta lo pagas tú, salvo que");
     const { devolucion } = detalle.pedido ?? detalle;
     const legal = await (await request.get(`/${PAIS}/legal/envios-y-devoluciones/`)).text();
     expect(legal).toContain(`Tienes ${devolucion.dias} días desde que lo recibes`);

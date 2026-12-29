@@ -153,7 +153,7 @@ export const PaymentStep = ({ cart, countryCode, mode }: Props) => {
       <p className="mb-5 max-w-[60ch] text-sm leading-relaxed text-suave">
         Al pagar aceptas las <a href={`/${countryCode}/legal/condiciones`} target="_blank" className="text-tinta underline underline-offset-2">condiciones de venta</a>. Usamos tus datos como explica la{" "}
         <a href={`/${countryCode}/legal/privacidad`} target="_blank" className="text-tinta underline underline-offset-2">política de privacidad</a>. Tienes {tienda.devoluciones.dias} días para{" "}
-        <a href={`/${countryCode}/legal/envios-y-devoluciones`} target="_blank" className="text-tinta underline underline-offset-2">devolverlo</a>, desde «Desistir del contrato aquí», al pie de la web.
+        <a href={`/${countryCode}/legal/envios-y-devoluciones`} target="_blank" className="text-tinta underline underline-offset-2">devolverlo</a>, desde «Desistir del contrato aquí», al pie de la web{tienda.devoluciones.gratis ? "." : "; el envío de vuelta lo pagas tú, salvo que llegue mal."}
       </p>
 
       {/* Hasta que la sesión de pago esté lista no se puede pagar (si no, el pedido fallaría). */}

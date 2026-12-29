@@ -64,6 +64,7 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
             `Tienes 14 días naturales desde que recibes el producto para desistir de la compra sin dar explicaciones, como marca la ley.${d.dias > 14 ? ` Nosotros ampliamos ese plazo a ${d.dias} días.` : ""} Si el pedido llega en varios paquetes, cuentan desde el último.`,
             "Para hacerlo, usa [Desistir del contrato aquí](/desistir): está al pie de todas las páginas. También vale cualquier mensaje claro por email dentro del plazo.",
             d.condiciones,
+            d.gratis ? "El envío de vuelta lo pagamos nosotros." : "El envío de vuelta lo pagas tú, salvo que el producto llegue dañado, defectuoso o equivocado.",
             "La ley no permite desistir de los productos hechos a tu gusto (por ejemplo, con un grabado), salvo que tengan un defecto.",
             "Este derecho es de los consumidores. No se aplica a las compras de empresas y autónomos para su actividad.",
           ],
@@ -182,7 +183,7 @@ export const paginasLegales = (t: ConfigTienda): Record<string, PaginaLegal> => 
           p: [
             `Tienes ${d.dias} días desde que lo recibes para devolverlo${d.gratis ? " gratis" : ""}, sin explicar el motivo. ${d.condiciones}`,
             "Dínoslo en [Desistir del contrato aquí](/desistir), con tu número de pedido y tu email. No hace falta tener cuenta y te llega un justificante al momento. Después tienes 14 días para enviarnos el paquete.",
-            d.gratis ? "El envío de vuelta lo pagamos nosotros." : "El envío de vuelta lo pagas tú. Guarda el justificante de haberlo enviado.",
+            d.gratis ? "El envío de vuelta lo pagamos nosotros." : "El envío de vuelta lo pagas tú, salvo que el producto llegue dañado, defectuoso o equivocado. Guarda el justificante de haberlo enviado.",
             "Los productos personalizados no se pueden devolver, salvo que tengan un defecto.",
           ],
         },
