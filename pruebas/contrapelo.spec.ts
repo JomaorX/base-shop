@@ -213,6 +213,7 @@ test.describe("Tienda Contrapelo (aspecto sombra)", () => {
     await page.goto(`/${PAIS}/mi-pedido?id=${dos.id}&t=${firma(`pedido:${dos.id}`)}`);
     await page.locator("[data-desistir]").click();
     await page.getByRole("button", { name: "Confirmar desistimiento", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Desistimiento registrado" })).toBeVisible();
     await expect(page.getByText(/no tienes que enviar nada/)).toBeVisible();
     const [c] = await de(dos.id);
     expect(c).toMatchObject({ tipo: "cancelacion", estado: "solicitada" });
